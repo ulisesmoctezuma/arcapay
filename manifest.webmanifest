@@ -1,0 +1,33 @@
+{
+  "name": "ARCAPAY",
+  "short_name": "ARCAPAY",
+  "description": "Gastos por área, comprobantes y pagos recurrentes, con datos en tu Google Drive.",
+  "id": "./",
+  "start_url": "./#/inicio",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f4f0",
+  "theme_color": "#1f5546",
+  "lang": "es-MX",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Registrar gasto", "url": "./#/gasto/nuevo", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Pagos por atender", "url": "./#/pagos", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ],
+  "share_target": {
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [{ "name": "files", "accept": ["image/*", "application/pdf", ".pdf", "text/xml", "application/xml", ".xml"] }]
+    }
+  }
+}

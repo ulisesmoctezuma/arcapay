@@ -45,8 +45,8 @@ h1{font-size:24px}h3{font-size:15px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-around;align-items:flex-end;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(8px + env(safe-area-inset-bottom))}
 .tabbar a,.tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:var(--muted);padding:4px 6px;min-width:62px;background:none;border:0}
 .tabbar .on{color:var(--accent)}
-.tabbar .fab{width:56px;height:56px;min-width:56px;border-radius:18px;background:var(--accent);color:var(--accent-ink);justify-content:center;margin-top:-22px;box-shadow:0 8px 20px rgba(31,85,70,.32)}
-.tabbar .fab .ic{width:26px;height:26px}
+.tabbar .fab{width:52px;height:52px;min-width:52px;border-radius:16px;background:var(--accent);color:var(--accent-ink);justify-content:center;margin-top:-22px;box-shadow:0 8px 20px rgba(31,85,70,.32)}
+.tabbar .fab .ic{width:24px;height:24px}
 .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
 .brand b{display:block;font-size:15px}.brand small{color:var(--muted);font-size:12px}
 .logo{width:34px;height:34px;flex:none}
@@ -75,24 +75,25 @@ h1{font-size:24px}h3{font-size:15px}
 .card-h h3{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
 .link{color:var(--accent);font-size:13px;font-weight:600}
 .dash-grid{display:block}
-@media (min-width:900px){.dash-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;align-items:start}}
+@media (min-width:900px){.dash-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:0 16px;align-items:start}
+  .dash-grid>.dg-b{grid-column:2;grid-row:1 / span 2}.dash-grid>.dg-c{grid-column:1;grid-row:2}}
 /* Buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 14px;border-radius:11px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--faint)}
 .btn:disabled{opacity:.55;cursor:default}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .btn.danger{color:var(--danger);border-color:var(--danger-soft);background:var(--danger-soft)}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
-.btn.sm{height:36px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn.sm{height:34px;padding:0 11px;font-size:13px;border-radius:10px}
 .btn.block{width:100%}
 .btn .ic{width:18px;height:18px}
 .icon-btn{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1px solid transparent;background:transparent;cursor:pointer;color:var(--muted)}
 .icon-btn:hover{background:var(--surface2);color:var(--ink)}
 .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
-.quick button{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:13px;text-align:left;cursor:pointer;box-shadow:var(--shadow)}
-.quick button .ic{width:22px;height:22px;color:var(--accent)}
-.quick button.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.quick button.main .ic{color:var(--accent-ink)}
+.quick button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:13px;text-align:left;cursor:pointer;box-shadow:var(--shadow)}
+.quick button .ic{width:20px;height:20px;color:var(--accent)}
+.quick button.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.quick button.pri .ic{color:var(--accent-ink)}
 /* Forms */
 .fld{display:block;margin-bottom:14px}
 .fld>span{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px;letter-spacing:.02em}
@@ -123,7 +124,7 @@ details.more{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
 details.more summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--accent);list-style:none;margin-bottom:12px}
 details.more summary::-webkit-details-marker{display:none}
 .sticky-save{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:flex-end;padding:12px 0;background:linear-gradient(transparent,var(--bg) 30%);z-index:5}
-.sticky-save .btn.primary{min-width:160px}
+.sticky-save .btn.primary{min-width:132px}
 @media (min-width:900px){.sticky-save{bottom:0}}
 .form-cols{display:block}
 @media (min-width:900px){.form-cols{display:grid;grid-template-columns:.85fr 1.15fr;gap:16px;align-items:start}}
@@ -305,6 +306,48 @@ dl.kv dd{margin:0;word-break:break-word}
 .scan-tools .ic{width:22px;height:22px}
 .busy{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.35);display:grid;place-items:center}
 .busy div{background:var(--surface);color:var(--ink);padding:18px 22px;border-radius:14px;display:flex;gap:12px;align-items:center;font-weight:600;font-size:14px}
+/* Por cobrar */
+.rb-box{border:1px solid var(--line);border-radius:12px;padding:12px 12px 0;margin:2px 0 14px;background:var(--surface2)}
+.rb-box .chk{margin:0 0 12px}
+.rb-box .chk small{display:block;color:var(--muted);font-size:12px}
+.rb-box .hint{margin:-4px 0 12px}
+.rb-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 10px}
+.rb-nums span{display:block;font-size:12px;color:var(--muted)}
+.rb-nums b{font-size:16px;font-variant-numeric:tabular-nums}
+.prog{height:8px;background:var(--surface2);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-bottom:12px}
+.prog i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.pc-h{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.avatar{width:42px;height:42px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.pc-main{flex:1;min-width:0}
+.pc-main b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-main small{color:var(--muted);font-size:12px}
+.pc-main small.warn{color:var(--warn)}.pc-main small.danger{color:var(--danger)}
+.pc-amt{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;flex:none}
+.pc-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ap{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+label.ap{cursor:pointer}
+.ap:last-child{border-bottom:0}
+.ap input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.ap span{flex:1;min-width:0;font-weight:500}
+.ap small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.ap b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.ap b.ok{color:var(--ok)}
+.mc-res{padding:10px 12px;border-radius:10px;background:var(--ok-soft);color:var(--ok);font-size:14px;font-weight:600;margin:-4px 0 14px}
+.mc-res.warn{background:var(--warn-soft);color:var(--warn)}
+.mc-res.danger{background:var(--danger-soft);color:var(--danger)}
+.kpis small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.gi>.ic{color:var(--muted)}
+/* Área elegida al inicio del formulario */
+.area-pick{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);margin-bottom:14px;font-size:14px}
+.area-pick b{flex:1;min-width:0}
+.area-pick button{background:none;border:0;cursor:pointer;padding:4px 2px}
+.sheet-opt>.dot{width:14px;height:14px;margin:0 5px}
+.sheet-opt>span{flex:1}
+.ri-date>.ic{display:block;margin:7px auto;color:var(--muted)}
+.pg-t{margin:0 0 12px;font-size:15px}
+.pg-t small{font-size:12px}
+button.fchip{border:0}
+.av-prev{white-space:pre-wrap;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -315,7 +358,7 @@ dl.kv dd{margin:0;word-break:break-word}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.5.0';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -326,12 +369,12 @@ const S = { token: LS.get('cg_token'), user: null, cat: null, M: {}, pend: [], n
 const RANK = { admin: 4, asistente: 3, registrador: 2, solicitante: 1, consulta: 1 };
 const ROL = {
   admin: ['Administrador', 'Todo: usuarios, áreas, catálogos, validar y eliminar registros.'],
-  asistente: ['Asistente', 'Captura y edita en sus áreas, administra proveedores y pagos recurrentes, ve reportes.'],
-  registrador: ['Registrador', 'Captura gastos y sube comprobantes en sus áreas. Solo edita lo que él capturó mientras no esté validado.'],
+  asistente: ['Asistente', 'Captura y edita en sus áreas, encarga pagos, administra proveedores y ve reportes.'],
+  registrador: ['Registrador', 'Hace los pagos que le encargan y captura gastos con su comprobante en sus áreas. Solo edita lo que él capturó mientras no esté validado.'],
   solicitante: ['Solicitante', 'Pide pagos para sus áreas y adjunta la cotización o factura. Solo ve sus propias solicitudes.'],
   consulta: ['Consulta', 'Solo lectura de sus áreas (por ejemplo, tu contador).']
 };
-const FREQ = { unica: 'Una vez', semanal: 'Semanal', quincenal: 'Quincenal', mensual: 'Mensual', bimestral: 'Bimestral', trimestral: 'Trimestral', semestral: 'Semestral', anual: 'Anual' };
+const FREQ = { unica: 'Una sola vez', semanal: 'Cada semana', quincenal: 'Cada quincena', mensual: 'Cada mes', bimestral: 'Cada 2 meses', trimestral: 'Cada 3 meses', semestral: 'Cada 6 meses', anual: 'Cada año' };
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const ACCEPT = 'image\u002F*,application/pdf,.pdf,.xml,text/xml,application/xml';
@@ -378,6 +421,7 @@ const ICONS = {
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
   inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
   send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
+  cobrar: '<circle cx="12" cy="12" r="9.5"/><path d="M15.5 8.5l-7 7M8.5 10v5.5H14"/>',
   eye: '<path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>',
   eyeoff: '<path d="M10 4.7a9.6 9.6 0 0 1 2-.2c6.5 0 10.5 7.5 10.5 7.5a17 17 0 0 1-2.6 3.6M6.2 6.3A17.300 17.300 0 0 0 1.500 12s4 7.500 10.500 7.500a9.800 9.800 0 0 0 5.700-1.900M9.900 9.900a3 3 0 0 0 4.200 4.200"/><path d="M2 2l20 20"/>'
 };
@@ -482,9 +526,10 @@ async function api(action, payload) {
 
 async function loadInit() {
   S.cat = await api('app.init');
+  if (!S.cat.contactos && Array.isArray(S.cat.deudores)) S.cat.contactos = S.cat.deudores;
   S.user = S.cat.user;
   const by = (arr) => Object.fromEntries((arr || []).map((x) => [x.id, x]));
-  S.M = { area: by(S.cat.areas), prov: by(S.cat.proveedores), cta: by(S.cat.cuentas), cat: by(S.cat.categorias), user: by(S.cat.usuarios) };
+  S.M = { area: by(S.cat.areas), prov: by(S.cat.proveedores), cta: by(S.cat.cuentas), cat: by(S.cat.categorias), user: by(S.cat.usuarios), deu: by(S.cat.contactos) };
   S.recs = null;
 }
 const areasActivas = () => S.cat.areas.filter((a) => a.activo);
@@ -494,10 +539,70 @@ const nomArea = (id) => (S.M.area[id] ? S.M.area[id].nombre : '—');
 const colArea = (id) => (S.M.area[id] ? S.M.area[id].color : '#999');
 const nomProv = (id) => (S.M.prov[id] ? S.M.prov[id].nombre : '');
 const nomUser = (id) => (S.M.user[id] ? S.M.user[id].nombre : '');
+const tipoPersonas = () => (v15() ? 'Contactos' : 'Deudores');
+const nomDeu = (id) => (id && S.M.deu && S.M.deu[id] ? S.M.deu[id].nombre : '');
+
+const ACENTOS = { á: 'a', à: 'a', ä: 'a', â: 'a', é: 'e', è: 'e', ë: 'e', ê: 'e', í: 'i', ì: 'i', ï: 'i', î: 'i', ó: 'o', ò: 'o', ö: 'o', ô: 'o', ú: 'u', ù: 'u', ü: 'u', û: 'u', ñ: 'n' };
+const normNombre = (t) => String(t || '').toLowerCase().replace(/[áàäâéèëêíìïîóòöôúùüûñ]/g, (c) => ACENTOS[c]).replace(/[\s.,;:'"()_-]+/g, ' ').trim();
+const buscarDeudor = (nombre) => {
+  const baja = String(nombre).toLowerCase(), clave = normNombre(nombre), l = S.cat.contactos || [];
+  return l.find((x) => String(x.nombre).toLowerCase() === baja) || (clave ? l.find((x) => normNombre(x.nombre) === clave) : undefined);
+};
+
+const cobrarOn = () => !!S.cat && Array.isArray(S.cat.contactos) && S.user.rol !== 'solicitante';
+
+const v15 = () => !!S.cat && verCmp(S.cat.version || '0', '1.5.0') >= 0;
+const nomCat = (id) => (S.M.cat[id] ? S.M.cat[id].nombre : '');
+
+const sumaTxt = (o) => Object.keys(o || {}).filter((m) => o[m]).map((m) => money(o[m], m)).join(' + ');
+function verCmp(a, b) {
+  const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
+  return 0;
+}
 const ctaLabel = (c) => c ? `${c.alias}${c.banco ? ' · ' + c.banco : ''}${c.terminacion ? ' ·· ' + c.terminacion : ''}` : '';
 async function getRecs(force) {
   if (!S.recs || force) S.recs = (await api('rec.list', { todos: true })).items;
   return S.recs;
+}
+
+
+
+function elegirArea(actual) {
+  const aa = areasActivas();
+  return new Promise((res) => {
+    if (!aa.length) { toast('No tienes áreas asignadas. Pide al administrador que te dé acceso.', 'err'); return res(''); }
+    if (aa.length === 1) return res(aa[0].id);
+    let hecho = false;
+    const m = modal({
+      title: '¿De qué área es?',
+      body: aa.map((a) => `<button type="button" class="sheet-opt" data-area="${esc(a.id)}"><i class="dot" style="background:${esc(a.color)}"></i><span>${esc(a.nombre)}${a.descripcion ? `<small>${esc(a.descripcion)}</small>` : ''}</span>${a.id === actual ? ic('check') : ''}</button>`).join(''),
+      onClose: () => { if (!hecho) res(''); }
+    });
+    $$('[data-area]', m.el).forEach((b) => b.addEventListener('click', () => { hecho = true; m.close(); res(b.dataset.area); }));
+  });
+}
+
+function areaPick(id) {
+  return `<div class="area-pick"><i class="dot" style="background:${esc(colArea(id))}"></i><b>${esc(nomArea(id))}</b>${areasActivas().length > 1 ? '<button type="button" class="link" data-cambiar-area>Cambiar</button>' : ''}<input type="hidden" name="area_id" value="${esc(id)}"></div>`;
+}
+function enlazarArea(root, alCambiar) {
+  const b = $('[data-cambiar-area]', root), inp = $('[name=area_id]', root);
+  if (!b) return;
+  b.addEventListener('click', async () => {
+    const a = await elegirArea(inp.value);
+    if (!a || a === inp.value || !inp.isConnected) return;
+    inp.value = a;
+    const caja = inp.closest('.area-pick');
+    $('.dot', caja).style.background = colArea(a);
+    $('b', caja).textContent = nomArea(a);
+    if (alCambiar) alCambiar(a);
+  });
+}
+
+function regresar(alterno) {
+  S.pend.splice(0).forEach((x) => { if (x.url) URL.revokeObjectURL(x.url); });
+  if (history.length > 1) history.back(); else go(alterno || '#/inicio', true);
 }
 
 
@@ -961,6 +1066,8 @@ function hojaCaptura() {
       <button class="sheet-opt" data-o="scan">${ic('camera')}<span>Escanear comprobante<small>Foto de ticket, recibo o nota pagada en efectivo</small></span></button>
       <button class="sheet-opt" data-o="file">${ic('upload')}<span>Subir archivo<small>Factura PDF o XML, captura de transferencia, cotización</small></span></button>
       <button class="sheet-opt" data-o="manual">${ic('edit')}<span>Captura manual<small>Sin comprobante por ahora</small></span></button>
+      ${cobrarOn() ? `<button class="sheet-opt" data-o="cobrar">${ic('cobrar')}<span>Pagué algo que me reembolsan<small>Queda por cobrar hasta que te lo paguen</small></span></button>` : ''}
+      ${can('asistente') ? `<button class="sheet-opt" data-o="encargar">${ic('user')}<span>Encargar un pago<small>Dile a alguien qué pagar y para cuándo</small></span></button>` : ''}
       <button class="sheet-opt" data-o="sol">${ic('send')}<span>Solicitar un pago<small>Pide que se autorice y se pague a un proveedor</small></span></button>`
   });
   $$('[data-o]', m.el).forEach((b) => b.addEventListener('click', async () => {
@@ -968,6 +1075,8 @@ function hojaCaptura() {
     m.close();
     if (o === 'manual') return go('#/gasto/nuevo');
     if (o === 'sol') return go('#/solicitud/nueva');
+    if (o === 'cobrar') return go('#/gasto/nuevo?cobrar=1');
+    if (o === 'encargar') return formPago();
     const r = o === 'scan' ? await escanear() : await elegirArchivos();
     nuevoConArchivos(Array.isArray(r) ? r : r ? [r] : []);
   }));
@@ -976,40 +1085,79 @@ function hojaCaptura() {
 
 function gastoItem(g) {
   const pend = g.estatus !== 'Pagado';
+  const rb = g.cobrar_a && +g.por_cobrar > 0 ? (g.saldo_cobrar > 0 ? '<span class="tag warn">Por cobrar</span>' : '<span class="tag ok">Cobrado</span>') : '';
   return `<a class="gi" href="#/gasto/${esc(g.id)}">
     <i class="dot" style="background:${esc(colArea(g.area_id))}"></i>
     <div class="gi-main"><div class="gi-t">${esc(g.concepto)}</div>
       <div class="gi-s">${esc(nomProv(g.proveedor_id) || 'Sin proveedor')} · ${esc(nomArea(g.area_id))} · ${esc(fdateS(g.fecha))}</div></div>
     <div class="gi-r"><div class="gi-m ${pend ? 'dim' : ''}">${money(g.monto, g.moneda)}</div>
-      <div class="gi-f">${pend ? `<span class="tag ${g.estatus === 'Pendiente' ? 'warn' : ''}">${esc(g.estatus)}</span>` : ''}
+      <div class="gi-f">${pend ? `<span class="tag ${g.estatus === 'Pendiente' ? 'warn' : ''}">${esc(g.estatus)}</span>` : ''}${rb}
       ${g.archivos ? `<span class="mini">${ic('clip')}${g.archivos}</span>` : (pend ? '' : `<span class="mini warn" title="Sin comprobante">${ic('alert')}</span>`)}
       ${truthy(g.validado) ? `<span class="mini ok" title="Validado">${ic('check')}</span>` : ''}</div></div></a>`;
 }
 function estadoRec(r) {
-  if (r.estado === 'inactivo') return 'Inactivo';
+  if (r.estado === 'inactivo') return r.frecuencia === 'unica' && r.ultimo_pago ? `Pagado el ${fdate(r.ultimo_pago)}` : 'En pausa';
   if (r.dias < 0) return `Venció hace ${plural(-r.dias, 'día')}`;
   if (r.dias === 0) return 'Vence hoy';
   if (r.dias === 1) return 'Vence mañana';
   return `En ${r.dias} días`;
 }
-function recItem(r, opt) {
-  opt = opt || {};
-  const [, m, d] = parts(r.proxima || today());
+const cajaFecha = (ymd) => { const [y, m, d] = parts(ymd); return `<b>${d}</b><small>${MESC[m - 1]}${y !== new Date().getFullYear() ? ' ' + String(y).slice(2) : ''}</small>`; };
+const PEND = new Map(); 
+function cuandoPend(x) {
+  if (x.dias === null || x.dias === undefined) return 'Sin fecha';
+  if (x.dias < 0) return `Venció hace ${plural(-x.dias, 'día')}`;
+  if (x.dias === 0) return 'Es para hoy';
+  if (x.dias === 1) return 'Es para mañana';
+  return `En ${x.dias} días`;
+}
+
+function recComoPend(r) {
+  return {
+    tipo: 'rec', id: r.id, area_id: r.area_id, concepto: r.nombre, categoria_id: r.categoria_id || '', proveedor_id: r.proveedor_id, monto: +r.monto || 0, moneda: r.moneda || 'MXN',
+    fecha: r.proxima || '', dias: r.dias === 9999 ? null : r.dias, estado: r.estado, encargado_id: r.responsable_id || '', urgente: false, pide_comprobante: truthy(r.pide_comprobante),
+    tipo_pago: r.tipo_pago || '', notas: r.notas || '', archivos: v15() ? -1 : 0, avisar: '', frecuencia: r.frecuencia, puede_pagar: can('registrador') && !!r.activo
+  };
+}
+function pendItem(x) {
+  const k = x.tipo + ':' + x.id;
+  PEND.set(k, x);
+  const quien = x.encargado_id ? (x.encargado_id === S.user.id ? (verTotales() ? 'Lo pagas tú' : '') : 'Lo paga ' + nomUser(x.encargado_id)) : (verTotales() ? 'Sin encargado' : '');
   return `<div class="ri">
-    <div class="ri-date ${esc(r.estado)}"><b>${d}</b><small>${MESC[m - 1]}</small></div>
-    <div class="ri-main"><div class="ri-t">${esc(r.nombre)}</div>
-      <div class="ri-s">${esc(nomArea(r.area_id))} · ${esc(FREQ[r.frecuencia] || '')}${r.responsable_id ? ' · ' + esc(nomUser(r.responsable_id)) : ''}</div>
-      <span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span></div>
-    <div class="ri-r"><b>${r.monto ? money(r.monto, r.moneda) : ''}</b></div>
-    <div class="ri-act">${opt.edit && can('asistente') ? `<button class="btn sm ghost" data-edit-rec="${esc(r.id)}" aria-label="Editar">${ic('edit')}</button>` : ''}${can('registrador') && r.activo ? `<a class="btn sm" href="#/gasto/nuevo?rec=${esc(r.id)}">Registrar pago</a>` : ''}</div>
+    <div class="ri-date ${esc(x.estado || '')}">${x.fecha ? cajaFecha(x.fecha) : ic('bell')}</div>
+    <div class="ri-main"><div class="ri-t">${esc(x.concepto)}${x.urgente ? ' <span class="tag danger">Urgente</span>' : ''}</div>
+      <div class="ri-s">${esc([nomArea(x.area_id), nomCat(x.categoria_id), quien].filter(Boolean).join(' · '))}</div>
+      <span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${x.pide_comprobante ? `<span class="mini" style="margin-left:8px">${ic('clip')}con comprobante</span>` : ''}</div>
+    <div class="ri-r"><b>${x.monto ? money(x.monto, x.moneda) : ''}</b></div>
+    <div class="ri-act">${x.tipo === 'sol' ? `<a class="btn sm ghost" href="#/solicitud/${esc(x.id)}">Ver</a>` : (can('asistente') ? `<button class="btn sm ghost" data-edit-rec="${esc(x.id)}" aria-label="Editar">${ic('edit')}</button>` : '')}${x.puede_pagar ? `<button class="btn sm primary" data-pagar="${esc(k)}">Ya lo pagué</button>` : ''}</div>
   </div>`;
 }
+
+function recItem(r) {
+  PEND.set('rec:' + r.id, recComoPend(r));
+  return `<div class="ri">
+    <div class="ri-date ${esc(r.estado)}">${cajaFecha(r.proxima || today())}</div>
+    <div class="ri-main"><div class="ri-t">${esc(r.nombre)}</div>
+      <div class="ri-s">${esc([nomArea(r.area_id), FREQ[r.frecuencia] || '', r.responsable_id ? 'Lo paga ' + nomUser(r.responsable_id) : 'Sin encargado'].filter(Boolean).join(' · '))}</div>
+      <span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span></div>
+    <div class="ri-r"><b>${r.monto ? money(r.monto, r.moneda) : ''}</b></div>
+    <div class="ri-act">${can('asistente') ? `<button class="btn sm ghost" data-edit-rec="${esc(r.id)}" aria-label="Editar">${ic('edit')}</button>` : ''}${can('registrador') && r.activo ? `<button class="btn sm" data-pagar="rec:${esc(r.id)}">Ya lo pagué</button>` : ''}</div>
+  </div>`;
+}
+document.addEventListener('click', async (ev) => {
+  const t = ev.target.closest && ev.target.closest('[data-pagar],[data-edit-rec]');
+  if (!t) return;
+  ev.preventDefault();
+  if (t.dataset.pagar) { const x = PEND.get(t.dataset.pagar); if (x) modalPagar(x); return; }
+  const r = (await getRecs().catch(() => [])).find((x) => x.id === t.dataset.editRec);
+  if (r) formPago(r);
+});
 
 
 function saludo() { const h = new Date().getHours(); return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'; }
 function quickActions() {
   return `<div class="quick">
-    <button class="main" data-q="scan">${ic('camera')}Escanear</button>
+    <button class="pri" data-q="scan">${ic('camera')}Escanear</button>
     <button data-q="file">${ic('upload')}Subir archivo</button>
     <button data-q="manual">${ic('edit')}Capturar</button></div>`;
 }
@@ -1040,16 +1188,17 @@ async function vInicio(_, q) {
   if (S.user.rol === 'solicitante') return vInicioSol(ok);
   const mes = /^\d{4}-\d{2}$/.test(q.mes || '') ? q.mes : today().slice(0, 7);
   const nombre = (S.user.nombre || '').split(' ')[0];
+  const esReg = S.user.rol === 'registrador';
   view(`<header class="ph"><div><p class="eyebrow">${saludo()}</p><h1>${esc(nombre)}</h1></div>
-      <div class="mswitch"><a class="icon-btn" href="#/inicio?mes=${addMonths(mes, -1)}" aria-label="Mes anterior">${ic('chevL')}</a><span>${mesLabel(mes)}</span><a class="icon-btn" href="#/inicio?mes=${addMonths(mes, 1)}" aria-label="Mes siguiente">${ic('chevR')}</a></div></header>
+      ${esReg ? '' : `<div class="mswitch"><a class="icon-btn" href="#/inicio?mes=${addMonths(mes, -1)}" aria-label="Mes anterior">${ic('chevL')}</a><span>${mesLabel(mes)}</span><a class="icon-btn" href="#/inicio?mes=${addMonths(mes, 1)}" aria-label="Mes siguiente">${ic('chevR')}</a></div>`}</header>
     ${S.installEvt ? `<div class="banner">${ic('phone')}<span>Instala la app en este dispositivo</span><button class="btn sm primary" id="bInst">Instalar</button></div>` : ''}
-    ${can('registrador') ? quickActions() : ''}
+    ${can('registrador') && !esReg ? quickActions() : ''}
     <div id="dash"><div class="skel h120"></div><div class="skel h200"></div></div>`);
   bindQuick();
   const bi = $('#bInst'); if (bi) bi.addEventListener('click', instalar);
   const d = await api('dash', { mes });
   if (!ok()) return;
-  const esReg = S.user.rol === 'registrador';
+  PEND.clear();
   let izq = '';
   if (!esReg) {
     const tot = d.total.MXN || 0, prev = d.totalPrev.MXN || 0;
@@ -1058,29 +1207,41 @@ async function vInicio(_, q) {
       .filter((x) => x.v > 0 || x.a.activo).sort((x, y) => y.v - x.v);
     const max = Math.max(1, ...filas.map((x) => x.v));
     const otras = Object.keys(d.total).filter((m) => m !== 'MXN');
-    izq += `<section class="card kpi"><div class="kpi-top"><div><span class="lbl">Pagado en ${mesLabel(mes)}</span>
+    const reemb = sumaTxt(d.reembolsable);
+    izq += `<section class="card kpi"><div class="kpi-top"><div><span class="lbl">${cobrarOn() ? 'Gasto de' : 'Pagado en'} ${mesLabel(mes)}</span>
         <div class="big">${money(tot)}</div>${otras.map((m) => `<div class="sub">+ ${money(d.total[m], m)}</div>`).join('')}</div>
         ${delta === null ? '' : `<div class="delta ${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '+' : ''}${delta}%<small>vs ${MES[+d.mesPrev.slice(5) - 1]}</small></div>`}</div>
       <div class="bars">${filas.map((x) => barArea(x, max, mes)).join('') || empty('Sin áreas')}</div>
-      <div class="kpi-foot">${plural(d.registros, 'pago registrado', 'pagos registrados')}</div></section>`;
+      <div class="kpi-foot">${plural(d.registros, 'pago registrado', 'pagos registrados')}${reemb ? ` · no incluye ${reemb} que te reembolsan` : ''}</div></section>`;
   }
-  const al = [], ds = d.sol || {};
+  const al = [], ds = d.sol || {}, dc = d.cobrar || {};
+  const vs = can('admin') && S.cat.version ? verCmp(APP_VERSION, S.cat.version) : 0;
+  if (vs > 0) al.push(`<div class="alert warn">${ic('alert')}<span>Esta app ya es la versión ${APP_VERSION}, pero el servidor sigue en la ${esc(S.cat.version)}. Reemplaza <b>Code.gs</b> en Apps Script y publica una versión nueva para usar lo nuevo.</span></div>`);
+  if (vs < 0) al.push(`<div class="alert warn">${ic('alert')}<span>El servidor ya es la versión ${esc(S.cat.version)} y esta pantalla sigue en la ${APP_VERSION}. ${IS_GAS ? 'Reemplaza también <b>Index.html</b> en Apps Script.' : 'Sube el <b>index.html</b> y el <b>sw.js</b> nuevos a GitHub; si ya lo hiciste, cierra la app y vuelve a abrirla.'}</span></div>`);
+  if (d.avisos) al.push(`<a class="alert warn" href="#" id="aAvisos">${ic('send')}<span><b>${plural(d.avisos, 'aviso')}</b> por enviar por WhatsApp</span>${ic('chevR')}</a>`);
   if (ds.porAutorizar) al.push(`<a class="alert warn" href="#/solicitudes?e=Solicitada">${ic('inbox')}<span><b>${plural(ds.porAutorizar, 'solicitud', 'solicitudes')}</b> de pago por autorizar</span>${ic('chevR')}</a>`);
-  if (ds.porPagar) al.push(`<a class="alert warn" href="#/solicitudes?e=Autorizada">${ic('send')}<span><b>${plural(ds.porPagar, 'pago')}</b> que te encargaron hacer</span>${ic('chevR')}</a>`);
+  if (ds.porPagar && !d.porHacer) al.push(`<a class="alert warn" href="#/solicitudes?e=Autorizada">${ic('send')}<span><b>${plural(ds.porPagar, 'pago')}</b> que te encargaron hacer</span>${ic('chevR')}</a>`);
   if (ds.mias && !can('admin')) al.push(`<a class="alert" href="#/solicitudes">${ic('inbox')}<span><b>${plural(ds.mias, 'solicitud tuya', 'solicitudes tuyas')}</b> en proceso</span>${ic('chevR')}</a>`);
+  if (dc.n && cobrarOn()) al.push(`<a class="alert" href="#/cobrar">${ic('cobrar')}<span><b>${sumaTxt(dc.total)}</b> por cobrar a ${plural(dc.personas, 'persona')}</span>${ic('chevR')}</a>`);
   if (d.sinComprobante) al.push(`<a class="alert warn" href="#/gastos?mes=${mes}&sin=1">${ic('clip')}<span><b>${plural(d.sinComprobante, 'pago')}</b> sin comprobante este mes</span>${ic('chevR')}</a>`);
+  if (d.sinCuenta) al.push(`<a class="alert" href="#/gastos?mes=${mes}&estatus=Pagado&sincta=1">${ic('layers')}<span><b>${plural(d.sinCuenta, 'pago')}</b> de este mes sin cuenta indicada</span>${ic('chevR')}</a>`);
   if (d.porValidar) al.push(`<a class="alert" href="#/gastos?validado=no&estatus=Pagado">${ic('check')}<span><b>${d.porValidar}</b> por validar</span>${ic('chevR')}</a>`);
   if (d.pendientes.n) al.push(`<a class="alert" href="#/gastos?estatus=Pendiente">${ic('bell')}<span><b>${plural(d.pendientes.n, 'pendiente')}</b> de pago · ${money(d.pendientes.suma.MXN || 0)}</span>${ic('chevR')}</a>`);
-  izq += al.join('');
-  const prox = `<section class="card"><div class="card-h"><h3>Próximos pagos</h3><a class="link" href="#/pagos">Ver todos</a></div>
-      ${d.proximos.length ? d.proximos.map((r) => recItem(r)).join('') : empty('Nada por pagar en los próximos días', 'bell')}</section>`;
+  
+  const porHacer = d.porHacer || (d.proximos || []).map(recComoPend), total = d.porHacerN || porHacer.length;
+  const hacer = `<section class="card" id="porHacer"><div class="card-h"><h3>${esReg ? 'Tus pagos por hacer' : 'Pagos por hacer'}</h3><a class="link" href="#/pagos">Ver todos${total > porHacer.length ? ` (${total})` : ''}</a></div>
+      ${porHacer.length ? porHacer.map(pendItem).join('') : empty(esReg ? 'No tienes pagos pendientes' : 'Nada por pagar en los próximos días', 'check')}</section>`;
   const rec = `<section class="card"><div class="card-h"><h3>${esReg ? 'Mis capturas recientes' : 'Últimos registros'}</h3><a class="link" href="#/gastos">Ver todo</a></div>
       <div class="list">${d.recientes.map(gastoItem).join('') || empty('Aún no hay registros')}</div></section>`;
-  $('#dash').innerHTML = `<div class="dash-grid"><div>${izq}${esReg ? prox : rec}</div><div>${esReg ? rec : prox}</div></div>`;
+  
+  $('#dash').innerHTML = esReg ? `<div class="dash-grid"><div>${hacer}${al.join('')}</div><div>${quickActions()}${rec}</div></div>`
+    : `<div class="dash-grid"><div>${izq}${al.join('')}</div><div class="dg-b">${hacer}</div><div class="dg-c">${rec}</div></div>`;
+  if (esReg) bindQuick();
+  const aa = $('#aAvisos'); if (aa) aa.addEventListener('click', (ev) => { ev.preventDefault(); modalAvisos(); });
 }
 
 
-const FKEYS = ['q', 'periodo', 'desde', 'hasta', 'mes', 'area_id', 'proveedor_id', 'categoria_id', 'cuenta_id', 'tipo_pago', 'estatus', 'validado', 'creado_por', 'recurrente_id', 'sin'];
+const FKEYS = ['q', 'periodo', 'desde', 'hasta', 'mes', 'area_id', 'proveedor_id', 'categoria_id', 'cuenta_id', 'tipo_pago', 'estatus', 'validado', 'creado_por', 'recurrente_id', 'sin', 'rb', 'cobrar_a', 'sincta'];
 function rango(f) {
   const t = today(), ym = t.slice(0, 7);
   if (f.mes) return [f.mes + '-01', lastDay(f.mes)];
@@ -1097,6 +1258,9 @@ function filtrosApi(f) {
   const o = { desde, hasta };
   ['q', 'area_id', 'proveedor_id', 'categoria_id', 'cuenta_id', 'tipo_pago', 'estatus', 'validado', 'creado_por', 'recurrente_id'].forEach((k) => { if (f[k]) o[k] = f[k]; });
   if (f.sin) o.sin_comprobante = true;
+  if (f.sincta) o.sin_cuenta = true;
+  if (f.rb) o.cobrar = f.rb;
+  if (f.cobrar_a) o.cobrar_a = f.cobrar_a;
   return o;
 }
 function qsDe(f) { const p = new URLSearchParams(); FKEYS.forEach((k) => { if (f[k]) p.set(k, f[k]); }); const s = p.toString(); return s ? '?' + s : ''; }
@@ -1107,14 +1271,17 @@ function chipsFiltro(f) {
   if (f.periodo) add('periodo', { mes: 'Este mes', mesant: 'Mes anterior', anio: 'Este año', rango: `${fdate(f.desde)} – ${fdate(f.hasta)}` }[f.periodo] || f.periodo);
   if (f.area_id) add('area_id', nomArea(f.area_id));
   if (f.proveedor_id) add('proveedor_id', nomProv(f.proveedor_id) || 'Proveedor');
-  if (f.categoria_id) add('categoria_id', S.M.cat[f.categoria_id] ? S.M.cat[f.categoria_id].nombre : 'Categoría');
+  if (f.categoria_id) add('categoria_id', nomCat(f.categoria_id) || 'Tipo de pago');
   if (f.cuenta_id) add('cuenta_id', S.M.cta[f.cuenta_id] ? S.M.cta[f.cuenta_id].alias : 'Cuenta');
   if (f.tipo_pago) add('tipo_pago', f.tipo_pago);
   if (f.estatus) add('estatus', f.estatus);
   if (f.validado) add('validado', f.validado === 'si' ? 'Validados' : 'Sin validar');
   if (f.creado_por) add('creado_por', f.creado_por === 'yo' ? 'Capturados por mí' : 'Capturó: ' + nomUser(f.creado_por));
-  if (f.recurrente_id) add('recurrente_id', 'Pago recurrente');
+  if (f.recurrente_id) add('recurrente_id', 'Pago por hacer');
   if (f.sin) add('sin', 'Sin comprobante');
+  if (f.sincta) add('sincta', 'Sin cuenta indicada');
+  if (f.rb) add('rb', { si: 'Me lo reembolsan', pend: 'Por cobrar', cob: 'Ya cobrados' }[f.rb] || 'Reembolso');
+  if (f.cobrar_a) add('cobrar_a', 'Reembolsa: ' + (nomDeu(f.cobrar_a) || '—'));
   return out.join('');
 }
 async function vGastos(_, q) {
@@ -1125,7 +1292,7 @@ async function vGastos(_, q) {
   view(`<header class="ph"><div><h1>Gastos</h1><p class="sub" id="gsum">Cargando…</p></div>
       <div class="ph-actions"><button class="btn sm" id="bCsv">${ic('download')}<span>CSV</span></button>
       ${can('registrador') ? `<a class="btn sm primary hide-m" href="#/gasto/nuevo">${ic('plus')}<span>Nuevo</span></a>` : ''}</div></header>
-    <div class="searchbar"><label class="search">${ic('search')}<input id="q" type="search" placeholder="Concepto, proveedor, RFC, folio, monto…" value="${esc(f.q || '')}" enterkeyhint="search"></label>
+    <div class="searchbar"><label class="search">${ic('search')}<input id="q" type="search" placeholder="Descripción, proveedor, quién reembolsa, folio, monto…" value="${esc(f.q || '')}" enterkeyhint="search"></label>
       <button class="btn" id="bFil">${ic('filter')}<span class="hide-m">Filtros</span>${nAct ? ` (${nAct})` : ''}</button></div>
     <div class="chips-row">${chipsFiltro(f)}</div>
     <section class="card" style="padding:4px 12px"><div id="glist"><div class="skel h200" style="margin:12px 0"></div></div></section>`);
@@ -1158,7 +1325,8 @@ async function cargarLista(f, offset, ok) {
   const r = await api('gastos.list', Object.assign(filtrosApi(f), { limit: PAGE, offset }));
   if (!ok()) return;
   const sum = Object.keys(r.sumas).map((m) => money(r.sumas[m], m)).join(' + ') || money(0);
-  $('#gsum').textContent = `${plural(r.total, 'registro')} · ${sum}`;
+  const rbs = sumaTxt(r.reembolsable);
+  $('#gsum').textContent = `${plural(r.total, 'registro')} · ${sum}${rbs ? ` · ${rbs} reembolsables` : ''}`;
   const cont = $('#glist');
   if (!offset) { cont.dataset.lastMes = ''; cont.innerHTML = r.items.length ? '' : empty(f.q ? 'Sin resultados para tu búsqueda' : 'No hay registros con estos filtros'); }
   const btn = $('#bMas'); if (btn) btn.remove();
@@ -1191,12 +1359,15 @@ function modalFiltros(f) {
       <label class="fld"><span>Área</span><select name="area_id">${opts(S.cat.areas.map((a) => ({ value: a.id, label: a.nombre })), f.area_id, 'Todas')}</select></label>
       <label class="fld"><span>Proveedor</span><select name="proveedor_id">${opts(S.cat.proveedores.map((p) => ({ value: p.id, label: p.nombre })).sort((a, b) => a.label.localeCompare(b.label)), f.proveedor_id, 'Todos')}</select></label>
       <div class="grid2 stack"><label class="fld"><span>Estatus</span><select name="estatus">${opts(S.cat.estatus.map((x) => ({ value: x, label: x })), f.estatus, 'Todos')}</select></label>
-      <label class="fld"><span>Tipo de pago</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), f.tipo_pago, 'Todos')}</select></label></div>
-      <div class="grid2 stack"><label class="fld"><span>Categoría</span><select name="categoria_id">${opts(S.cat.categorias.map((c) => ({ value: c.id, label: c.nombre })), f.categoria_id, 'Todas')}</select></label>
+      <label class="fld"><span>Forma de pago</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), f.tipo_pago, 'Todas')}</select></label></div>
+      <div class="grid2 stack"><label class="fld"><span>Tipo de pago</span><select name="categoria_id">${opts(S.cat.categorias.map((c) => ({ value: c.id, label: c.nombre })).sort((a, b) => a.label.localeCompare(b.label)), f.categoria_id, 'Todos')}</select></label>
       <label class="fld"><span>Cuenta</span><select name="cuenta_id">${opts(S.cat.cuentas.map((c) => ({ value: c.id, label: ctaLabel(c) })), f.cuenta_id, 'Todas')}</select></label></div>
       <div class="grid2 stack"><label class="fld"><span>Validación</span><select name="validado">${opts([{ value: 'si', label: 'Validados' }, { value: 'no', label: 'Sin validar' }], f.validado, 'Todos')}</select></label>
       <label class="fld"><span>Capturado por</span><select name="creado_por">${opts([{ value: 'yo', label: 'Yo' }].concat(users), f.creado_por, 'Cualquiera')}</select></label></div>
-      <label class="chk"><input type="checkbox" name="sin" ${f.sin ? 'checked' : ''}><span>Solo pagos sin comprobante</span></label>`,
+      ${cobrarOn() ? `<div class="grid2 stack"><label class="fld"><span>Reembolso</span><select name="rb">${opts([{ value: 'si', label: 'Me lo reembolsan (todos)' }, { value: 'pend', label: 'Por cobrar' }, { value: 'cob', label: 'Ya cobrados' }], f.rb, 'Todos')}</select></label>
+      <label class="fld"><span>Quién reembolsa</span><select name="cobrar_a">${opts(S.cat.contactos.map((x) => ({ value: x.id, label: x.nombre })).sort((a, b) => a.label.localeCompare(b.label)), f.cobrar_a, 'Cualquiera')}</select></label></div>` : ''}
+      <label class="chk"><input type="checkbox" name="sin" ${f.sin ? 'checked' : ''}><span>Solo pagos sin comprobante</span></label>
+      ${can('admin') && v15() ? `<label class="chk"><input type="checkbox" name="sincta" ${f.sincta ? 'checked' : ''}><span>Solo pagos sin cuenta indicada</span></label>` : ''}`,
     actions: [{ label: 'Limpiar', cls: 'ghost', onClick: () => go('#/gastos' + (f.q ? '?q=' + encodeURIComponent(f.q) : '')) }, '|',
       { label: 'Aplicar', cls: 'primary', onClick: (el) => {
         const n = { q: f.q };
@@ -1205,7 +1376,9 @@ function modalFiltros(f) {
         if (pv.startsWith('mes:')) n.mes = pv.slice(4);
         else if (pv) { n.periodo = pv; if (pv === 'rango') { n.desde = v('desde'); n.hasta = v('hasta'); } }
         ['area_id', 'proveedor_id', 'estatus', 'tipo_pago', 'categoria_id', 'cuenta_id', 'validado', 'creado_por'].forEach((k) => { if (v(k)) n[k] = v(k); });
+        ['rb', 'cobrar_a'].forEach((k) => { const x = $(`[name=${k}]`, el); if (x && x.value) n[k] = x.value; });
         if ($('[name=sin]', el).checked) n.sin = '1';
+        if ($('[name=sincta]', el) && $('[name=sincta]', el).checked) n.sincta = '1';
         go('#/gastos' + qsDe(n));
       } }],
     onMount: (el) => { $('[name=periodo]', el).addEventListener('change', (ev) => { $('#frango', el).hidden = ev.target.value !== 'rango'; }); }
@@ -1214,13 +1387,18 @@ function modalFiltros(f) {
 }
 function exportCsv(items, nombre) {
   const cols = [
-    ['Fecha', (g) => g.fecha], ['Área', (g) => nomArea(g.area_id)], ['Concepto', (g) => g.concepto], ['Proveedor', (g) => nomProv(g.proveedor_id)],
-    ['RFC', (g) => (S.M.prov[g.proveedor_id] || {}).rfc || ''], ['Categoría', (g) => (S.M.cat[g.categoria_id] || {}).nombre || ''],
-    ['Monto', (g) => Number(g.monto).toFixed(2)], ['Moneda', (g) => g.moneda], ['Tipo de pago', (g) => g.tipo_pago],
+    ['Fecha', (g) => g.fecha], ['Área', (g) => nomArea(g.area_id)], ['Descripción', (g) => g.concepto], ['Proveedor', (g) => nomProv(g.proveedor_id)],
+    ['RFC', (g) => (S.M.prov[g.proveedor_id] || {}).rfc || ''], ['Tipo de pago', (g) => nomCat(g.categoria_id)],
+    ['Monto', (g) => Number(g.monto).toFixed(2)], ['Moneda', (g) => g.moneda], ['Forma de pago', (g) => g.tipo_pago],
     ['Cuenta', (g) => ctaLabel(S.M.cta[g.cuenta_id])], ['Referencia', (g) => g.referencia], ['Estatus', (g) => g.estatus],
     ['Factura', (g) => (truthy(g.factura) ? 'Sí' : 'No')], ['UUID', (g) => g.uuid], ['Validado', (g) => (truthy(g.validado) ? 'Sí' : 'No')],
     ['Comprobantes', (g) => g.archivos || 0], ['Capturó', (g) => nomUser(g.creado_por)], ['Notas', (g) => g.notas], ['ID', (g) => g.id]
   ];
+  if (cobrarOn()) {
+    const imp = (g, k) => (g.cobrar_a ? Number(g[k] || 0).toFixed(2) : '');
+    cols.splice(8, 0, ['Reembolsa', (g) => nomDeu(g.cobrar_a)], ['A reembolsar', (g) => imp(g, 'por_cobrar')], ['Cobrado', (g) => imp(g, 'cobrado')],
+      ['Por cobrar', (g) => imp(g, 'saldo_cobrar')], ['Gasto neto', (g) => (Number(g.monto) - (Number(g.por_cobrar) || 0)).toFixed(2)]);
+  }
   const cell = (v) => {
     v = v === null || v === undefined ? '' : String(v);
     if (/^[=+\-@]/.test(v) && isNaN(+v)) v = "'" + v;
@@ -1237,8 +1415,7 @@ async function vGastoForm(params, q) {
   if (!can('registrador')) return go('#/gastos', true);
   view('<div class="skel h60"></div><div class="skel h200"></div><div class="skel h200"></div>');
   const ult = JSON.parse(LS.get('cg_ult') || '{}');
-  const aa = areasActivas();
-  let g = { fecha: today(), estatus: 'Pagado', moneda: S.cat.config.moneda_def || 'MXN', area_id: (S.M.area[ult.area_id] && S.M.area[ult.area_id].activo) ? ult.area_id : (aa.length === 1 ? aa[0].id : ''), tipo_pago: '', cuenta_id: '' };
+  let g = { fecha: today(), estatus: 'Pagado', moneda: S.cat.config.moneda_def || 'MXN', area_id: '', tipo_pago: '', cuenta_id: '' };
   let titulo = 'Nuevo gasto';
   if (id) {
     const r = await api('gastos.get', { id });
@@ -1246,7 +1423,7 @@ async function vGastoForm(params, q) {
     g = r.gasto; titulo = 'Editar gasto';
   } else if (q.dup) {
     const r = await api('gastos.get', { id: q.dup });
-    g = Object.assign({}, r.gasto, { id: '', fecha: today(), validado: false, referencia: '', uuid: '', factura: false });
+    g = Object.assign({}, r.gasto, { id: '', fecha: today(), validado: false, referencia: '', uuid: '', factura: false, cobrado: 0, saldo_cobrar: 0 });
     titulo = 'Nuevo gasto (copia)';
   } else if (q.rec) {
     const rec = (await getRecs()).find((x) => x.id === q.rec);
@@ -1257,16 +1434,32 @@ async function vGastoForm(params, q) {
   } else if (q.sol) {
     const so = (await api('sol.get', { id: q.sol })).sol;
     if (!so.puede_pagar) { toast('Esta solicitud no está pendiente de pago o no te fue encargada', 'err'); return go('#/solicitud/' + so.id, true); }
-    g = Object.assign(g, { area_id: so.area_id, concepto: so.concepto, proveedor_id: so.proveedor_id, monto: so.monto, moneda: so.moneda, tipo_pago: so.tipo_pago, cuenta_id: so.cuenta_id, estatus: 'Pagado', solicitud_id: so.id });
+    g = Object.assign(g, { area_id: so.area_id, concepto: so.concepto, proveedor_id: so.proveedor_id, categoria_id: so.categoria_id || '', monto: so.monto, moneda: so.moneda, tipo_pago: so.tipo_pago, cuenta_id: so.cuenta_id, estatus: 'Pagado', solicitud_id: so.id });
     titulo = 'Registrar pago solicitado';
   }
   if (!id && S.shareText) { g.notas = String(S.shareText).slice(0, 1000); S.shareText = ''; }
+  const rbOn = cobrarOn();
+  if (rbOn && g.cobrar_a && !S.M.deu[g.cobrar_a]) await loadInit().catch(() => {});
   if (!ok()) return;
+  
+  if (!g.area_id || !S.M.area[g.area_id]) {
+    g.area_id = await elegirArea();
+    if (!ok()) return;
+    if (!g.area_id) return regresar('#/gastos');
+  }
+  
+  const rbId0 = rbOn && g.cobrar_a && +g.por_cobrar > 0 ? g.cobrar_a : '', rbFijo = !!(id && rbId0 && g.cobrado > 0);
+  const rbMonto = rbId0 && +g.por_cobrar < +g.monto ? fmtMonto(g.por_cobrar) : '';
+  let rbCheck = !!rbId0, rbNombre = nomDeu(rbId0);
+  if (rbOn && !id && !rbId0 && q.cobrar) {
+    const act = S.cat.contactos.filter((x) => x.activo), u0 = S.M.deu[ult.deudor];
+    rbCheck = true; rbNombre = u0 && u0.activo ? u0.nombre : (act.length === 1 ? act[0].nombre : '');
+  }
   const pend = S.pend.splice(0);
   const recs = await getRecs().catch(() => []);
   if (!ok()) return;
-  const provNombre = nomProv(g.proveedor_id);
-  const masAbierto = truthy(g.factura) || g.uuid || g.notas || g.recurrente_id;
+  const provNombre = nomProv(g.proveedor_id), esAdm = can('admin');
+  const masAbierto = g.estatus !== 'Pagado' || truthy(g.factura) || g.uuid || g.notas || g.referencia || (g.recurrente_id && !q.rec) || (esAdm && g.cuenta_id);
   view(`<a class="back" href="#/${id ? 'gasto/' + esc(id) : 'gastos'}">${ic('chevL')}${id ? 'Detalle' : 'Gastos'}</a>
     <header class="ph"><div><h1>${esc(titulo)}</h1>${g.recurrente_id && !id ? `<p class="sub">Al guardarlo como pagado se programa la siguiente fecha automáticamente.</p>` : ''}${g.solicitud_id && !id ? `<p class="sub">Adjunta el comprobante del pago. Al guardar, la solicitud queda como pagada y se avisa a quien la pidió.</p>` : ''}</div></header>
     <form id="fg" novalidate autocomplete="off"><div class="form-cols">
@@ -1278,28 +1471,34 @@ async function vGastoForm(params, q) {
         <p class="hint">${id ? 'Los comprobantes ya guardados se administran desde el detalle. Aquí puedes agregar nuevos.' : 'Foto del ticket o recibo, factura PDF/XML, captura de transferencia o cotización. Con el XML de la factura los datos se llenan solos.'}</p>
       </section>
       <section class="card">
-        <div class="seg">${S.cat.estatus.map((e) => `<label><input type="radio" name="estatus" value="${esc(e)}" ${g.estatus === e ? 'checked' : ''}><span>${esc(e)}</span></label>`).join('')}</div>
-        <div class="fld"><span>Área *</span><div class="chips" id="areas">${aa.map((a) => `<label><input type="radio" name="area_id" value="${esc(a.id)}" ${g.area_id === a.id ? 'checked' : ''}><span><i class="dot" style="background:${esc(a.color)}"></i>${esc(a.nombre)}</span></label>`).join('') || '<span class="muted">No tienes áreas asignadas</span>'}</div></div>
+        ${areaPick(g.area_id)}
+        <label class="fld"><span>Tipo de pago</span><select name="categoria_id"></select></label>
+        <label class="fld"><span>Descripción *</span><input name="concepto" maxlength="200" placeholder="¿Qué se pagó?" value="${esc(g.concepto || '')}"></label>
         <div class="grid2 stack">
           <label class="fld"><span>Monto *</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${esc(fmtMonto(g.monto))}"><select name="moneda">${opts(S.cat.monedas.map((m) => ({ value: m, label: m })), g.moneda)}</select></div></label>
           <label class="fld"><span>Fecha *</span><input type="date" name="fecha" value="${esc(g.fecha)}"></label>
         </div>
-        <label class="fld"><span>Concepto *</span><input name="concepto" maxlength="200" placeholder="¿Qué se pagó?" value="${esc(g.concepto || '')}"></label>
         <label class="fld"><span>Proveedor</span><input name="proveedor_nombre" list="dlProv" maxlength="120" placeholder="Escribe o elige; si es nuevo se da de alta" value="${esc(provNombre)}"></label>
         <datalist id="dlProv">${S.cat.proveedores.filter((p) => p.activo !== false).map((p) => `<option value="${esc(p.nombre)}">${esc(p.rfc || '')}</option>`).join('')}</datalist>
         <input type="hidden" name="proveedor_rfc" value="">
-        <div class="grid2 stack">
-          <label class="fld"><span>Tipo de pago</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), g.tipo_pago, '—')}</select></label>
-          <label class="fld"><span>Cuenta</span><select name="cuenta_id"></select></label>
-        </div>
-        <div class="grid2 stack">
-          <label class="fld"><span>Categoría</span><select name="categoria_id"></select></label>
+        <label class="fld"><span>Forma de pago</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), g.tipo_pago, '—')}</select></label>
+        ${rbOn ? `<div class="rb-box" id="rbBox">
+          <label class="chk"><input type="checkbox" name="reembolsable" ${rbCheck ? 'checked' : ''} ${rbFijo ? 'disabled' : ''}><span><b>Me lo reembolsan</b><small>Lo pagué por alguien más y me lo van a pagar</small></span></label>
+          <div id="rbCampos" ${rbCheck ? '' : 'hidden'}>
+            <div class="grid2 stack">
+              <label class="fld"><span>¿Quién te lo reembolsa? *</span><input name="cobrar_nombre" list="dlDeu" maxlength="120" placeholder="Escribe o elige" value="${esc(rbNombre)}" ${rbFijo ? 'readonly' : ''}></label>
+              <label class="fld"><span>¿Cuánto te reembolsa?</span><input name="por_cobrar" inputmode="decimal" placeholder="Todo" value="${esc(rbMonto)}"></label>
+            </div>
+            <datalist id="dlDeu">${S.cat.contactos.filter((x) => x.activo).map((x) => `<option value="${esc(x.nombre)}">`).join('')}</datalist>
+            <p class="hint" id="rbHint"></p>
+          </div></div>` : ''}
+        <details class="more" ${masAbierto ? 'open' : ''}><summary>Más detalles</summary>
+          <div class="fld"><span>¿Ya se pagó?</span><div class="seg" style="margin-bottom:0">${S.cat.estatus.map((e) => `<label><input type="radio" name="estatus" value="${esc(e)}" ${g.estatus === e ? 'checked' : ''}><span>${esc(e)}</span></label>`).join('')}</div></div>
           <label class="fld"><span>Referencia / folio</span><input name="referencia" maxlength="120" placeholder="Folio de transferencia, ticket…" value="${esc(g.referencia || '')}"></label>
-        </div>
-        <details class="more" ${masAbierto ? 'open' : ''}><summary>Factura, pago recurrente y notas</summary>
+          ${esAdm ? `<label class="fld"><span>Cuenta de la que salió</span><select name="cuenta_id"></select></label>` : ''}
           <label class="chk"><input type="checkbox" name="factura" ${truthy(g.factura) ? 'checked' : ''}><span>Tiene factura (CFDI)</span></label>
           <label class="fld"><span>UUID / folio fiscal</span><input name="uuid" maxlength="40" value="${esc(g.uuid || '')}" placeholder="Se llena al subir el XML"></label>
-          <label class="fld"><span>Pago recurrente</span><select name="recurrente_id"></select></label>
+          <label class="fld"><span>Corresponde a un pago por hacer</span><select name="recurrente_id"></select></label>
           <label class="fld"><span>Notas</span><textarea name="notas" rows="3" maxlength="1000">${esc(g.notas || '')}</textarea></label>
         </details>
       </section>
@@ -1308,38 +1507,61 @@ async function vGastoForm(params, q) {
     <div class="sticky-save"><a class="btn ghost" href="#/${id ? 'gasto/' + esc(id) : 'gastos'}">Cancelar</a><button class="btn primary" type="submit" id="bSave">${ic('check')}Guardar</button></div>
     </form>`);
   const form = $('#fg');
+  form.addEventListener('input', () => { $('#ferr').textContent = ''; });
   const files = pend;
   const fv = (n) => form.elements[n];
-  const areaSel = () => { const r = form.querySelector('[name=area_id]:checked'); return r ? r.value : ''; };
+  const areaSel = () => fv('area_id').value;
+  const estSel = () => (form.querySelector('[name=estatus]:checked') || {}).value || 'Pagado';
   function refrescarSelects() {
     const a = areaSel();
-    const keep = (n) => fv(n).value || g[n] || '';
-    const cats = S.cat.categorias.filter((c) => c.activo && enArea(c, a)).map((c) => ({ value: c.id, label: c.nombre }));
-    const ctas = S.cat.cuentas.filter((c) => c.activo && enArea(c, a)).map((c) => ({ value: c.id, label: ctaLabel(c) }));
+    const keep = (n) => (fv(n) ? fv(n).value : '') || g[n] || '';
+    const cats = S.cat.categorias.filter((c) => (c.activo || c.id === g.categoria_id) && enArea(c, a)).map((c) => ({ value: c.id, label: c.nombre })).sort((x, y) => x.label.localeCompare(y.label));
     const rr = recs.filter((r) => (r.activo || r.id === g.recurrente_id) && (!a || r.area_id === a)).map((r) => ({ value: r.id, label: `${r.nombre} · ${FREQ[r.frecuencia] || ''}` }));
     const kc = keep('categoria_id'), kt = keep('cuenta_id'), kr = keep('recurrente_id');
-    fv('categoria_id').innerHTML = opts(cats, kc, '—');
-    fv('cuenta_id').innerHTML = opts(ctas, kt, ctas.length ? '—' : 'Sin cuentas registradas');
+    fv('categoria_id').innerHTML = opts(cats, kc, cats.length ? 'Elige…' : 'Sin tipos de pago para esta área');
     fv('recurrente_id').innerHTML = opts(rr, kr, 'Ninguno');
+    if (fv('cuenta_id')) {
+      const ctas = S.cat.cuentas.filter((c) => (c.activo || c.id === g.cuenta_id) && enArea(c, a)).map((c) => ({ value: c.id, label: ctaLabel(c) }));
+      fv('cuenta_id').innerHTML = opts(ctas, kt, ctas.length ? 'Sin indicar' : 'Sin cuentas registradas');
+    }
   }
   refrescarSelects();
-  $$('[name=area_id]', form).forEach((r) => r.addEventListener('change', refrescarSelects));
+  enlazarArea(form, refrescarSelects);
   fv('monto').addEventListener('blur', (ev) => { const n = parseMonto(ev.target.value); ev.target.value = n ? fmtMonto(n) : ''; });
+  function pintarRb() {
+    if (!rbOn) return;
+    $('#rbBox').hidden = estSel() !== 'Pagado';
+    $('#rbCampos').hidden = !fv('reembolsable').checked;
+    const m = parseMonto(fv('monto').value), pc = parseMonto(fv('por_cobrar').value), mon = fv('moneda').value;
+    let h = 'Queda en «Por cobrar» hasta que registres que te pagaron. Mientras tanto no cuenta como gasto tuyo.';
+    if (pc > 0 && m > 0 && pc < m) h = `De ${money(m, mon)}, te reembolsan ${money(pc, mon)} y ${money(m - pc, mon)} cuentan como gasto tuyo.`;
+    if (m > 0 && pc > m) h = 'No puede ser mayor al monto del gasto.';
+    if (rbFijo) h += ` Ya te pagaron ${money(g.cobrado, mon)}: para cambiar a la persona, primero elimina esos cobros.`;
+    $('#rbHint').textContent = h;
+  }
+  if (rbOn) {
+    $$('[name=estatus]', form).forEach((x) => x.addEventListener('change', pintarRb));
+    fv('reembolsable').addEventListener('change', () => { pintarRb(); if (fv('reembolsable').checked && !fv('cobrar_nombre').value) fv('cobrar_nombre').focus(); });
+    ['monto', 'por_cobrar'].forEach((k) => fv(k).addEventListener('input', pintarRb));
+    fv('moneda').addEventListener('change', pintarRb);
+    fv('por_cobrar').addEventListener('blur', (ev) => { const n = parseMonto(ev.target.value); ev.target.value = n ? fmtMonto(n) : ''; });
+    pintarRb();
+  }
   function pintarAdjuntos() {
-    const est = (form.querySelector('[name=estatus]:checked') || {}).value;
+    const est = estSel();
     $('#attList').innerHTML = files.map((p, i) => `<div class="att">
         <div class="th">${p.url ? `<img src="${p.url}" alt="">` : p.mime === 'text/xml' ? 'XML' : 'PDF'}</div>
         <div class="meta"><b>${esc(p.name)}</b><small>${kb(p.file.size)}</small>
           <select data-tipo="${i}">${opts(S.cat.tiposDoc.map((t) => ({ value: t, label: t })), p.tipo_doc || tipoSugerido(p.file, est))}</select></div>
         <button type="button" class="icon-btn" data-quitar="${i}" aria-label="Quitar">${ic('x')}</button></div>`).join('');
-    $$('[data-tipo]', form).forEach((s) => s.addEventListener('change', () => { files[+s.dataset.tipo].tipo_doc = s.value; }));
+    $$('[data-tipo]', form).forEach((x) => x.addEventListener('change', () => { files[+x.dataset.tipo].tipo_doc = x.value; }));
     $$('[data-quitar]', form).forEach((b) => b.addEventListener('click', () => { files.splice(+b.dataset.quitar, 1); pintarAdjuntos(); }));
   }
   async function aplicarXml(p) {
     const c = await leerCfdi(p.file);
     if (!c) return;
     if (c.tipo && c.tipo !== 'I') toast(`Ojo: el XML es de tipo "${c.tipo}" (no es factura de ingreso)`);
-    if (c.total) fv('monto').value = fmtMonto(parseMonto(c.total));
+    if (c.total) { fv('monto').value = fmtMonto(parseMonto(c.total)); pintarRb(); }
     if (c.fecha && !id) fv('fecha').value = c.fecha;
     if (['MXN', 'USD', 'EUR'].includes(c.moneda)) fv('moneda').value = c.moneda;
     const pr = S.cat.proveedores.find((x) => c.rfc && String(x.rfc).toUpperCase() === c.rfc.toUpperCase());
@@ -1373,36 +1595,56 @@ async function vGastoForm(params, q) {
     ev.preventDefault();
     const err = $('#ferr'); err.textContent = '';
     const d = {
-      id: id || '', area_id: areaSel(), estatus: (form.querySelector('[name=estatus]:checked') || {}).value || 'Pagado',
+      id: id || '', area_id: areaSel(), estatus: estSel(),
       monto: parseMonto(fv('monto').value), moneda: fv('moneda').value, fecha: fv('fecha').value, concepto: fv('concepto').value.trim(),
-      tipo_pago: fv('tipo_pago').value, cuenta_id: fv('cuenta_id').value, categoria_id: fv('categoria_id').value,
+      tipo_pago: fv('tipo_pago').value, categoria_id: fv('categoria_id').value,
       referencia: fv('referencia').value.trim(), factura: fv('factura').checked, uuid: fv('uuid').value.trim(),
       recurrente_id: fv('recurrente_id').value, notas: fv('notas').value.trim(), solicitud_id: id ? '' : (g.solicitud_id || '')
     };
-    if (!d.area_id) { err.textContent = 'Selecciona el área'; return; }
+    
+    d.cuenta_id = fv('cuenta_id') ? fv('cuenta_id').value : (g.cuenta_id || '');
+    if (!d.area_id) { err.textContent = 'Elige el área'; return; }
+    if (!d.concepto) { err.textContent = 'Escribe la descripción'; fv('concepto').focus(); return; }
     if (!(d.monto > 0)) { err.textContent = 'Escribe el monto'; fv('monto').focus(); return; }
     if (!d.fecha) { err.textContent = 'Indica la fecha'; return; }
-    if (!d.concepto) { err.textContent = 'Escribe el concepto'; fv('concepto').focus(); return; }
     const pn = fv('proveedor_nombre').value.trim();
     const hit = S.cat.proveedores.find((p) => p.nombre.toLowerCase() === pn.toLowerCase());
     if (hit) d.proveedor_id = hit.id; else if (pn) { d.proveedor_nombre = pn; d.proveedor_rfc = fv('proveedor_rfc').value; }
+    if (rbOn) {
+      d.cobrar_a = ''; 
+      if (d.estatus === 'Pagado' && fv('reembolsable').checked) {
+        const dn = fv('cobrar_nombre').value.trim(), pc = parseMonto(fv('por_cobrar').value);
+        const dh = dn ? buscarDeudor(dn) : null;
+        if (rbId0 && (rbFijo || dn.toLowerCase() === nomDeu(rbId0).toLowerCase())) d.cobrar_a = rbId0;
+        else if (dh) d.cobrar_a = dh.id;
+        else if (dn) d.cobrar_nombre = dn;
+        else { err.textContent = 'Escribe quién te lo va a reembolsar'; fv('cobrar_nombre').focus(); return; }
+        if (pc > d.monto) { err.textContent = 'Lo que te reembolsan no puede ser mayor al monto del gasto'; fv('por_cobrar').focus(); return; }
+        d.por_cobrar = pc > 0 ? pc : '';
+      }
+    }
     const btn = $('#bSave'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Guardando…';
+    
+    const enLinea = v15() && !id && files.length ? 1 : 0;
     let res;
-    try { res = await api('gastos.save', { gasto: d }); }
-    catch (e) { err.textContent = e.message; btn.disabled = false; btn.innerHTML = ic('check') + 'Guardar'; return; }
-    LS.set('cg_ult', JSON.stringify({ area_id: d.area_id }));
-    if (!hit && pn) await loadInit().catch(() => {});
+    try {
+      if (v15() && !id) d.archivos = enLinea ? [{ tipo_doc: files[0].tipo_doc, mime: files[0].mime, nombre: files[0].name, data: await fileB64(files[0].file) }] : [];
+      res = await api('gastos.save', { gasto: d });
+    } catch (e) { err.textContent = e.message; btn.disabled = false; btn.innerHTML = ic('check') + 'Guardar'; return; }
+    LS.set('cg_ult', JSON.stringify(Object.assign({}, ult, { area_id: d.area_id, deudor: res.gasto.cobrar_a || ult.deudor || '' })));
+    if ((!hit && pn) || d.cobrar_nombre) await loadInit().catch(() => {});
     const gid = res.gasto.id;
     let fallos = 0;
-    for (let i = 0; i < files.length; i++) {
+    for (let i = enLinea; i < files.length; i++) {
       btn.innerHTML = `<span class="spin"></span> Subiendo ${i + 1} de ${files.length}…`;
       try { await subirArchivo(gid, files[i]); } catch (e) { fallos++; toast(`No se subió ${files[i].name}: ${e.message}`, 'err'); }
     }
     files.forEach((p) => { if (p.url) URL.revokeObjectURL(p.url); });
-    if (res.recurrente) { S.recs = null; toast(res.recurrente.proxima ? `Próximo pago de "${res.recurrente.nombre}": ${fdate(res.recurrente.proxima)}` : `"${res.recurrente.nombre}" quedó cubierto`); }
-    else toast(fallos ? 'Guardado, pero faltaron comprobantes' : 'Guardado');
+    if (res.recurrente) { S.recs = null; toast(res.recurrente.proxima ? `Siguiente pago de "${res.recurrente.nombre}": ${fdate(res.recurrente.proxima)}` : `"${res.recurrente.nombre}" quedó cubierto`); }
+    else toast(fallos ? 'Guardado, pero faltaron comprobantes' : (!id && rbOn && res.gasto.cobrar_a ? `Guardado. Queda por cobrar a ${nomDeu(res.gasto.cobrar_a) || 'quien te lo reembolsa'}` : 'Guardado'));
     if (res.aviso) toast(res.aviso, 'err');
     go('#/gasto/' + gid, true);
+    if (res.avisar && can('admin')) avisarGasto(gid);
   });
 }
 
@@ -1418,8 +1660,26 @@ async function vGasto(params) {
   if (!ok()) return;
   const fila = (k, v) => (v ? `<dt>${esc(k)}</dt><dd>${v}</dd>` : '');
   const iconoDe = (m) => (m === 'text/xml' ? 'code' : m === 'application/pdf' ? 'file' : 'image');
+  const rb = cobrarOn() ? r.reembolso : null, mon = g.moneda || 'MXN';
+  const av = r.aviso || null, ponCuenta = can('admin') && v15() && g.estatus === 'Pagado';
+  const avCard = av ? `<section class="card" id="avCard">
+      <div class="card-h"><h3>Aviso</h3><span class="tag ${av.estado === 'pendiente' ? 'warn' : av.estado === 'enviado' ? 'ok' : ''}">${{ pendiente: 'Por enviar', enviado: 'Enviado', omitido: 'No se avisó' }[av.estado] || ''}</span></div>
+      <p style="margin:0 0 12px">${av.estado === 'enviado' ? 'Ya le avisaste a' : 'Avísale a'} <b>${esc(av.contacto.nombre || 'la persona')}</b> ${av.estado === 'enviado' ? 'de este pago.' : 'que ya quedó este pago.'}</p>
+      <div class="actions"><button class="btn sm ${av.estado === 'pendiente' ? 'primary' : ''}" id="bAvisar">${ic('send')}${av.estado === 'pendiente' ? 'Avisar por WhatsApp' : 'Volver a avisar'}</button></div>
+    </section>` : '';
+  const rbCard = rb ? `<section class="card" id="rbCard">
+      <div class="card-h"><h3>Reembolso</h3><span class="tag ${rb.saldo > 0 ? 'warn' : 'ok'}">${rb.saldo > 0 ? 'Por cobrar' : 'Cobrado'}</span></div>
+      <p style="margin:0">Te lo reembolsa <b>${esc(rb.deudor.nombre || 'alguien')}</b></p>
+      <div class="rb-nums"><div><span>A reembolsar</span><b>${money(rb.por_cobrar, mon)}</b></div><div><span>Cobrado</span><b>${money(rb.cobrado, mon)}</b></div><div><span>Falta</span><b>${money(rb.saldo, mon)}</b></div></div>
+      <div class="prog"><i style="width:${rb.por_cobrar > 0 ? Math.min(100, rb.cobrado / rb.por_cobrar * 100).toFixed(1) : 0}%"></i></div>
+      ${rb.por_cobrar < +g.monto ? `<p class="hint" style="margin:0 0 10px">De ${money(g.monto, mon)}, ${money(+g.monto - rb.por_cobrar, mon)} cuentan como gasto tuyo.</p>` : ''}
+      ${rb.cobros.length ? `<div class="list">${rb.cobros.map((c) => `<a class="gi" href="#" data-cobro="${esc(c.id)}">${ic('cobrar')}<div class="gi-main"><div class="gi-t">Te pagó el ${esc(fdate(c.fecha))}</div><div class="gi-s">${esc([c.tipo_pago, nomUser(c.creado_por) ? 'Registró ' + nomUser(c.creado_por) : ''].filter(Boolean).join(' · '))}</div></div><div class="gi-r"><div class="gi-m">${money(c.monto, mon)}</div></div></a>`).join('')}</div>` : ''}
+      ${rb.puede_cobrar || rb.puede_condonar ? `<div class="actions" style="margin-top:12px">
+        ${rb.puede_cobrar ? `<button class="btn sm primary" id="bCobrar">${ic('check')}Registrar cobro</button>` : ''}
+        ${rb.puede_condonar ? `<button class="btn sm ghost" id="bCondonar">Ya no se cobrará</button>` : ''}</div>` : ''}
+    </section>` : '';
   view(`<a class="back" href="#/gastos">${ic('chevL')}Gastos</a>
-    <div class="form-cols">
+    <div class="form-cols"><div>
     <section class="card">
       <p class="eyebrow"><i class="dot" style="background:${esc(colArea(g.area_id))};margin-right:6px"></i>${esc(nomArea(g.area_id))} · ${esc(fdate(g.fecha))}</p>
       <h1 style="font-size:20px;margin:4px 0 6px">${esc(g.concepto)}</h1>
@@ -1431,18 +1691,20 @@ async function vGasto(params) {
         ${g.puede_editar ? `<a class="btn sm" href="#/gasto/${esc(g.id)}/editar">${ic('edit')}Editar</a>` : ''}
         ${can('registrador') ? `<a class="btn sm" href="#/gasto/nuevo?dup=${esc(g.id)}">${ic('dup')}Duplicar</a>` : ''}
         ${can('admin') ? `<button class="btn sm" id="bVal">${ic('check')}${truthy(g.validado) ? 'Quitar validación' : 'Validar'}</button>` : ''}
+        ${can('asistente') && g.estatus === 'Pagado' ? `<button class="btn sm" id="bCompartir">${ic('share')}Compartir</button>` : ''}
         ${can('admin') ? `<button class="btn sm danger" id="bDel">${ic('trash')}Eliminar</button>` : ''}
       </div>
     </section>
+    ${avCard}${rbCard}</div>
     <section class="card">
       <dl class="kv">
         ${fila('Proveedor', prov ? `${esc(prov.nombre)}${prov.rfc ? `<br><small class="muted">${esc(prov.rfc)}</small>` : ''}` : '')}
-        ${fila('Categoría', esc((S.M.cat[g.categoria_id] || {}).nombre || ''))}
-        ${fila('Tipo de pago', esc(g.tipo_pago))}
-        ${fila('Cuenta', esc(ctaLabel(cta)))}
+        ${fila('Tipo de pago', esc(nomCat(g.categoria_id)))}
+        ${fila('Forma de pago', esc(g.tipo_pago))}
+        ${ponCuenta ? `<dt>Cuenta</dt><dd>${cta ? esc(ctaLabel(cta)) : '<span class="muted">Sin indicar</span>'} · <a href="#" class="link" id="lCta">${cta ? 'Cambiar' : 'Indicar'}</a></dd>` : fila('Cuenta', esc(ctaLabel(cta)))}
         ${fila('Referencia', esc(g.referencia))}
         ${fila('UUID', g.uuid ? `<small>${esc(g.uuid)}</small>` : '')}
-        ${fila('Pago recurrente', rec ? `${esc(rec.nombre)}<br><small class="muted">Siguiente: ${esc(fdate(rec.proxima))}</small>` : '')}
+        ${fila('Pago por hacer', rec ? `${esc(rec.nombre)}${rec.activo ? `<br><small class="muted">Siguiente: ${esc(fdate(rec.proxima))}</small>` : ''}` : '')}
         ${fila('Notas', esc(g.notas).replace(/\n/g, '<br>'))}
         ${fila('Solicitud', g.solicitud_id ? `<a class="link" href="#/solicitud/${esc(g.solicitud_id)}">Ver la solicitud de pago</a>` : '')}
         ${fila('Capturó', `${esc(nomUser(g.creado_por))}<br><small class="muted">${esc(g.creado)}</small>`)}
@@ -1474,6 +1736,35 @@ async function vGasto(params) {
     if (!(await confirmar('Eliminar registro', `Se quitará "${g.concepto}" de los listados y reportes. Los comprobantes se conservan en tu Drive y la acción queda en la bitácora.`, 'Eliminar', true))) return;
     try { await api('gastos.delete', { id: g.id }); toast('Registro eliminado'); go('#/gastos', true); } catch (e) { toast(e.message, 'err'); }
   });
+  const ba = $('#bAvisar'); if (ba) ba.addEventListener('click', () => modalAvisar({ gasto: g, archivos: r.archivos, aviso: av }));
+  const bsh = $('#bCompartir'); if (bsh) bsh.addEventListener('click', () => modalAvisar({ gasto: g, archivos: r.archivos, aviso: null }));
+  const lc = $('#lCta');
+  if (lc) lc.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    const ctas = S.cat.cuentas.filter((c) => (c.activo || c.id === g.cuenta_id) && enArea(c, g.area_id)).map((c) => ({ value: c.id, label: ctaLabel(c) }));
+    modal({
+      title: '¿Con qué se pagó?',
+      body: `<label class="fld"><span>Forma de pago</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), g.tipo_pago, '—')}</select></label>
+        <label class="fld"><span>Cuenta de la que salió</span><select name="cuenta_id">${opts(ctas, g.cuenta_id, ctas.length ? 'Sin indicar' : 'Sin cuentas registradas')}</select>
+          ${ctas.length ? '' : '<p class="hint">Da de alta tus cuentas en Administración › Cuentas.</p>'}</label><p class="err"></p>`,
+      actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Guardar', cls: 'primary', onClick: async (el) => {
+        await api('gastos.cuenta', { id: g.id, cuenta_id: $('[name=cuenta_id]', el).value, tipo_pago: $('[name=tipo_pago]', el).value });
+        toast('Listo'); router();
+      } }]
+    });
+  });
+  const bc = $('#bCobrar');
+  if (bc) bc.addEventListener('click', () => modalCobro({ deudor: rb.deudor, items: [{ id: g.id, concepto: g.concepto, fecha: g.fecha, moneda: mon, area_id: g.area_id, por_cobrar: rb.por_cobrar, saldo_cobrar: rb.saldo }] }));
+  const bn = $('#bCondonar');
+  if (bn) bn.addEventListener('click', () => modal({
+    title: 'Ya no se cobrará',
+    body: `<p style="margin-top:0">Los <b>${money(rb.saldo, mon)}</b> que faltan dejarán de estar por cobrar y contarán como gasto tuyo.${rb.cobrado > 0 ? ` Lo que ya te pagaron (${money(rb.cobrado, mon)}) se conserva.` : ''}</p>
+      <label class="fld"><span>Motivo (opcional, queda en las notas del gasto)</span><input name="motivo" maxlength="200" placeholder="Lo invité yo, ya no procede…"></label><p class="err"></p>`,
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Dejar de cobrar', cls: 'danger', onClick: async (el) => {
+      await api('cobrar.condonar', { gasto_id: g.id, motivo: $('[name=motivo]', el).value.trim() });
+      toast('Listo, ya no está por cobrar'); router();
+    } }]
+  }));
 }
 function elegirTipos(list, g) {
   return new Promise((res) => {
@@ -1486,7 +1777,7 @@ function elegirTipos(list, g) {
     });
   });
 }
-async function verArchivo(a, g) {
+async function verArchivo(a, g, alQuitar) {
   const b = busy('Abriendo…');
   let data;
   try { data = await api('files.get', { id: a.id }); } catch (e) { b.close(); return toast(e.message, 'err'); }
@@ -1502,7 +1793,7 @@ async function verArchivo(a, g) {
   const acts = [];
   if (g && g.puede_editar) acts.push({ label: 'Quitar', cls: 'danger', onClick: async () => {
     if (!(await confirmar('Quitar comprobante', 'Se quitará de este registro. El archivo se conserva en tu Drive.', 'Quitar', true))) return false;
-    await api('files.delete', { id: a.id }); toast('Comprobante quitado'); router();
+    await api('files.delete', { id: a.id }); toast('Comprobante quitado'); if (alQuitar) alQuitar(); else router();
   } });
   acts.push('|');
   if (a.drive_id) acts.push({ label: 'Abrir en Drive', onClick: () => { window.open('https:\u002F/drive.google.com/file/d/' + encodeURIComponent(a.drive_id) + '/view', '_blank', 'noopener'); return false; } });
@@ -1512,79 +1803,352 @@ async function verArchivo(a, g) {
 }
 
 
+
+async function cargarPendientes(todos) {
+  if (v15()) return (await api('pagos.pendientes', { todos: !!todos })).items;
+  const [recs, sols] = await Promise.all([getRecs(true), api('sol.list')]);
+  const out = sols.items.filter((x) => x.estatus === 'Autorizada' && (todos || x.asignado_id === S.user.id)).map((x) => ({
+    tipo: 'sol', id: x.id, area_id: x.area_id, concepto: x.concepto, categoria_id: '', proveedor_id: x.proveedor_id, monto: +x.monto || 0, moneda: x.moneda || 'MXN',
+    fecha: x.fecha_limite || '', dias: null, estado: 'ok', encargado_id: x.asignado_id || '', urgente: !!x.urgente, pide_comprobante: false, tipo_pago: x.tipo_pago || '',
+    notas: x.nota_decision || x.notas || '', archivos: x.archivos || 0, avisar: '', frecuencia: 'unica', puede_pagar: !!x.puede_pagar
+  }));
+  recs.filter((r) => r.activo && r.dias <= Math.max(7, +r.anticipacion || 0) && (todos || !r.responsable_id || r.responsable_id === S.user.id)).forEach((r) => out.push(recComoPend(r)));
+  return out;
+}
 async function vPagos(_, q) {
   const ok = guard();
-  const ver = q.ver === 'todos' ? 'todos' : 'proximos';
-  view(`<header class="ph"><div><h1>Pagos recurrentes</h1><p class="sub">Seguros, rentas, servicios y todo lo que se repite</p></div>
-      <div class="ph-actions">${can('asistente') ? `<button class="btn sm primary" id="bNuevoRec">${ic('plus')}<span>Nuevo</span></button>` : ''}</div></header>
+  const gestiona = can('asistente'), conTabs = gestiona || verTotales();
+  const ver = q.ver === 'programados' && conTabs ? 'programados' : 'pendientes';
+  view(`<header class="ph"><div><h1>Pagos por hacer</h1><p class="sub">${conTabs ? 'Lo que hay que pagar y quién lo hace' : 'Lo que te toca pagar'}</p></div>
+      <div class="ph-actions">${gestiona ? `<button class="btn sm primary" id="bNuevoPago">${ic('plus')}<span>Encargar pago</span></button>` : ''}</div></header>
     ${swPagos('rec')}
-    <div class="tabs"><a href="#/pagos" class="${ver === 'proximos' ? 'on' : ''}">Por pagar</a><a href="#/pagos?ver=todos" class="${ver === 'todos' ? 'on' : ''}">Todos</a></div>
+    ${conTabs ? `<nav class="tabs"><a href="#/pagos" class="${ver === 'pendientes' ? 'on' : ''}">Pendientes</a><a href="#/pagos?ver=programados" class="${ver === 'programados' ? 'on' : ''}">Programados</a></nav>` : ''}
     <div id="plist"><div class="skel h200"></div></div>`);
-  const bn = $('#bNuevoRec'); if (bn) bn.addEventListener('click', () => formRec());
-  const items = await getRecs(true);
-  if (!ok()) return;
+  const bn = $('#bNuevoPago'); if (bn) bn.addEventListener('click', () => formPago());
+  PEND.clear();
   let html = '';
-  if (ver === 'proximos') {
-    const act = items.filter((r) => r.activo);
-    const grupos = [['Vencidos', act.filter((r) => r.dias < 0)], ['Próximos 7 días', act.filter((r) => r.dias >= 0 && r.dias <= 7)],
-      ['Próximos 30 días', act.filter((r) => r.dias > 7 && r.dias <= 30)], ['Más adelante', act.filter((r) => r.dias > 30)]];
-    html = grupos.filter((gp) => gp[1].length).map((gp) => `<section class="card"><div class="card-h"><h3>${gp[0]}</h3><span class="muted" style="font-size:13px">${money(gp[1].reduce((s, r) => s + (r.moneda === 'MXN' ? +r.monto : 0), 0))}</span></div>${gp[1].map((r) => recItem(r, { edit: true })).join('')}</section>`).join('');
-    if (!html) html = `<section class="card">${empty(can('asistente') ? 'Aún no hay pagos recurrentes. Agrega el seguro del auto, la renta, servicios…' : 'No hay pagos recurrentes asignados', 'repeat')}</section>`;
+  if (ver === 'pendientes') {
+    const items = await cargarPendientes(verTotales());
+    if (!ok()) return;
+    const sinFecha = (x) => x.dias === null || x.dias === undefined;
+    const grupos = [['Vencidos', items.filter((x) => !sinFecha(x) && x.dias < 0)], ['Para hoy', items.filter((x) => x.dias === 0)],
+      ['Próximos días', items.filter((x) => !sinFecha(x) && x.dias > 0)], ['Sin fecha', items.filter(sinFecha)]];
+    html = grupos.filter((gp) => gp[1].length).map((gp) => `<section class="card"><div class="card-h"><h3>${gp[0]}</h3><span class="muted" style="font-size:13px">${money(gp[1].reduce((a, x) => a + (x.moneda === 'MXN' ? +x.monto : 0), 0))}</span></div>${gp[1].map(pendItem).join('')}</section>`).join('');
+    if (!html) html = `<section class="card">${empty(gestiona ? 'No hay pagos pendientes. Con «Encargar pago» le dices a alguien qué pagar y para cuándo.' : 'No tienes pagos pendientes', 'check')}</section>`;
   } else {
-    html = `<section class="card">${items.map((r) => recItem(r, { edit: true })).join('') || empty('Sin pagos recurrentes', 'repeat')}</section>`;
+    const items = await getRecs(true);
+    if (!ok()) return;
+    const act = items.filter((r) => r.activo), inact = items.filter((r) => !r.activo).sort((a, b) => String(b.ultimo_pago || '').localeCompare(String(a.ultimo_pago || '')));
+    html = `<section class="card">${act.map(recItem).join('') || empty('No hay pagos programados', 'repeat')}</section>
+      ${inact.length ? `<details class="more" id="recInact"><summary>Ya pagados o en pausa (${inact.length})</summary><section class="card" style="margin-top:10px">${inact.slice(0, 60).map(recItem).join('')}</section></details>` : ''}`;
   }
   $('#plist').innerHTML = html;
-  $$('[data-edit-rec]').forEach((b) => b.addEventListener('click', () => formRec(items.find((r) => r.id === b.dataset.editRec))));
 }
-function formRec(r) {
-  r = r || { frecuencia: 'mensual', anticipacion: 3, moneda: S.cat.config.moneda_def || 'MXN', activo: true, proxima: today() };
-  const areas = areasActivas().map((a) => ({ value: a.id, label: a.nombre }));
-  const resp = S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador).map((u) => ({ value: u.id, label: `${u.nombre} (${ROL[u.rol][0]})` }));
-  const m = modal({
-    title: r.id ? 'Editar pago recurrente' : 'Nuevo pago recurrente',
-    body: `<label class="fld"><span>Nombre *</span><input name="nombre" maxlength="120" placeholder="Seguro de autos, renta del local…" value="${esc(r.nombre || '')}"></label>
-      <label class="fld"><span>Área *</span><select name="area_id">${opts(areas, r.area_id, 'Elige…')}</select></label>
-      <label class="fld"><span>Proveedor</span><input name="proveedor_nombre" list="dlProvR" maxlength="120" value="${esc(nomProv(r.proveedor_id))}"></label>
-      <datalist id="dlProvR">${S.cat.proveedores.map((p) => `<option value="${esc(p.nombre)}">`).join('')}</datalist>
-      <div class="grid2"><label class="fld"><span>Monto estimado</span><input name="monto" inputmode="decimal" value="${esc(fmtMonto(r.monto))}"></label>
-        <label class="fld"><span>Moneda</span><select name="moneda">${opts(S.cat.monedas.map((x) => ({ value: x, label: x })), r.moneda)}</select></label></div>
-      <div class="grid2"><label class="fld"><span>Frecuencia</span><select name="frecuencia">${opts(S.cat.frecuencias.map((x) => ({ value: x, label: FREQ[x] })), r.frecuencia)}</select></label>
-        <label class="fld"><span>Próximo pago *</span><input type="date" name="proxima" value="${esc(r.proxima || '')}"></label></div>
-      <div class="grid2"><label class="fld"><span>Avisar con (días)</span><input name="anticipacion" type="number" min="1" max="28" value="${esc(r.anticipacion || 3)}"></label>
-        <label class="fld"><span>Responsable de capturar</span><select name="responsable_id">${opts(resp, r.responsable_id, 'Nadie en específico')}</select></label></div>
-      <div class="grid2"><label class="fld"><span>Tipo de pago</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), r.tipo_pago, '—')}</select></label>
-        <label class="fld"><span>Cuenta</span><select name="cuenta_id">${opts(S.cat.cuentas.map((c) => ({ value: c.id, label: ctaLabel(c) })), r.cuenta_id, '—')}</select></label></div>
-      <label class="fld"><span>Categoría</span><select name="categoria_id">${opts(S.cat.categorias.map((c) => ({ value: c.id, label: c.nombre })), r.categoria_id, '—')}</select></label>
-      <label class="fld"><span>Notas</span><textarea name="notas" rows="2">${esc(r.notas || '')}</textarea></label>
-      <label class="chk"><input type="checkbox" name="activo" ${r.activo !== false ? 'checked' : ''}><span>Activo</span></label>
-      ${S.cat.config.calendario === 'si' ? '<p class="hint">Se agenda en tu Google Calendar con aviso a las 9:00 a. m. y, si el responsable tiene correo, le llega la invitación.</p>' : ''}
+
+async function modalPagar(x) {
+  if (!v15()) return go(`#/gasto/nuevo?${x.tipo}=${encodeURIComponent(x.id)}`); 
+  const files = [];
+  let docs = [];
+  if (x.archivos) { try { docs = (await api(x.tipo === 'sol' ? 'sol.get' : 'rec.get', { id: x.id })).archivos || []; } catch (e) { docs = []; } }
+  modal({
+    title: 'Registrar pago',
+    body: `<p class="pg-t"><b>${esc(x.concepto)}</b><br><small class="muted">${esc([nomArea(x.area_id), nomCat(x.categoria_id), nomProv(x.proveedor_id)].filter(Boolean).join(' · '))}</small></p>
+      ${x.notas ? `<p class="hint" style="margin:0 0 12px">Indicaciones: ${esc(x.notas)}</p>` : ''}
+      ${docs.length ? `<div class="chips-row" style="margin-bottom:12px">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div>` : ''}
+      <label class="fld"><span>¿Cuánto pagaste? *</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${esc(fmtMonto(x.monto))}"><select name="moneda" disabled><option>${esc(x.moneda || 'MXN')}</option></select></div></label>
+      <div class="grid2 stack"><label class="fld"><span>¿Cómo lo pagaste?</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((t) => ({ value: t, label: t })), x.tipo_pago, '—')}</select></label>
+        <label class="fld"><span>Fecha</span><input type="date" name="fecha" value="${today()}"></label></div>
+      <div class="fld"><span>Comprobante ${x.pide_comprobante ? '(obligatorio)' : '(si lo tienes)'}</span>
+        <div id="pgFiles"></div>
+        <div class="row-btns"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Tomar foto</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button></div></div>
+      <label class="fld"><span>Nota (opcional)</span><input name="notas" maxlength="300" placeholder="Algo que deba saberse de este pago"></label>
       <p class="err"></p>`,
-    actions: [r.id ? { label: 'Eliminar', cls: 'danger', onClick: async () => {
-      if (!(await confirmar('Eliminar pago recurrente', `Se eliminará "${r.nombre}" y su evento del calendario. Los pagos ya registrados se conservan.`, 'Eliminar', true))) return false;
-      await api('rec.delete', { id: r.id }); S.recs = null; toast('Eliminado'); router();
-    } } : null, '|', { label: 'Cancelar', cls: 'ghost' }, { label: 'Guardar', cls: 'primary', onClick: async (el) => {
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Ya lo pagué', cls: 'primary', onClick: async (el) => {
       const v = (k) => $(`[name=${k}]`, el).value.trim();
-      if (!v('nombre')) throw new Error('Escribe el nombre');
-      if (!v('area_id')) throw new Error('Elige el área');
-      if (!v('proxima')) throw new Error('Indica la fecha del próximo pago');
-      const pn = v('proveedor_nombre'), hit = S.cat.proveedores.find((p) => p.nombre.toLowerCase() === pn.toLowerCase());
-      const d = { id: r.id || '', nombre: v('nombre'), area_id: v('area_id'), monto: parseMonto(v('monto')), moneda: v('moneda'), frecuencia: v('frecuencia'),
-        proxima: v('proxima'), anticipacion: v('anticipacion'), responsable_id: v('responsable_id'), tipo_pago: v('tipo_pago'), cuenta_id: v('cuenta_id'),
-        categoria_id: v('categoria_id'), notas: v('notas'), activo: $('[name=activo]', el).checked };
+      const monto = parseMonto(v('monto'));
+      if (!(monto > 0)) throw new Error('Escribe cuánto pagaste');
+      if (x.pide_comprobante && !files.length) throw new Error('Este pago pide comprobante: toma la foto del ticket o sube la captura.');
+      const archivos = [];
+      for (const f of files.slice(0, 5)) archivos.push({ tipo_doc: f.tipo_doc, mime: f.mime, nombre: f.name, data: await fileB64(f.file) });
+      const r = await api('pagos.pagar', { tipo: x.tipo, id: x.id, monto, fecha: v('fecha'), tipo_pago: v('tipo_pago'), notas: v('notas'), archivos });
+      files.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
+      S.recs = null;
+      toast(r.recurrente && r.recurrente.proxima ? `Listo. El siguiente es el ${fdate(r.recurrente.proxima)}` : 'Listo, quedó registrado');
+      router();
+      if (r.avisar && can('admin')) avisarGasto(r.gasto.id);
+    } }],
+    onMount: (el) => {
+      const fm = $('[name=monto]', el);
+      fm.addEventListener('focus', () => fm.select());
+      fm.addEventListener('blur', () => { const n = parseMonto(fm.value); fm.value = n ? fmtMonto(n) : ''; });
+      const pintar = () => {
+        $('#pgFiles', el).innerHTML = files.map((f, i) => `<div class="att"><div class="th">${f.url ? `<img src="${f.url}" alt="">` : f.mime === 'text/xml' ? 'XML' : 'PDF'}</div><div class="meta"><b>${esc(f.name)}</b><small>${kb(f.file.size)} · ${esc(f.tipo_doc)}</small></div><button type="button" class="icon-btn" data-quitar="${i}" aria-label="Quitar">${ic('x')}</button></div>`).join('');
+        $$('[data-quitar]', el).forEach((b) => b.addEventListener('click', () => { files.splice(+b.dataset.quitar, 1); pintar(); }));
+      };
+      $$('[data-f]', el).forEach((b) => b.addEventListener('click', async () => {
+        const r = b.dataset.f === 'scan' ? await escanear() : await elegirArchivos();
+        (Array.isArray(r) ? r : r ? [r] : []).forEach((f) => files.push(f));
+        $('.err', el).textContent = '';
+        pintar();
+      }));
+      $$('[data-doc]', el).forEach((b) => b.addEventListener('click', () => verArchivo(docs.find((a) => a.id === b.dataset.doc), null)));
+    }
+  });
+}
+
+async function formPago(r) {
+  const nuevo = !r, ult = JSON.parse(LS.get('cg_ult') || '{}');
+  if (nuevo) {
+    const a = await elegirArea();
+    if (!a) return;
+    r = { area_id: a, frecuencia: S.cat.frecuencias.includes('unica') ? 'unica' : 'mensual', anticipacion: 3, moneda: S.cat.config.moneda_def || 'MXN', activo: true, proxima: today(), pide_comprobante: true, responsable_id: '' };
+  }
+  let docs = [];
+  if (!nuevo && v15()) { try { const x = await api('rec.get', { id: r.id }); docs = x.archivos || []; r = Object.assign({}, r, x.rec); } catch (e) { docs = []; } }
+  const nuevosDocs = [], esAdm = can('admin'), conAviso = esAdm && v15() && cobrarOn();
+  const candidatos = (a) => S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador && (u.rol === 'admin' || u.areas === '*' || String(u.areas).split(',').includes(a)));
+  const personas = (S.cat.contactos || []).filter((c) => c.activo || c.id === r.avisar_id).map((c) => ({ value: c.id, label: c.nombre })).sort((a, b) => a.label.localeCompare(b.label));
+  const msjDe = (cid) => (cid && cid === r.avisar_id && r.avisar_msj) || (S.M.deu[cid] && S.M.deu[cid].mensaje) || S.cat.config.aviso_def || '';
+  modal({
+    title: nuevo ? 'Encargar un pago' : 'Editar pago',
+    body: `${areaPick(r.area_id)}
+      <label class="fld"><span>Tipo de pago</span><select name="categoria_id"></select></label>
+      <label class="fld"><span>Descripción *</span><input name="nombre" maxlength="120" placeholder="Recibo de luz de enero, depósito a mi tía…" value="${esc(r.nombre || '')}"></label>
+      <label class="fld"><span>Monto</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${esc(fmtMonto(r.monto))}"><select name="moneda">${opts(S.cat.monedas.map((x) => ({ value: x, label: x })), r.moneda)}</select></div></label>
+      <div class="grid2 stack"><label class="fld"><span>¿Para cuándo? *</span><input type="date" name="proxima" value="${esc(r.proxima || '')}"></label>
+        <label class="fld"><span>¿Se repite?</span><select name="frecuencia">${opts(S.cat.frecuencias.map((x) => ({ value: x, label: x === 'unica' ? 'No, es una sola vez' : FREQ[x] })), r.frecuencia)}</select></label></div>
+      <label class="fld"><span>¿Quién lo paga?</span><select name="responsable_id"></select></label>
+      ${v15() ? `<label class="chk"><input type="checkbox" name="pide_comprobante" ${truthy(r.pide_comprobante) ? 'checked' : ''}><span>Pedir comprobante (foto del ticket, captura o factura)</span></label>` : ''}
+      ${conAviso ? `<div class="fld"><span>Al pagarse, avisar por WhatsApp a</span>
+        <select name="avisar_id">${opts(personas, r.avisar_id, 'Nadie')}<option value="__nueva">Otra persona…</option></select>
+        <div id="avNueva" style="display:grid;gap:8px;margin-top:8px" hidden><input name="av_nombre" maxlength="120" placeholder="Nombre"><input name="av_tel" type="tel" inputmode="tel" maxlength="30" placeholder="WhatsApp (10 dígitos)"></div>
+        <div id="avMsj" style="margin-top:8px" hidden><textarea name="avisar_msj" rows="3" maxlength="600"></textarea>
+          <p class="hint">Donde escribas {saludo} se pone solo Buen día, Buenas tardes o Buenas noches. Se verá así:</p><p class="av-prev" id="avPrev"></p></div></div>` : ''}
+      <details class="more"><summary>Más detalles</summary>
+        <label class="fld"><span>Proveedor</span><input name="proveedor_nombre" list="dlProvR" maxlength="120" value="${esc(nomProv(r.proveedor_id))}"></label>
+        <datalist id="dlProvR">${S.cat.proveedores.map((x) => `<option value="${esc(x.nombre)}">`).join('')}</datalist>
+        <div class="grid2 stack"><label class="fld"><span>Forma de pago sugerida</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), r.tipo_pago, '—')}</select></label>
+          <label class="fld"><span>Recordar con (días)</span><input name="anticipacion" type="number" min="1" max="28" value="${esc(r.anticipacion || 3)}"></label></div>
+        ${esAdm ? `<label class="fld"><span>Cuenta de la que sale</span><select name="cuenta_id"></select></label>` : ''}
+        <label class="fld"><span>Indicaciones para quien paga</span><textarea name="notas" rows="2" maxlength="1000" placeholder="Dónde se paga, número de servicio, horario…">${esc(r.notas || '')}</textarea></label>
+        ${v15() ? `<div class="fld"><span>Recibo o documento para quien paga</span>
+          <div class="chips-row">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div>
+          <div id="pgNuevos"></div>
+          <div class="row-btns"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Tomar foto</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button></div></div>` : ''}
+        ${nuevo ? '' : `<label class="chk"><input type="checkbox" name="activo" ${r.activo !== false ? 'checked' : ''}><span>Activo</span></label>`}
+        ${S.cat.config.calendario === 'si' ? '<p class="hint">También se agenda en tu Google Calendar con aviso a las 9:00 a. m.</p>' : ''}
+      </details>
+      <p class="err"></p>`,
+    actions: [!nuevo ? { label: 'Eliminar', cls: 'danger', onClick: async () => {
+      if (!(await confirmar('Eliminar pago', `Se eliminará "${r.nombre}" de los pagos por hacer. Los pagos ya registrados se conservan.`, 'Eliminar', true))) return false;
+      await api('rec.delete', { id: r.id }); S.recs = null; toast('Eliminado'); router();
+    } } : null, '|', { label: 'Cancelar', cls: 'ghost' }, { label: nuevo ? 'Encargar' : 'Guardar', cls: 'primary', onClick: async (el) => {
+      const q = (k) => $(`[name=${k}]`, el), v = (k) => (q(k) ? q(k).value.trim() : '');
+      if (!v('nombre')) throw new Error('Escribe la descripción del pago');
+      if (!v('proxima')) throw new Error('Indica para cuándo es el pago');
+      const pn = v('proveedor_nombre'), hit = S.cat.proveedores.find((x) => x.nombre.toLowerCase() === pn.toLowerCase());
+      const d = { id: r.id || '', nombre: v('nombre'), area_id: v('area_id'), categoria_id: v('categoria_id'), monto: parseMonto(v('monto')), moneda: v('moneda'), frecuencia: v('frecuencia'),
+        proxima: v('proxima'), anticipacion: v('anticipacion'), responsable_id: v('responsable_id'), tipo_pago: v('tipo_pago'), notas: v('notas'),
+        activo: q('activo') ? q('activo').checked : true, cuenta_id: q('cuenta_id') ? v('cuenta_id') : (r.cuenta_id || '') };
+      if (q('pide_comprobante')) d.pide_comprobante = q('pide_comprobante').checked;
       if (hit) d.proveedor_id = hit.id; else if (pn) d.proveedor_nombre = pn;
-      await api('rec.save', { rec: d });
-      if (!hit && pn) await loadInit();
-      S.recs = null; toast('Pago recurrente guardado'); router();
-    } }].filter(Boolean)
+      let otraPersona = false;
+      if (conAviso) {
+        let cid = v('avisar_id');
+        const msj = v('avisar_msj');
+        if (cid === '__nueva') {
+          if (!v('av_nombre')) throw new Error('Escribe el nombre de la persona a la que se avisa');
+          const ya = buscarDeudor(v('av_nombre'));
+          if (ya) cid = ya.id;
+          else {
+            
+            const it = (await api('cat.save', { tipo: 'Contactos', item: { nombre: v('av_nombre'), telefono: v('av_tel'), mensaje: msj === (S.cat.config.aviso_def || '') ? '' : msj } })).item;
+            S.cat.contactos.push(it); S.M.deu[it.id] = it; 
+            cid = it.id; otraPersona = true;
+          }
+        }
+        d.avisar_id = cid;
+        
+        const base = cid && S.M.deu[cid] ? (S.M.deu[cid].mensaje || S.cat.config.aviso_def || '') : '';
+        d.avisar_msj = cid && !otraPersona && msj !== base ? msj : '';
+      }
+      const res = await api('rec.save', { rec: d });
+      let fallos = 0;
+      for (const f of nuevosDocs) { try { await subirArchivo(res.rec.id, f); } catch (e) { fallos++; toast(`No se subió ${f.name}: ${e.message}`, 'err'); } }
+      nuevosDocs.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
+      LS.set('cg_ult', JSON.stringify(Object.assign({}, ult, { encargado: d.responsable_id })));
+      if ((!hit && pn) || otraPersona) await loadInit().catch(() => {});
+      S.recs = null;
+      toast(fallos ? 'Guardado, pero faltó subir un documento' : nuevo && d.responsable_id && d.responsable_id !== S.user.id ? `Encargado a ${nomUser(d.responsable_id)}` : 'Guardado');
+      router();
+    } }].filter(Boolean),
+    onMount: (el) => {
+      const q = (k) => $(`[name=${k}]`, el);
+      const pintarSelects = () => {
+        const a = q('area_id').value, kc = q('categoria_id').value || r.categoria_id || '';
+        const cats = S.cat.categorias.filter((c) => (c.activo || c.id === r.categoria_id) && enArea(c, a)).map((c) => ({ value: c.id, label: c.nombre })).sort((x, y) => x.label.localeCompare(y.label));
+        q('categoria_id').innerHTML = opts(cats, kc, cats.length ? 'Elige…' : 'Sin tipos de pago para esta área');
+        const cs = candidatos(a), kr = q('responsable_id').value || r.responsable_id || (nuevo && cs.some((u) => u.id === ult.encargado) ? ult.encargado : '');
+        q('responsable_id').innerHTML = opts(cs.map((u) => ({ value: u.id, label: u.id === S.user.id ? `${u.nombre} (yo)` : u.nombre })), cs.some((u) => u.id === kr) ? kr : '', 'Nadie en específico');
+        if (q('cuenta_id')) {
+          const ctas = S.cat.cuentas.filter((c) => (c.activo || c.id === r.cuenta_id) && enArea(c, a)).map((c) => ({ value: c.id, label: ctaLabel(c) }));
+          q('cuenta_id').innerHTML = opts(ctas, q('cuenta_id').value || r.cuenta_id, ctas.length ? 'Sin indicar' : 'Sin cuentas registradas');
+        }
+      };
+      pintarSelects();
+      enlazarArea(el, pintarSelects);
+      const fm = q('monto');
+      fm.addEventListener('blur', () => { const n = parseMonto(fm.value); fm.value = n ? fmtMonto(n) : ''; });
+      if (conAviso) {
+        const previa = () => { $('#avPrev', el).textContent = textoAviso(q('avisar_msj').value, { concepto: q('nombre').value || 'el pago', monto: parseMonto(fm.value), moneda: q('moneda').value, fecha: q('proxima').value }); };
+        const pintarAviso = (cambio) => {
+          const cid = q('avisar_id').value;
+          $('#avNueva', el).hidden = cid !== '__nueva';
+          $('#avMsj', el).hidden = !cid;
+          if (cambio || !q('avisar_msj').value) q('avisar_msj').value = cid === '__nueva' ? (S.cat.config.aviso_def || '') : msjDe(cid);
+          previa();
+          if (cambio && cid === '__nueva') q('av_nombre').focus();
+        };
+        q('avisar_id').addEventListener('change', () => pintarAviso(true));
+        ['avisar_msj', 'nombre', 'monto'].forEach((k) => q(k).addEventListener('input', previa));
+        pintarAviso(false);
+      }
+      const pintarDocs = () => {
+        const caja = $('#pgNuevos', el);
+        if (!caja) return;
+        caja.innerHTML = nuevosDocs.map((f, i) => `<div class="att"><div class="th">${f.url ? `<img src="${f.url}" alt="">` : f.mime === 'text/xml' ? 'XML' : 'PDF'}</div><div class="meta"><b>${esc(f.name)}</b><small>${kb(f.file.size)}</small></div><button type="button" class="icon-btn" data-quitar="${i}" aria-label="Quitar">${ic('x')}</button></div>`).join('');
+        $$('[data-quitar]', caja).forEach((b) => b.addEventListener('click', () => { nuevosDocs.splice(+b.dataset.quitar, 1); pintarDocs(); }));
+      };
+      $$('[data-f]', el).forEach((b) => b.addEventListener('click', async () => {
+        const x = b.dataset.f === 'scan' ? await escanear() : await elegirArchivos();
+        (Array.isArray(x) ? x : x ? [x] : []).forEach((f) => { if (f.tipo_doc === 'Comprobante de pago') f.tipo_doc = 'Recibo o ticket'; nuevosDocs.push(f); });
+        pintarDocs();
+      }));
+      $$('[data-doc]', el).forEach((b) => b.addEventListener('click', () => verArchivo(docs.find((a) => a.id === b.dataset.doc), { puede_editar: can('asistente') }, () => b.remove())));
+    }
+  });
+}
+
+
+
+const COMPARTE_DEF = '{saludo}. Comparto el comprobante del pago de {descripcion} por {monto}, hecho el {fecha}.';
+const saludoHora = () => { const h = new Date().getHours(); return h >= 5 && h < 12 ? 'Buen día' : h >= 12 && h < 19 ? 'Buenas tardes' : 'Buenas noches'; };
+function textoAviso(plantilla, g) {
+  return String(plantilla || '').replace(/\{saludo\}/gi, saludoHora()).replace(/\{descripcion\}/gi, g.concepto || '')
+    .replace(/\{monto\}/gi, money(g.monto, g.moneda)).replace(/\{fecha\}/gi, g.fecha ? fdate(g.fecha) : '');
+}
+function copiarYa(texto) {
+  const t = document.createElement('textarea');
+  t.value = texto; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:-999px;top:0;opacity:0';
+  document.body.appendChild(t);
+  t.select();
+  let listo = false;
+  try { listo = document.execCommand('copy'); } catch (e) { listo = false; }
+  t.remove();
+  if (!listo && navigator.clipboard) navigator.clipboard.writeText(texto).catch(() => {});
+  return listo;
+}
+function waUrl(tel, texto) {
+  let n = String(tel || '').replace(/\D/g, '');
+  if (n.length === 10) n = '52' + n;
+  return 'https:\u002F/wa.me/' + n + '?text=' + encodeURIComponent(texto);
+}
+async function avisarGasto(gastoId) {
+  const b = busy('Preparando…');
+  let r;
+  try { r = await api('gastos.get', { id: gastoId }); } catch (e) { b.close(); return toast(e.message, 'err'); }
+  b.close();
+  modalAvisar({ gasto: r.gasto, archivos: r.archivos, aviso: r.aviso || null });
+}
+
+function modalAvisar(o) {
+  const g = o.gasto, av = o.aviso, con = av ? av.contacto : null;
+  const envia = (o.archivos || []).filter((a) => a.mime !== 'text/xml');
+  const personas = (S.cat.contactos || []).filter((c) => c.activo && c.telefono);
+  let archivo = null, blob = null, nombreArch = '';
+  const marcar = async (estado) => { if (av && av.estado !== estado) { try { await api('avisos.resolver', { id: av.id, estado }); } catch (e) { toast(e.message, 'err'); } } };
+  const m = modal({
+    title: con ? `Avisar a ${con.nombre || 'la persona'}` : 'Compartir por WhatsApp',
+    body: `${!con && personas.length ? `<label class="fld"><span>¿A quién?</span><select name="para">${opts(personas.map((c) => ({ value: c.id, label: c.nombre })), '', 'Lo elijo en WhatsApp')}</select></label>` : ''}
+      <label class="fld"><span>Mensaje (puedes editarlo)</span><textarea name="txt" rows="5">${esc(textoAviso(av ? av.mensaje : COMPARTE_DEF, g))}</textarea></label>
+      ${envia.length ? `<div class="fld"><span>Comprobante que se envía</span>
+        ${envia.length > 1 ? `<select name="arch">${opts(envia.map((a) => ({ value: a.id, label: `${a.tipo_doc} · ${kb(a.bytes)}` })), envia[0].id)}</select>` : `<p style="margin:0;font-size:14px">${esc(envia[0].tipo_doc)} · ${kb(envia[0].bytes)}</p>`}
+        <p class="hint" id="avEstado">Preparando el comprobante…</p></div>` : '<p class="hint">Este pago no tiene comprobante: se envía solo el mensaje.</p>'}
+      <p class="err"></p>`,
+    actions: [
+      av && av.estado === 'pendiente' ? { label: 'No avisar', cls: 'ghost', onClick: async () => { await marcar('omitido'); toast('Aviso descartado'); router(); } } : null,
+      { label: 'Copiar', onClick: async (el) => {
+        const ta = $('[name=txt]', el);
+        try { await navigator.clipboard.writeText(ta.value); toast('Copiado'); } catch (e) { ta.focus(); ta.select(); toast('Selecciona y copia el texto'); }
+        return false;
+      } }, '|',
+      { label: envia.length ? 'Solo el mensaje' : 'Abrir WhatsApp', cls: envia.length ? '' : 'primary', onClick: async (el) => {
+        const sel = $('[name=para]', el), tel = con ? con.telefono : (sel && S.M.deu[sel.value] ? S.M.deu[sel.value].telefono : '');
+        window.open(waUrl(tel, $('[name=txt]', el).value.trim()), '_blank', 'noopener'); 
+        await marcar('enviado');
+        if (av) { toast('Quedó como enviado'); router(); return; }
+        return false;
+      } },
+      envia.length ? { label: 'Enviar con comprobante', cls: 'primary', onClick: async (el) => {
+        if (!archivo) throw new Error('El comprobante aún se está preparando. Espera un momento.');
+        const texto = $('[name=txt]', el).value.trim();
+        
+        copiarYa(texto);
+        try { await navigator.share({ files: [archivo], text: texto }); }
+        catch (e) { if (e && e.name === 'AbortError') return false; throw new Error('No se pudo abrir el menú para compartir. Usa «Solo el mensaje» y adjunta el comprobante en el chat.'); }
+        await marcar('enviado');
+        if (av) { toast('Quedó como enviado'); router(); return; }
+        toast('Listo');
+      } } : null
+    ].filter(Boolean),
+    onMount: (el) => {
+      if (!envia.length) return;
+      const estado = $('#avEstado', el), bCon = $$('.modal-f [data-act]', el).pop(), bSolo = $$('.modal-f [data-act]', el).slice(-2)[0];
+      const sinCompartir = () => { bCon.hidden = true; bSolo.textContent = 'Abrir WhatsApp'; bSolo.classList.add('primary'); };
+      bCon.disabled = true;
+      const preparar = async (id) => {
+        archivo = null; bCon.disabled = true; estado.textContent = 'Preparando el comprobante…';
+        try {
+          const d = await api('files.get', { id });
+          blob = b64Blob(d.data, d.mime); nombreArch = d.nombre;
+          const f = new File([blob], d.nombre, { type: d.mime });
+          if (navigator.canShare && navigator.canShare({ files: [f] })) {
+            archivo = f; bCon.disabled = false;
+            estado.textContent = (con ? `Al enviar, elige WhatsApp y el chat de ${con.nombre}.` : 'Al enviar, elige WhatsApp y el chat.') + ' El mensaje también queda copiado, por si hay que pegarlo.';
+          } else {
+            sinCompartir();
+            estado.innerHTML = 'Desde aquí no se puede mandar el archivo junto con el mensaje. <a href="#" class="link" id="avBajar">Descarga el comprobante</a> y adjúntalo en el chat.';
+            $('#avBajar', el).addEventListener('click', (ev) => { ev.preventDefault(); descargar(blob, nombreArch); });
+          }
+        } catch (e) { estado.textContent = 'No se pudo preparar el comprobante: ' + e.message; sinCompartir(); }
+      };
+      const sel = $('[name=arch]', el);
+      if (sel) sel.addEventListener('change', () => preparar(sel.value));
+      preparar(envia[0].id);
+    }
   });
   return m;
+}
+
+async function modalAvisos() {
+  const b = busy('Cargando…');
+  let items;
+  try { items = (await api('avisos.list')).items; } catch (e) { b.close(); return toast(e.message, 'err'); }
+  b.close();
+  if (items.length === 1) return avisarGasto(items[0].gasto.id);
+  const m = modal({
+    title: 'Avisos por enviar',
+    body: items.map((x) => `<a class="gi" href="#" data-av="${esc(x.gasto.id)}">${ic('send')}<div class="gi-main"><div class="gi-t">${esc(x.contacto.nombre || 'Aviso')}</div><div class="gi-s">${esc([x.gasto.concepto, fdateS(x.gasto.fecha), nomUser(x.gasto.creado_por) ? 'pagó ' + nomUser(x.gasto.creado_por) : ''].filter(Boolean).join(' · '))}</div></div><div class="gi-r"><div class="gi-m">${money(x.gasto.monto, x.gasto.moneda)}</div></div></a>`).join('') || empty('No hay avisos por enviar', 'check'),
+    actions: [{ label: 'Cerrar', cls: 'primary' }]
+  });
+  $$('[data-av]', m.el).forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); m.close(); avisarGasto(a.dataset.av); }));
 }
 
 
 const SOL_E = { Solicitada: ['Por autorizar', 'warn'], Autorizada: ['Por pagar', 'accent'], Pagada: ['Pagada', 'ok'], Rechazada: ['Rechazada', 'danger'], Cancelada: ['Cancelada', ''] };
 function swPagos(on) {
   if (esSolicitante()) return '';
-  return `<nav class="sw hide-d"><a href="#/solicitudes" class="${on === 'sol' ? 'on' : ''}">Solicitudes</a><a href="#/pagos" class="${on === 'rec' ? 'on' : ''}">Recurrentes</a></nav>`;
+  return `<nav class="sw hide-d"><a href="#/pagos" class="${on === 'rec' ? 'on' : ''}">Por hacer</a><a href="#/solicitudes" class="${on === 'sol' ? 'on' : ''}">Solicitudes</a>${cobrarOn() && verTotales() ? `<a href="#/cobrar" class="${on === 'cob' ? 'on' : ''}">Por cobrar</a>` : ''}</nav>`;
 }
 
 async function catalogoAlDia(list) {
@@ -1622,13 +2186,18 @@ async function vSolForm(params) {
   const id = params[0];
   if (S.user.rol === 'consulta') return go('#/solicitudes', true);
   view('<div class="skel h60"></div><div class="skel h200"></div>');
-  const aa = areasActivas();
-  let s = { moneda: S.cat.config.moneda_def || 'MXN', area_id: aa.length === 1 ? aa[0].id : '', tipo_pago: '' };
+  let s = { moneda: S.cat.config.moneda_def || 'MXN', area_id: '', tipo_pago: '', categoria_id: '' };
   if (id) {
     const r = await api('sol.get', { id });
     if (!ok()) return;
     if (!r.sol.puede_editar) { toast('Esta solicitud ya fue atendida y no se puede editar', 'err'); return go('#/solicitud/' + id, true); }
     s = r.sol;
+  }
+  
+  if (!s.area_id || !S.M.area[s.area_id]) {
+    s.area_id = await elegirArea();
+    if (!ok()) return;
+    if (!s.area_id) return regresar('#/solicitudes');
   }
   const files = S.pend.splice(0);
   files.forEach((p) => { p.tipo_doc = tipoSugerido(p.file, 'Cotización'); });
@@ -1642,9 +2211,10 @@ async function vSolForm(params) {
         <p class="hint">Adjunta lo que respalde el pago: cotización, factura (PDF o XML), datos bancarios del proveedor.</p>
       </section>
       <section class="card">
-        <div class="fld"><span>Área *</span><div class="chips">${aa.map((a) => `<label><input type="radio" name="area_id" value="${esc(a.id)}" ${s.area_id === a.id ? 'checked' : ''}><span><i class="dot" style="background:${esc(a.color)}"></i>${esc(a.nombre)}</span></label>`).join('') || '<span class="muted">No tienes áreas asignadas</span>'}</div></div>
+        ${areaPick(s.area_id)}
+        <label class="fld"><span>Tipo de pago</span><select name="categoria_id"></select></label>
+        <label class="fld"><span>Descripción *</span><input name="concepto" maxlength="200" placeholder="Renta de maquinaria, compra de planta…" value="${esc(s.concepto || '')}"></label>
         <label class="fld"><span>Monto a pagar *</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${esc(fmtMonto(s.monto))}"><select name="moneda">${opts(S.cat.monedas.map((m) => ({ value: m, label: m })), s.moneda)}</select></div></label>
-        <label class="fld"><span>¿Para qué es? *</span><input name="concepto" maxlength="200" placeholder="Renta de maquinaria, compra de planta…" value="${esc(s.concepto || '')}"></label>
         <label class="fld"><span>Proveedor</span><input name="proveedor_nombre" list="dlProvS" maxlength="120" placeholder="A quién se le paga" value="${esc(nomProv(s.proveedor_id))}"></label>
         <datalist id="dlProvS">${S.cat.proveedores.filter((p) => p.activo !== false).map((p) => `<option value="${esc(p.nombre)}">`).join('')}</datalist>
         <input type="hidden" name="proveedor_rfc" value="">
@@ -1660,6 +2230,14 @@ async function vSolForm(params) {
     <div class="sticky-save"><a class="btn ghost" href="#/${id ? 'solicitud/' + esc(id) : 'solicitudes'}">Cancelar</a><button class="btn primary" type="submit" id="bSave">${ic('send')}${id ? 'Guardar' : 'Enviar solicitud'}</button></div>
     </form>`);
   const form = $('#fs'), fv = (n) => form.elements[n];
+  form.addEventListener('input', () => { $('#ferr').textContent = ''; });
+  const pintarTipos = () => {
+    const a = fv('area_id').value, k = fv('categoria_id').value || s.categoria_id || '';
+    const cats = S.cat.categorias.filter((c) => (c.activo || c.id === s.categoria_id) && enArea(c, a)).map((c) => ({ value: c.id, label: c.nombre })).sort((x, y) => x.label.localeCompare(y.label));
+    fv('categoria_id').innerHTML = opts(cats, k, cats.length ? 'Elige…' : 'Sin tipos de pago para esta área');
+  };
+  pintarTipos();
+  enlazarArea(form, pintarTipos);
   fv('monto').addEventListener('blur', (ev) => { const n = parseMonto(ev.target.value); ev.target.value = n ? fmtMonto(n) : ''; });
   const pintar = () => {
     $('#attList').innerHTML = files.map((p, i) => `<div class="att"><div class="th">${p.url ? `<img src="${p.url}" alt="">` : p.mime === 'text/xml' ? 'XML' : 'PDF'}</div>
@@ -1687,12 +2265,11 @@ async function vSolForm(params) {
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const err = $('#ferr'); err.textContent = '';
-    const ar = form.querySelector('[name=area_id]:checked');
-    const d = { id: id || '', area_id: ar ? ar.value : '', monto: parseMonto(fv('monto').value), moneda: fv('moneda').value, concepto: fv('concepto').value.trim(),
+    const d = { id: id || '', area_id: fv('area_id').value, categoria_id: fv('categoria_id').value, monto: parseMonto(fv('monto').value), moneda: fv('moneda').value, concepto: fv('concepto').value.trim(),
       tipo_pago: fv('tipo_pago').value, fecha_limite: fv('fecha_limite').value, urgente: fv('urgente').checked, notas: fv('notas').value.trim() };
-    if (!d.area_id) { err.textContent = 'Selecciona el área'; return; }
+    if (!d.area_id) { err.textContent = 'Elige el área'; return; }
+    if (!d.concepto) { err.textContent = 'Escribe la descripción del pago'; fv('concepto').focus(); return; }
     if (!(d.monto > 0)) { err.textContent = 'Escribe el monto'; fv('monto').focus(); return; }
-    if (!d.concepto) { err.textContent = 'Escribe para qué es el pago'; fv('concepto').focus(); return; }
     const pn = fv('proveedor_nombre').value.trim(), hit = S.cat.proveedores.find((p) => p.nombre.toLowerCase() === pn.toLowerCase());
     if (hit) d.proveedor_id = hit.id; else if (pn) { d.proveedor_nombre = pn; d.proveedor_rfc = fv('proveedor_rfc').value; }
     const btn = $('#bSave'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Enviando…';
@@ -1715,19 +2292,26 @@ function modalAutorizar(s) {
   const enc = S.cat.config.encargados || {};
   const sugerido = (tipo) => (cands.some((u) => u.id === enc[tipo]) ? enc[tipo] : (s.asignado_id || S.user.id));
   const ctas = S.cat.cuentas.filter((c) => c.activo && enArea(c, s.area_id)).map((c) => ({ value: c.id, label: ctaLabel(c) }));
+  const personas = (S.cat.contactos || []).filter((c) => c.activo || c.id === s.avisar_id).map((c) => ({ value: c.id, label: c.nombre }));
+  const yaAut = s.estatus === 'Autorizada';
   modal({
-    title: s.estatus === 'Autorizada' ? 'Cambiar encargado' : 'Autorizar y encargar',
+    title: yaAut ? 'Cambiar encargado' : 'Autorizar y encargar',
     body: `<p style="margin-top:0"><b>${esc(s.concepto)}</b> · ${money(s.monto, s.moneda)}</p>
-      <label class="fld"><span>Tipo de pago</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), s.tipo_pago, '—')}</select></label>
       <label class="fld"><span>¿Quién hace el pago? *</span><select name="asignado_id">${opts(cands.map((u) => ({ value: u.id, label: u.id === S.user.id ? `${u.nombre} (yo)` : `${u.nombre} (${ROL[u.rol][0]})` })), sugerido(s.tipo_pago))}</select>
-        <p class="hint">Solo aparecen personas con acceso a ${esc(nomArea(s.area_id))} que pueden registrar gastos.</p></label>
-      <label class="fld"><span>Cuenta de la que sale</span><select name="cuenta_id">${opts(ctas, s.cuenta_id, '—')}</select></label>
-      <label class="fld"><span>Indicaciones (opcional)</span><textarea name="nota" rows="2" maxlength="500" placeholder="Pagar antes del viernes, pedir factura…">${esc(s.estatus === 'Autorizada' ? s.nota_decision || '' : '')}</textarea></label>
+        <p class="hint">Solo aparecen personas con acceso a ${esc(nomArea(s.area_id))} que pueden hacer pagos.</p></label>
+      <div class="grid2 stack"><label class="fld"><span>Forma de pago</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), s.tipo_pago, '—')}</select></label>
+        <label class="fld"><span>Cuenta de la que sale</span><select name="cuenta_id">${opts(ctas, s.cuenta_id, '—')}</select></label></div>
+      ${v15() ? `<label class="chk"><input type="checkbox" name="pide" ${!yaAut || s.pide_comprobante ? 'checked' : ''}><span>Pedir comprobante del pago</span></label>` : ''}
+      ${v15() && cobrarOn() && personas.length ? `<label class="fld"><span>Al pagarse, avisar por WhatsApp a</span><select name="avisar_id">${opts(personas, s.avisar_id, 'Nadie')}</select></label>` : ''}
+      <label class="fld"><span>Indicaciones (opcional)</span><textarea name="nota" rows="2" maxlength="500" placeholder="Pagar antes del viernes, pedir factura…">${esc(yaAut ? s.nota_decision || '' : '')}</textarea></label>
       <p class="err"></p>`,
-    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: s.estatus === 'Autorizada' ? 'Guardar' : 'Autorizar', cls: 'primary', onClick: async (el) => {
-      const v = (k) => $(`[name=${k}]`, el).value.trim();
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: yaAut ? 'Guardar' : 'Autorizar', cls: 'primary', onClick: async (el) => {
+      const q = (k) => $(`[name=${k}]`, el), v = (k) => q(k).value.trim();
       if (!v('asignado_id')) throw new Error('Elige quién hace el pago');
-      await api('sol.decidir', { id: s.id, accion: 'autorizar', tipo_pago: v('tipo_pago'), asignado_id: v('asignado_id'), cuenta_id: v('cuenta_id'), nota: v('nota') });
+      const d = { id: s.id, accion: 'autorizar', tipo_pago: v('tipo_pago'), asignado_id: v('asignado_id'), cuenta_id: v('cuenta_id'), nota: v('nota') };
+      if (q('pide')) d.pide_comprobante = q('pide').checked;
+      if (q('avisar_id')) d.avisar_id = v('avisar_id');
+      await api('sol.decidir', d);
       toast(v('asignado_id') === S.user.id ? 'Autorizada. Quedó a tu cargo.' : 'Autorizada y encargada a ' + nomUser(v('asignado_id')));
       router();
     } }],
@@ -1744,6 +2328,8 @@ async function vSol(params) {
   const fila = (k, v) => (v ? `<dt>${esc(k)}</dt><dd>${v}</dd>` : '');
   const iconoDe = (m) => (m === 'text/xml' ? 'code' : m === 'application/pdf' ? 'file' : 'image');
   const fecha = (x) => `<small class="muted">${esc(x || '')}</small>`;
+  if (s.puede_pagar) PEND.set('sol:' + s.id, { tipo: 'sol', id: s.id, area_id: s.area_id, concepto: s.concepto, categoria_id: s.categoria_id || '', proveedor_id: s.proveedor_id, monto: +s.monto || 0,
+    moneda: s.moneda || 'MXN', pide_comprobante: !!s.pide_comprobante, tipo_pago: s.tipo_pago || '', notas: s.nota_decision || s.notas || '', archivos: r.archivos.length });
   view(`<a class="back" href="#/solicitudes">${ic('chevL')}Solicitudes</a>
     <div class="form-cols">
     <section class="card">
@@ -1753,7 +2339,7 @@ async function vSol(params) {
       <div class="det-tags"><span class="tag ${e[1]}">${esc(e[0])}</span>${s.urgente ? '<span class="tag danger">Urgente</span>' : ''}
         ${s.estatus === 'Autorizada' && s.asignado_id ? `<span class="tag">Paga: ${esc(nomUser(s.asignado_id))}</span>` : ''}</div>
       <div class="actions" style="margin-top:16px">
-        ${s.puede_pagar ? `<a class="btn sm primary" href="#/gasto/nuevo?sol=${esc(s.id)}">${ic('check')}Registrar pago</a>` : ''}
+        ${s.puede_pagar ? `<button class="btn sm primary" data-pagar="sol:${esc(s.id)}">${ic('check')}Ya lo pagué</button>` : ''}
         ${s.puede_decidir ? `<button class="btn sm ${s.estatus === 'Solicitada' ? 'primary' : ''}" id="bAut">${ic(s.estatus === 'Solicitada' ? 'check' : 'user')}${s.estatus === 'Solicitada' ? 'Autorizar y encargar' : 'Cambiar encargado'}</button><button class="btn sm danger" id="bRech">${ic('x')}Rechazar</button>` : ''}
         ${s.puede_editar ? `<a class="btn sm" href="#/solicitud/${esc(s.id)}/editar">${ic('edit')}Editar</a>` : ''}
         ${s.puede_cancelar && !can('admin') ? `<button class="btn sm" id="bCan">${ic('trash')}Cancelar solicitud</button>` : ''}
@@ -1765,8 +2351,11 @@ async function vSol(params) {
         ${fila('Proveedor', prov ? `${esc(prov.nombre)}${prov.rfc ? `<br><small class="muted">${esc(prov.rfc)}</small>` : ''}` : '')}
         ${fila('Solicitó', `${esc(nomUser(s.solicitante_id))}<br>${fecha(s.creado)}`)}
         ${fila('Fecha límite', s.fecha_limite ? esc(fdate(s.fecha_limite)) : '')}
-        ${fila('Tipo de pago', esc(s.tipo_pago))}
+        ${fila('Tipo de pago', esc(nomCat(s.categoria_id)))}
+        ${fila('Forma de pago', esc(s.tipo_pago))}
         ${fila('Cuenta', esc(ctaLabel(S.M.cta[s.cuenta_id])))}
+        ${fila('Comprobante', s.estatus === 'Autorizada' && v15() ? (s.pide_comprobante ? 'Obligatorio al pagar' : 'No se pide') : '')}
+        ${fila('Al pagarse, avisar a', s.estatus === 'Autorizada' ? esc(nomDeu(s.avisar_id)) : '')}
         ${fila('Notas', esc(s.notas).replace(/\n/g, '<br>'))}
         ${fila(s.estatus === 'Rechazada' ? 'Rechazó' : 'Autorizó', s.decidido_por ? `${esc(nomUser(s.decidido_por))}<br>${fecha(s.decidido)}` : '')}
         ${fila(s.estatus === 'Rechazada' ? 'Motivo' : 'Indicaciones', esc(s.nota_decision))}
@@ -1808,6 +2397,224 @@ async function vSol(params) {
 }
 
 
+
+function modalCobro(ctx) {
+  const porMon = {};
+  ctx.items.forEach((x) => { const k = x.moneda || 'MXN'; (porMon[k] = porMon[k] || []).push(x); });
+  const mons = Object.keys(porMon).sort((a, b) => (a === 'MXN' ? -1 : b === 'MXN' ? 1 : a.localeCompare(b)));
+  const c100 = (n) => Math.round((+n || 0) * 100);
+  const files = [];
+  let mon = mons[0], auto = true, calc = () => ({ sel: [], total: 0, monto: 0 });
+  modal({
+    title: 'Registrar cobro',
+    body: `<p style="margin:0 0 12px">Lo que te pagó <b>${esc(ctx.deudor.nombre)}</b></p>
+      <label class="fld"><span>¿Cuánto te pagó? *</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00"><select name="moneda" ${mons.length > 1 ? '' : 'disabled'}>${opts(mons.map((x) => ({ value: x, label: x })), mon)}</select></div></label>
+      <div class="mc-res" id="mcRes"></div>
+      <div id="mcItems"></div>
+      <div class="grid2 stack"><label class="fld"><span>Fecha *</span><input type="date" name="fecha" value="${today()}"></label>
+        <label class="fld"><span>¿Cómo te pagó?</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), '', '—')}</select></label></div>
+      <div class="grid2 stack"><label class="fld"><span>Cuenta donde lo recibiste</span><select name="cuenta_id">${opts(S.cat.cuentas.filter((c) => c.activo).map((c) => ({ value: c.id, label: ctaLabel(c) })), '', '—')}</select></label>
+        <label class="fld"><span>Referencia o nota</span><input name="referencia" maxlength="120" placeholder="Folio de la transferencia…"></label></div>
+      <div id="mcFiles"></div>
+      <div class="row-btns"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Escanear comprobante</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button></div>
+      <p class="err"></p>`,
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Guardar cobro', cls: 'primary', onClick: async (el) => {
+      const v = (k) => $(`[name=${k}]`, el).value.trim();
+      const c = calc();
+      if (!c.sel.length) throw new Error('Marca al menos un pago');
+      if (!(c.monto > 0)) throw new Error('Escribe cuánto te pagó');
+      if (c.monto > c.total) throw new Error(`Es más de lo que te debe (${money(c.total / 100, mon)})`);
+      if (!v('fecha')) throw new Error('Indica la fecha');
+      const r = await api('cobrar.save', { cobro: { deudor_id: ctx.deudor.id, fecha: v('fecha'), monto: c.monto / 100, moneda: mon, tipo_pago: v('tipo_pago'), cuenta_id: v('cuenta_id'), referencia: v('referencia'), gastos: c.sel.map((x) => x.id) } });
+      let fallos = 0;
+      for (const p of files) { try { await subirArchivo(r.cobro.id, p); } catch (e) { fallos++; toast(`No se subió ${p.name}: ${e.message}`, 'err'); } }
+      files.forEach((p) => { if (p.url) URL.revokeObjectURL(p.url); });
+      toast(fallos ? 'Cobro guardado, pero faltó el comprobante' : r.saldo_restante > 0 ? `Cobro guardado. Faltan ${money(r.saldo_restante, mon)}` : 'Cobro guardado. Quedó saldado');
+      router();
+    } }],
+    onMount: (el) => {
+      const fm = $('[name=monto]', el);
+      const marcados = () => porMon[mon].filter((x) => { const cb = $(`[data-g="${x.id}"]`, el); return !cb || cb.checked; });
+      calc = () => {
+        const sel = marcados(), total = sel.reduce((a, x) => a + c100(x.saldo_cobrar), 0), monto = c100(parseMonto(fm.value));
+        let rem = monto;
+        porMon[mon].forEach((x) => {
+          const out = $(`[data-ap="${x.id}"]`, el), s = c100(x.saldo_cobrar), a = sel.includes(x) ? Math.min(s, Math.max(0, rem)) : 0;
+          rem -= a;
+          if (out) { out.textContent = a > 0 ? money(a / 100, mon) : ''; out.className = a >= s ? 'ok' : ''; }
+        });
+        const res = $('#mcRes', el);
+        const pinta = (cls, txt) => { res.className = 'mc-res ' + cls; res.textContent = txt; };
+        if (!sel.length) pinta('danger', 'Marca al menos un pago');
+        else if (!(monto > 0)) pinta('warn', `Te debe ${money(total / 100, mon)}`);
+        else if (monto > total) pinta('danger', `Es más de lo que te debe (${money(total / 100, mon)})`);
+        else if (monto === total) pinta('', 'Con esto queda saldado');
+        else pinta('warn', `Pago parcial: quedarán ${money((total - monto) / 100, mon)} por cobrar`);
+        return { sel, total, monto };
+      };
+      const todo = () => { fm.value = fmtMonto(marcados().reduce((a, x) => a + c100(x.saldo_cobrar), 0) / 100); };
+      const fila = (x) => `<span>${esc(x.concepto)}<small>${esc(fdateS(x.fecha))} · falta ${money(x.saldo_cobrar, mon)}</small></span>`;
+      const pintarItems = () => {
+        const its = porMon[mon];
+        $('#mcItems', el).innerHTML = `<div class="fld"><span>${its.length > 1 ? 'Se abona a (del más antiguo al más reciente)' : 'Se abona a'}</span>${its.length > 1
+          ? its.map((x) => `<label class="ap"><input type="checkbox" data-g="${esc(x.id)}" checked>${fila(x)}<b data-ap="${esc(x.id)}"></b></label>`).join('')
+          : `<div class="ap">${fila(its[0])}</div>`}</div>`;
+        $$('[data-g]', el).forEach((cb) => cb.addEventListener('change', () => { if (auto) todo(); calc(); }));
+      };
+      const pintarFiles = () => {
+        $('#mcFiles', el).innerHTML = files.map((p, i) => `<div class="att"><div class="th">${p.url ? `<img src="${p.url}" alt="">` : p.mime === 'text/xml' ? 'XML' : 'PDF'}</div><div class="meta"><b>${esc(p.name)}</b><small>${kb(p.file.size)} · Comprobante de reembolso</small></div><button type="button" class="icon-btn" data-quitar="${i}" aria-label="Quitar">${ic('x')}</button></div>`).join('');
+        $$('[data-quitar]', el).forEach((b) => b.addEventListener('click', () => { files.splice(+b.dataset.quitar, 1); pintarFiles(); }));
+      };
+      fm.addEventListener('input', () => { auto = false; calc(); });
+      fm.addEventListener('focus', () => fm.select());
+      fm.addEventListener('blur', () => { const n = parseMonto(fm.value); fm.value = n ? fmtMonto(n) : ''; });
+      $('[name=moneda]', el).addEventListener('change', (ev) => { mon = ev.target.value; auto = true; pintarItems(); todo(); calc(); });
+      $$('[data-f]', el).forEach((b) => b.addEventListener('click', async () => {
+        const r = b.dataset.f === 'scan' ? await escanear() : await elegirArchivos();
+        (Array.isArray(r) ? r : r ? [r] : []).forEach((p) => { p.tipo_doc = 'Comprobante de reembolso'; files.push(p); });
+        pintarFiles();
+      }));
+      pintarItems(); todo(); calc();
+    }
+  });
+}
+
+async function verCobro(id) {
+  const b = busy('Abriendo…');
+  let r;
+  try { r = await api('cobrar.get', { id }); } catch (e) { b.close(); return toast(e.message, 'err'); }
+  b.close();
+  const c = r.cobro;
+  const fila = (k, v) => (v ? `<dt>${esc(k)}</dt><dd>${v}</dd>` : '');
+  const iconoDe = (m) => (m === 'text/xml' ? 'code' : m === 'application/pdf' ? 'file' : 'image');
+  const m = modal({
+    title: 'Cobro recibido',
+    body: `<div class="det-amt" style="font-size:28px">${money(c.monto, c.moneda)}</div>
+      <p class="muted" style="margin:2px 0 14px">${esc([c.deudor_nombre, fdate(c.fecha)].filter(Boolean).join(' · '))}</p>
+      <dl class="kv" style="margin-bottom:14px">${fila('Forma de pago', esc(c.tipo_pago))}${fila('Cuenta', esc(ctaLabel(S.M.cta[c.cuenta_id])))}${fila('Referencia', esc(c.referencia))}${fila('Registró', `${esc(nomUser(c.creado_por))}<br><small class="muted">${esc(c.creado)}</small>`)}</dl>
+      <div class="fld"><span>Se abonó a</span><div class="list">${c.aplicado.map((a) => `<a class="gi" href="#/gasto/${esc(a.gasto_id)}"><i class="dot" style="background:${esc(colArea(a.area_id))}"></i><div class="gi-main"><div class="gi-t">${esc(a.concepto)}</div><div class="gi-s">${esc(nomArea(a.area_id))} · ${esc(fdateS(a.fecha))}</div></div><div class="gi-r"><div class="gi-m">${money(a.monto, c.moneda)}</div></div></a>`).join('')}</div></div>
+      <div class="fld"><span>Comprobante del reembolso (${r.archivos.length})</span>
+        <div class="files">${r.archivos.map((a) => `<div class="ftile" data-ver="${esc(a.id)}">${ic(iconoDe(a.mime))}<b>${esc(a.tipo_doc)}</b><small>${kb(a.bytes)} · ${esc(fdateS(String(a.creado).slice(0, 10)))}</small></div>`).join('')}</div>
+        ${r.archivos.length ? '' : '<p class="hint" style="margin-top:0">Aún sin comprobante.</p>'}
+        ${c.puede_eliminar ? `<div class="row-btns" style="margin-top:10px"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Escanear</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button></div>` : ''}</div>`,
+    actions: [c.puede_eliminar ? { label: 'Eliminar cobro', cls: 'danger', onClick: async () => {
+      if (!(await confirmar('Eliminar cobro', `Se quitará este cobro de ${money(c.monto, c.moneda)} y ese importe volverá a quedar por cobrar.`, 'Eliminar', true))) return false;
+      await api('cobrar.delete', { id: c.id }); toast('Cobro eliminado'); router();
+    } } : null, '|', { label: 'Cerrar', cls: 'primary' }].filter(Boolean),
+    onMount: (el) => {
+      $$('[data-ver]', el).forEach((t) => t.addEventListener('click', () => verArchivo(r.archivos.find((a) => a.id === t.dataset.ver), { puede_editar: c.puede_eliminar })));
+      $$('[data-f]', el).forEach((bt) => bt.addEventListener('click', async () => {
+        const x = bt.dataset.f === 'scan' ? await escanear() : await elegirArchivos();
+        const list = Array.isArray(x) ? x : x ? [x] : [];
+        if (!list.length) return;
+        const bb = busy('Subiendo…');
+        try { for (const p of list) { p.tipo_doc = 'Comprobante de reembolso'; await subirArchivo(c.id, p); } toast('Comprobante agregado'); }
+        catch (e) { toast(e.message, 'err'); } finally { bb.close(); }
+        m.close(); verCobro(c.id);
+      }));
+    }
+  });
+}
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest && ev.target.closest('[data-cobro]');
+  if (!a) return;
+  ev.preventDefault();
+  verCobro(a.dataset.cobro);
+});
+
+function textoRecordatorio(p) {
+  const lineas = p.items.map((x) => {
+    const mon = x.moneda || 'MXN';
+    return `• ${fdate(x.fecha)} · ${x.concepto}: ${money(x.saldo_cobrar, mon)}${x.saldo_cobrar < x.por_cobrar ? ` (resto de ${money(x.por_cobrar, mon)})` : ''}`;
+  });
+  return `${saludoHora()}, ${p.deudor.nombre}.\n\nComparto el detalle de lo que pagué y está pendiente de reembolso:\n\n${lineas.join('\n')}\n\nTotal: ${sumaTxt(p.saldos)}\n\nQuedo al pendiente. Gracias.`;
+}
+function modalRecordar(p) {
+  const d = p.deudor, conTel = can('asistente');
+  modal({
+    title: 'Recordatorio de pago',
+    body: `<label class="fld"><span>Mensaje para ${esc(d.nombre)} (puedes editarlo)</span><textarea name="txt" rows="14">${esc(textoRecordatorio(p))}</textarea></label>
+      ${conTel ? `<label class="fld"><span>WhatsApp de ${esc(d.nombre)}</span><input name="tel" type="tel" inputmode="tel" maxlength="30" placeholder="10 dígitos" value="${esc(d.telefono || '')}"><p class="hint">Opcional; se guarda para la próxima vez. Sin número, WhatsApp te deja elegir el contacto.</p></label>` : ''}
+      <p class="err"></p>`,
+    actions: [{ label: 'Copiar', onClick: async (el) => {
+      const ta = $('[name=txt]', el);
+      try { await navigator.clipboard.writeText(ta.value); toast('Copiado'); } catch (e) { ta.focus(); ta.select(); toast('Selecciona y copia el texto'); }
+      return false;
+    } }, navigator.share ? { label: 'Compartir', onClick: (el) => { navigator.share({ text: $('[name=txt]', el).value }).catch(() => {}); return false; } } : null, '|',
+    { label: 'Abrir WhatsApp', cls: 'primary', onClick: async (el) => {
+      const inp = $('[name=tel]', el), tel = inp ? inp.value.trim() : String(d.telefono || '');
+      const n = tel.replace(/\D/g, '');
+      if (tel && (n.length < 10 || n.length > 15)) throw new Error('Revisa el número: son 10 dígitos (o con clave de país)');
+      
+      window.open(waUrl(tel, $('[name=txt]', el).value.trim()), '_blank', 'noopener');
+      if (inp && tel !== String(d.telefono || '')) {
+        try {
+          await api('cat.save', { tipo: tipoPersonas(), item: { id: d.id, nombre: d.nombre, telefono: tel, email: d.email || '', notas: d.notas || '', mensaje: (S.M.deu[d.id] || {}).mensaje || '', activo: d.activo !== false } });
+          d.telefono = tel; await loadInit();
+        } catch (e) { toast('No se guardó el número: ' + e.message, 'err'); }
+      }
+      return false;
+    } }].filter(Boolean)
+  });
+}
+function formDeudor(d) {
+  d = Object.assign({}, S.M.deu[d.id] || {}, d, { mensaje: (S.M.deu[d.id] || {}).mensaje || '' });
+  const fields = CAT_DEF.personas.fields();
+  modal({
+    title: 'Editar persona', body: fields.map((f) => fieldHtml(f, d[f.k])).join('') + '<p class="err"></p>',
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Guardar', cls: 'primary', onClick: async (el) => {
+      const x = readForm(el, fields); x.id = d.id;
+      await api('cat.save', { tipo: tipoPersonas(), item: x }); await loadInit(); toast('Guardado'); router();
+    } }]
+  });
+}
+async function vCobrar(_, q) {
+  const ok = guard();
+  if (!cobrarOn() || !verTotales()) return go('#/inicio', true);
+  const ver = q.ver === 'cobrados' ? 'cobrados' : 'pendientes';
+  view(`<header class="ph"><div><h1>Por cobrar</h1><p class="sub">Lo que pagaste por alguien más y te van a reembolsar</p></div>
+      <div class="ph-actions">${can('registrador') ? `<a class="btn sm primary" href="#/gasto/nuevo?cobrar=1">${ic('plus')}<span>Nuevo</span></a>` : ''}</div></header>
+    ${swPagos('cob')}
+    <div id="cob"><div class="skel h120"></div><div class="skel h200"></div></div>`);
+  const r = await api('cobrar.list');
+  if (!ok()) return;
+  const nPagos = r.personas.reduce((a, p) => a + p.items.length, 0), otras = Object.keys(r.total).filter((k) => k !== 'MXN' && r.total[k]);
+  const delMes = sumaTxt(r.cobradoMes);
+  const ini = (n) => String(n || '').replace(/^(lic|ing|arq|dr|dra|mtro|mtra|sr|sra|c\.p)\.?\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
+  const item = (g) => `<a class="gi" href="#/gasto/${esc(g.id)}"><i class="dot" style="background:${esc(colArea(g.area_id))}"></i>
+      <div class="gi-main"><div class="gi-t">${esc(g.concepto)}</div><div class="gi-s">${esc(nomArea(g.area_id))} · ${esc(fdateS(g.fecha))}</div>${g.cobrado > 0 ? `<div class="gi-s">Ya pagó ${money(g.cobrado, g.moneda)} de ${money(g.por_cobrar, g.moneda)}</div>` : ''}</div>
+      <div class="gi-r"><div class="gi-m">${money(g.saldo_cobrar, g.moneda)}</div>${g.archivos ? `<div class="gi-f"><span class="mini">${ic('clip')}${g.archivos}</span></div>` : ''}</div></a>`;
+  const persona = (p, i) => `<section class="card" data-persona="${esc(p.deudor.id)}">
+      <div class="pc-h"><div class="avatar">${esc(ini(p.deudor.nombre))}</div>
+        <div class="pc-main"><b>${esc(p.deudor.nombre)}</b><small class="${p.dias >= 30 ? 'danger' : p.dias >= 7 ? 'warn' : ''}">${plural(p.items.length, 'pago')} · ${p.dias ? `desde hace ${plural(p.dias, 'día')}` : 'desde hoy'}</small></div>
+        <div class="pc-amt">${Object.keys(p.saldos).map((k) => `<div>${money(p.saldos[k], k)}</div>`).join('')}</div></div>
+      <div class="list">${p.items.map(item).join('')}</div>
+      ${r.puede_cobrar ? `<div class="pc-act"><button class="btn sm primary" data-cobrar="${i}">${ic('check')}Registrar cobro</button><button class="btn sm" data-recordar="${i}">${ic('send')}Recordarle</button>${can('asistente') ? `<button class="btn sm ghost" data-editar="${i}" aria-label="Editar persona">${ic('edit')}</button>` : ''}</div>` : ''}
+    </section>`;
+  const cobro = (c) => `<a class="gi" href="#" data-cobro="${esc(c.id)}">${ic('cobrar')}
+      <div class="gi-main"><div class="gi-t">${esc(c.deudor_nombre || 'Cobro')}</div><div class="gi-s">${esc([fdateS(c.fecha), c.tipo_pago, c.aplicado.map((a) => a.concepto).join(', ')].filter(Boolean).join(' · '))}</div></div>
+      <div class="gi-r"><div class="gi-m">${money(c.monto, c.moneda)}</div>${c.archivos ? `<div class="gi-f"><span class="mini">${ic('clip')}${c.archivos}</span></div>` : ''}</div></a>`;
+  let cuerpo = '';
+  if (ver === 'pendientes') {
+    cuerpo = r.personas.map(persona).join('') || `<section class="card">${empty('Nadie te debe nada. Cuando pagues algo por alguien, marca «Me lo reembolsan» al registrarlo.', 'cobrar')}</section>`;
+  } else {
+    let ultimo = '';
+    cuerpo = `<section class="card" style="padding:4px 12px">${r.historial.map((c) => {
+      const mm = String(c.fecha).slice(0, 7), cab = mm !== ultimo ? `<div class="group-h"><span>${mesLabel(mm)}</span></div>` : '';
+      ultimo = mm;
+      return cab + cobro(c);
+    }).join('') || empty('Aún no registras cobros', 'cobrar')}</section>`;
+  }
+  $('#cob').innerHTML = `<section class="card kpi"><span class="lbl">Te deben</span><div class="big">${money(r.total.MXN || 0)}</div>${otras.map((k) => `<div class="sub">+ ${money(r.total[k], k)}</div>`).join('')}
+      <div class="kpi-foot">${nPagos ? `${plural(nPagos, 'pago')} de ${plural(r.personas.length, 'persona')}` : 'Sin pendientes'}${delMes ? ` · cobrado en ${MES[+today().slice(5, 7) - 1]}: ${delMes}` : ''}</div></section>
+    <nav class="tabs"><a href="#/cobrar" class="${ver === 'pendientes' ? 'on' : ''}">Pendientes${r.personas.length ? ' · ' + r.personas.length : ''}</a><a href="#/cobrar?ver=cobrados" class="${ver === 'cobrados' ? 'on' : ''}">Cobrados</a></nav>
+    ${cuerpo}`;
+  $$('[data-cobrar]').forEach((b) => b.addEventListener('click', () => { const p = r.personas[+b.dataset.cobrar]; modalCobro({ deudor: p.deudor, items: p.items }); }));
+  $$('[data-recordar]').forEach((b) => b.addEventListener('click', () => modalRecordar(r.personas[+b.dataset.recordar])));
+  $$('[data-editar]').forEach((b) => b.addEventListener('click', () => formDeudor(r.personas[+b.dataset.editar].deudor)));
+}
+
+
 async function vReportes(_, q) {
   const ok = guard();
   if (!verTotales()) return go('#/inicio', true);
@@ -1838,40 +2645,44 @@ async function vReportes(_, q) {
   const r = await api('gastos.list', { desde, hasta, area_id: area, limit: 5000 });
   if (!ok()) return;
   $('#bCsv').addEventListener('click', () => exportCsv(r.items, `reporte-${desde}-a-${hasta}.csv`));
+  
+  const neto = (g) => Math.round((+g.monto - (+g.por_cobrar || 0)) * 100) / 100;
   const pag = r.items.filter((g) => g.estatus === 'Pagado' && (g.moneda || 'MXN') === 'MXN');
   const pen = r.items.filter((g) => g.estatus === 'Pendiente');
   const otras = r.items.filter((g) => g.estatus === 'Pagado' && g.moneda && g.moneda !== 'MXN');
-  const total = pag.reduce((s, g) => s + +g.monto, 0);
-  const agrupa = (fn) => { const o = {}; pag.forEach((g) => { const k = fn(g) || '—'; o[k] = (o[k] || 0) + +g.monto; }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+  const total = pag.reduce((s, g) => s + neto(g), 0);
+  const reemb = pag.reduce((s, g) => s + (+g.por_cobrar || 0), 0), falta = pag.reduce((s, g) => s + (+g.saldo_cobrar || 0), 0);
+  const agrupa = (fn) => { const o = {}; pag.forEach((g) => { const k = fn(g) || '—'; o[k] = (o[k] || 0) + neto(g); }); return Object.entries(o).filter((x) => x[1] > 0.004).sort((a, b) => b[1] - a[1]); };
   const barras = (rows, colorFn, limit) => {
     const max = Math.max(1, ...rows.map((x) => x[1]));
     return `<div class="bars">${rows.slice(0, limit || 50).map(([k, v]) => `<div class="bar-row"><span class="bl">${colorFn ? `<i class="dot" style="background:${esc(colorFn(k))}"></i>` : ''}${esc(k)}</span><span class="bt"><i style="width:${(v / max * 100).toFixed(1)}%;${colorFn ? 'background:' + esc(colorFn(k)) : ''}"></i></span><span class="bv">${money(v)}</span></div>`).join('') || empty('Sin datos')}</div>`;
   };
   const colorPorNombre = Object.fromEntries(S.cat.areas.map((a) => [a.nombre, a.color]));
   const meses = {};
-  pag.forEach((g) => { const m = String(g.fecha).slice(0, 7); meses[m] = (meses[m] || 0) + +g.monto; });
+  pag.forEach((g) => { const m = String(g.fecha).slice(0, 7); meses[m] = (meses[m] || 0) + neto(g); });
   const listaMeses = []; for (let m = desde.slice(0, 7); m <= hasta.slice(0, 7) && listaMeses.length < 36; m = addMonths(m, 1)) listaMeses.push(m);
   const maxM = Math.max(1, ...listaMeses.map((m) => meses[m] || 0));
   const sinComp = pag.filter((g) => !g.archivos).length;
   $('#rep').innerHTML = `<div class="kpis">
-      <div class="card"><span>Total pagado</span><b>${money(total)}</b></div>
-      <div class="card"><span>Pagos</span><b>${pag.length}</b></div>
+      <div class="card"><span>${reemb ? 'Gasto neto' : 'Total pagado'}</span><b>${money(total)}</b>${reemb ? `<small>${plural(pag.length, 'pago')}</small>` : ''}</div>
+      ${reemb ? `<div class="card"><span>Te reembolsan</span><b>${money(reemb)}</b><small>${falta > 0.004 ? `Falta cobrar ${money(falta)}` : 'Ya cobrado'}</small></div>` : `<div class="card"><span>Pagos</span><b>${pag.length}</b></div>`}
       <div class="card"><span>Pendiente de pago</span><b>${money(pen.reduce((s, g) => s + (g.moneda === 'MXN' ? +g.monto : 0), 0))}</b></div>
       <div class="card"><span>Sin comprobante</span><b>${sinComp}</b></div></div>
+    ${reemb ? '<p class="hint" style="margin:-4px 0 14px">Los importes son netos: lo que te reembolsan no cuenta como gasto.</p>' : ''}
     ${otras.length ? `<div class="alert">${ic('alert')}<span>Además hay ${plural(otras.length, 'pago')} en otras monedas (${[...new Set(otras.map((g) => g.moneda))].join(', ')}) que no se suman aquí.</span></div>` : ''}
     ${listaMeses.length > 1 ? `<section class="card"><div class="card-h"><h3>Por mes</h3></div><div class="vchart">${listaMeses.map((m) => `<div title="${esc(mesLabel(m))}: ${money(meses[m] || 0)}"><i style="height:${((meses[m] || 0) / maxM * 100).toFixed(1)}%"></i><small>${MESC[+m.slice(5) - 1]}</small></div>`).join('')}</div></section>` : ''}
     <div class="dash-grid"><div>
       <section class="card"><div class="card-h"><h3>Por área</h3></div>${barras(agrupa((g) => nomArea(g.area_id)), (k) => colorPorNombre[k] || '#999')}</section>
-      <section class="card"><div class="card-h"><h3>Por categoría</h3></div>${barras(agrupa((g) => (S.M.cat[g.categoria_id] || {}).nombre || 'Sin categoría'))}</section>
+      <section class="card"><div class="card-h"><h3>Por tipo de pago</h3></div>${barras(agrupa((g) => nomCat(g.categoria_id) || 'Sin tipo'))}</section>
     </div><div>
       <section class="card"><div class="card-h"><h3>Principales proveedores</h3></div>${barras(agrupa((g) => nomProv(g.proveedor_id) || 'Sin proveedor'), null, 10)}</section>
-      <section class="card"><div class="card-h"><h3>Por tipo de pago</h3></div>${barras(agrupa((g) => g.tipo_pago || 'Sin especificar'))}</section>
+      <section class="card"><div class="card-h"><h3>Por forma de pago</h3></div>${barras(agrupa((g) => g.tipo_pago || 'Sin especificar'))}</section>
       <section class="card"><div class="card-h"><h3>Por cuenta</h3></div>${barras(agrupa((g) => (S.M.cta[g.cuenta_id] ? ctaLabel(S.M.cta[g.cuenta_id]) : 'Sin cuenta')))}</section>
     </div></div>`;
 }
 
 
-const TABS = [['usuarios', 'Usuarios'], ['areas', 'Áreas'], ['proveedores', 'Proveedores'], ['cuentas', 'Cuentas'], ['categorias', 'Categorías'], ['config', 'Configuración'], ['bitacora', 'Bitácora']];
+const TABS = [['usuarios', 'Usuarios'], ['areas', 'Áreas'], ['proveedores', 'Proveedores'], ['cuentas', 'Cuentas'], ['categorias', 'Tipos de pago'], ['personas', 'Personas'], ['config', 'Configuración'], ['bitacora', 'Bitácora']];
 const CAT_DEF = {
   areas: { tipo: 'Areas', key: 'areas', nuevo: 'Nueva área',
     fields: [{ k: 'nombre', label: 'Nombre', req: true, max: 80 }, { k: 'color', label: 'Color', type: 'color', def: '#1f5546' }, { k: 'descripcion', label: 'Descripción', max: 200 }, { k: 'presupuesto', label: 'Presupuesto mensual (opcional)', im: 'decimal', ph: 'Para ver el avance en el inicio', def: '' }, { k: 'activo', label: 'Activa', type: 'check', def: true }],
@@ -1886,15 +2697,21 @@ const CAT_DEF = {
       { k: 'area_id', label: 'Áreas donde se usa', type: 'areas' },
       { k: 'activo', label: 'Activa', type: 'check', def: true }],
     row: (c) => `<div class="li-main"><b>${esc(c.alias)}</b><small>${esc([c.banco, c.tipo, c.terminacion ? '·· ' + c.terminacion : '', nomAreas(c.area_id)].filter(Boolean).join(' · '))}</small></div>${c.activo ? '' : '<span class="tag">Inactiva</span>'}` },
-  categorias: { tipo: 'Categorias', key: 'categorias', nuevo: 'Nueva categoría',
+  categorias: { tipo: 'Categorias', key: 'categorias', nuevo: 'Nuevo tipo de pago',
     fields: () => [{ k: 'nombre', label: 'Nombre', req: true, max: 80 }, { k: 'area_id', label: 'Áreas donde se usa', type: 'areas' }, { k: 'activo', label: 'Activa', type: 'check', def: true }],
-    row: (c) => `<div class="li-main"><b>${esc(c.nombre)}</b><small>${esc(nomAreas(c.area_id))}</small></div>${c.activo ? '' : '<span class="tag">Inactiva</span>'}` }
+    row: (c) => `<div class="li-main"><b>${esc(c.nombre)}</b><small>${esc(nomAreas(c.area_id))}</small></div>${c.activo ? '' : '<span class="tag">Inactiva</span>'}` },
+  personas: { tipo: 'Contactos', key: 'contactos', nuevo: 'Nueva persona',
+    fields: () => [{ k: 'nombre', label: 'Nombre', req: true, max: 120, ph: 'Como la identificas: tía Lupe, Lic. Ramírez…' }, { k: 'telefono', label: 'WhatsApp', type: 'tel', max: 30, hint: 'Para avisarle de un pago o recordarle lo que te debe.' },
+      { k: 'mensaje', label: 'Mensaje al avisarle de un pago', type: 'textarea', rows: 3, hint: 'Opcional. Donde escribas {saludo} se pone solo Buen día, Buenas tardes o Buenas noches. Ejemplo: {saludo} tía, le mando para usted y mi abuela, ¡un abrazo!' },
+      { k: 'email', label: 'Correo', type: 'email', max: 120 }, { k: 'notas', label: 'Notas', type: 'textarea' }, { k: 'activo', label: 'Activa (aparece en las listas)', type: 'check', def: true }].filter((f) => v15() || f.k !== 'mensaje'),
+    row: (x) => `<div class="li-main"><b>${esc(x.nombre)}</b><small>${esc([x.telefono, x.mensaje ? 'con mensaje propio' : ''].filter(Boolean).join(' · ') || 'Sin WhatsApp registrado')}</small></div>${x.activo ? '' : '<span class="tag">Inactiva</span>'}` }
 };
 async function vAdmin(params) {
   const ok = guard();
   const tab = params[0] || (can('admin') ? 'usuarios' : 'proveedores');
   if (!can('admin') && !(tab === 'proveedores' && can('asistente'))) return go('#/inicio', true);
-  const tabs = can('admin') ? TABS : TABS.filter((t) => t[0] === 'proveedores');
+  if (tab === 'personas' && !cobrarOn()) return go('#/admin', true);
+  const tabs = (can('admin') ? TABS : TABS.filter((t) => t[0] === 'proveedores')).filter((t) => t[0] !== 'personas' || cobrarOn());
   view(`<header class="ph"><div><h1>Administración</h1></div><div class="ph-actions" id="adAct"></div></header>
     <nav class="tabs">${tabs.map(([k, l]) => `<a href="#/admin/${k}" class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</nav>
     <div id="adm"><div class="skel h200"></div></div>`);
@@ -1912,7 +2729,7 @@ async function vAdmin(params) {
       modal({ title: x ? 'Editar' : def.nuevo, body: fields.map((f) => fieldHtml(f, x ? (f.k === 'presupuesto' ? (x[f.k] || '') : x[f.k]) : undefined)).join('') + '<p class="err"></p>',
         actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Guardar', cls: 'primary', onClick: async (el) => {
           const d = readForm(el, fields); if (x) d.id = x.id;
-          await api('cat.save', { tipo: def.tipo, item: d }); toast('Guardado'); router();
+          await api('cat.save', { tipo: def.key === 'contactos' ? tipoPersonas() : def.tipo, item: d }); toast('Guardado'); router();
         } }] });
     };
     $('#bNew').addEventListener('click', () => abrir(null));
@@ -1942,19 +2759,23 @@ async function vAdmin(params) {
       { k: 'email_admin', label: 'Correo para recordatorios (administrador)', type: 'email' },
       { k: 'url_app', label: 'Dirección de la app (se incluye en correos e invitaciones)', ph: 'https:\u002F/…' },
       { k: 'google_client_id', label: 'ID de cliente de Google (activa "Iniciar sesión con Google")', ph: '…apps.googleusercontent.com', hint: 'Déjalo vacío para usar solo usuario y contraseña. Cada persona entra con el correo registrado en su usuario; la guía explica cómo obtener el ID.' },
-      { k: 'calendario', label: 'Agendar pagos recurrentes en mi Google Calendar', type: 'check' },
-      { k: 'invitar_responsable', label: 'Invitar al responsable al evento del calendario', type: 'check' },
+      { k: 'calendario', label: 'Agendar los pagos por hacer en mi Google Calendar', type: 'check' },
+      { k: 'invitar_responsable', label: 'Invitar a quien paga al evento del calendario', type: 'check' },
+      { k: 'correo_pagos', label: 'Avisarme por correo cuando alguien registre un pago que encargué', type: 'check' },
       { k: 'hora_recordatorio', label: 'Hora del correo diario de recordatorios', type: 'select', options: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((h) => ({ value: String(h), label: `${h}:00` })) },
+      { k: 'cobrar_dias', label: 'Recordarme lo que me deben a partir de (días)', type: 'number', hint: 'Cada lunes te llega al correo lo que lleva esos días o más sin cobrarse. Con 0 no se envía.' },
       { k: 'sesion_dias', label: 'Días que dura la sesión con "Mantener sesión"', type: 'number' },
       { k: 'moneda_def', label: 'Moneda predeterminada', type: 'select', options: ['MXN', 'USD', 'EUR'].map((x) => ({ value: x, label: x })) },
-      { k: 'tipos_pago', label: 'Tipos de pago (uno por renglón)', type: 'textarea', rows: 6 }
+      { k: 'tipos_pago', label: 'Formas de pago (una por renglón)', type: 'textarea', rows: 6 }
     ];
+    if (!cobrarOn()) fields.splice(fields.findIndex((f) => f.k === 'cobrar_dias'), 1);
+    if (!v15()) fields.splice(fields.findIndex((f) => f.k === 'correo_pagos'), 1);
     let encA = {};
     try { encA = JSON.parse(c.encargados || '{}') || {}; } catch (e) { encA = {}; }
     const pagadores = S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador).map((u) => ({ value: u.id, label: u.nombre }));
     const tiposAct = String(c.tipos_pago || '').split('\n').map((x) => x.trim()).filter(Boolean);
     cont.innerHTML = `<section class="card"><form id="fc">${fields.map((f) => fieldHtml(f, f.type === 'check' ? c[f.k] === 'si' : c[f.k])).join('')}
-      <div class="fld"><span>Quién hace los pagos solicitados, según el tipo de pago</span>
+      <div class="fld"><span>Quién hace los pagos solicitados, según la forma de pago</span>
         ${tiposAct.map((t) => `<div class="grid2" style="align-items:center;margin-bottom:6px"><span style="font-size:14px">${esc(t)}</span><select data-enc="${esc(t)}" style="height:40px;font-size:14px">${opts(pagadores, encA[t], 'Lo decido en cada solicitud')}</select></div>`).join('')}
         <p class="hint">Al autorizar una solicitud se propone a esta persona; siempre puedes cambiarla en ese momento.</p></div>
       <p class="err"></p><button class="btn primary" type="submit">Guardar configuración</button></form></section>
@@ -1968,6 +2789,7 @@ async function vAdmin(params) {
       try {
         const d = readForm(ev.target, fields);
         d.calendario = d.calendario ? 'si' : 'no'; d.invitar_responsable = d.invitar_responsable ? 'si' : 'no';
+        if ('correo_pagos' in d) d.correo_pagos = d.correo_pagos ? 'si' : 'no';
         const enc = {};
         $$('[data-enc]', ev.target).forEach((x) => { if (x.value) enc[x.dataset.enc] = x.value; });
         d.encargados = JSON.stringify(enc);
@@ -1976,7 +2798,12 @@ async function vAdmin(params) {
     });
     $('#bTest').addEventListener('click', async (ev) => {
       ev.target.disabled = true;
-      try { const x = await api('recordatorios.probar'); toast(x.pendientes ? `${plural(x.pendientes, 'pago')} por atender · ${plural(x.correos, 'correo enviado', 'correos enviados')}` : 'No hay pagos por atender hoy'); }
+      try {
+        const x = await api('recordatorios.probar'), partes = [];
+        if (x.pendientes) partes.push(`${plural(x.pendientes, 'pago')} por atender`);
+        if (x.porCobrar) partes.push(`${plural(x.porCobrar, 'persona')} con saldo por cobrar`);
+        toast(partes.length ? `${partes.join(' · ')} · ${plural(x.correos, 'correo enviado', 'correos enviados')}` : 'No hay pagos por atender ni cobros atrasados');
+      }
       catch (e) { toast(e.message, 'err'); } finally { ev.target.disabled = false; }
     });
     return;
@@ -2052,12 +2879,13 @@ function vMas() {
   view(`<header class="ph"><div><h1>Más</h1><p class="sub">${esc(S.user.nombre)} · ${esc(ROL[S.user.rol][0])}</p></div></header>
     <section class="card" style="padding:4px 12px">
       <a class="li" href="#/solicitudes">${ic('inbox')}<div class="li-main"><b>Solicitudes de pago</b><small>Pedir, autorizar y dar seguimiento a pagos</small></div>${ic('chevR', 'muted')}</a>
-      ${verTotales() ? `<a class="li" href="#/reportes">${ic('chart')}<div class="li-main"><b>Reportes</b><small>Totales por área, categoría, proveedor y mes</small></div>${ic('chevR', 'muted')}</a>` : ''}
-      ${can('asistente') ? `<a class="li" href="#/admin">${ic('sliders')}<div class="li-main"><b>${can('admin') ? 'Administración' : 'Proveedores'}</b><small>${can('admin') ? 'Usuarios, áreas, cuentas, categorías, configuración' : 'Catálogo de proveedores'}</small></div>${ic('chevR', 'muted')}</a>` : ''}
+      ${cobrarOn() && verTotales() ? `<a class="li" href="#/cobrar">${ic('cobrar')}<div class="li-main"><b>Por cobrar</b><small>Lo que pagaste por alguien más y te van a reembolsar</small></div>${ic('chevR', 'muted')}</a>` : ''}
+      ${verTotales() ? `<a class="li" href="#/reportes">${ic('chart')}<div class="li-main"><b>Reportes</b><small>Totales por área, tipo de pago, proveedor y mes</small></div>${ic('chevR', 'muted')}</a>` : ''}
+      ${can('asistente') ? `<a class="li" href="#/admin">${ic('sliders')}<div class="li-main"><b>${can('admin') ? 'Administración' : 'Proveedores'}</b><small>${can('admin') ? 'Usuarios, áreas, cuentas, tipos de pago, personas, configuración' : 'Catálogo de proveedores'}</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${S.installEvt ? `<a class="li" href="#" id="lInst">${ic('phone')}<div class="li-main"><b>Instalar app</b><small>Ícono en tu pantalla de inicio</small></div></a>` : ''}
       <a class="li" href="#/password">${ic('key')}<div class="li-main"><b>Cambiar contraseña</b></div>${ic('chevR', 'muted')}</a>
       <a class="li" href="#" data-logout>${ic('logout')}<div class="li-main"><b>Cerrar sesión</b></div></a>
-    </section><p class="hint" style="text-align:center">ARCAPAY v${APP_VERSION}</p>`);
+    </section><p class="hint" style="text-align:center">ARCAPAY v${APP_VERSION}${S.cat.version && S.cat.version !== APP_VERSION ? ` · servidor v${esc(S.cat.version)}` : ''}</p>`);
   const li = $('#lInst'); if (li) li.addEventListener('click', (e) => { e.preventDefault(); instalar(); });
 }
 function vPassword() {
@@ -2088,7 +2916,8 @@ const verTotales = () => !['registrador', 'solicitante'].includes(S.user.rol);
 const esSolicitante = () => S.user.rol === 'solicitante';
 function navItems() {
   if (esSolicitante()) return [['inicio', '#/inicio', 'home', 'Inicio'], ['solicitudes', '#/solicitudes', 'inbox', 'Mis solicitudes']];
-  const n = [['inicio', '#/inicio', 'home', 'Inicio'], ['gastos', '#/gastos', 'list', 'Gastos'], ['solicitudes', '#/solicitudes', 'inbox', 'Solicitudes'], ['pagos', '#/pagos', 'repeat', 'Pagos recurrentes']];
+  const n = [['inicio', '#/inicio', 'home', 'Inicio'], ['gastos', '#/gastos', 'list', 'Gastos'], ['pagos', '#/pagos', 'repeat', 'Pagos por hacer'], ['solicitudes', '#/solicitudes', 'inbox', 'Solicitudes']];
+  if (cobrarOn() && verTotales()) n.push(['cobrar', '#/cobrar', 'cobrar', 'Por cobrar']);
   if (verTotales()) n.push(['reportes', '#/reportes', 'chart', 'Reportes']);
   if (can('asistente')) n.push(['admin', '#/admin', 'sliders', can('admin') ? 'Administración' : 'Proveedores']);
   return n;
@@ -2121,14 +2950,14 @@ document.addEventListener('click', async (ev) => {
   logoutLocal();
 });
 function setNav(key) {
-  $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === key || (!!a.closest('.tabbar') && a.dataset.nav === 'mas' && ['reportes', 'admin', 'password'].includes(key)) || (!!a.closest('.tabbar') && a.dataset.nav === 'pagos' && key === 'solicitudes')));
+  $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === key || (!!a.closest('.tabbar') && a.dataset.nav === 'mas' && ['reportes', 'admin', 'password'].includes(key)) || (!!a.closest('.tabbar') && a.dataset.nav === 'pagos' && ['solicitudes', 'cobrar'].includes(key))));
 }
 const ROUTES = [
   ['inicio', /^\x2Finicio$/, vInicio], ['gastos', /^\x2Fgastos$/, vGastos], ['gastos', /^\x2Fgasto\x2Fnuevo$/, vGastoForm],
   ['gastos', /^\x2Fgasto\x2F([A-Za-z0-9]+)\x2Feditar$/, vGastoForm], ['gastos', /^\x2Fgasto\x2F([A-Za-z0-9]+)$/, vGasto],
   ['solicitudes', /^\x2Fsolicitudes$/, vSols], ['solicitudes', /^\x2Fsolicitud\x2Fnueva$/, vSolForm],
   ['solicitudes', /^\x2Fsolicitud\x2F([A-Za-z0-9]+)\x2Feditar$/, vSolForm], ['solicitudes', /^\x2Fsolicitud\x2F([A-Za-z0-9]+)$/, vSol],
-  ['pagos', /^\x2Fpagos$/, vPagos], ['reportes', /^\x2Freportes$/, vReportes], ['admin', /^\x2Fadmin(?:\x2F([a-z]+))?$/, vAdmin],
+  ['pagos', /^\x2Fpagos$/, vPagos], ['cobrar', /^\x2Fcobrar$/, vCobrar], ['reportes', /^\x2Freportes$/, vReportes], ['admin', /^\x2Fadmin(?:\x2F([a-z]+))?$/, vAdmin],
   ['mas', /^\x2Fmas$/, vMas], ['password', /^\x2Fpassword$/, vPassword]
 ];
 async function router() {
@@ -2165,7 +2994,7 @@ window.addEventListener('hashchange', router);
 let ultimaCarga = Date.now();
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !S.cat || Date.now() - ultimaCarga < 45000) return;
-  if (!/^#\x2F(inicio|gastos|pagos|solicitudes)(\?|$)/.test(location.hash || '#/inicio') || $('.modal-wrap') || $('.scan')) return;
+  if (!/^#\x2F(inicio|gastos|pagos|solicitudes|cobrar)(\?|$)/.test(location.hash || '#/inicio') || $('.modal-wrap') || $('.scan')) return;
   loadInit().catch(() => {}).then(router);
 });
 function logoutLocal() {

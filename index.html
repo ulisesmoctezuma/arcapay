@@ -311,6 +311,7 @@ dl.kv dd{margin:0;word-break:break-word}
 .rb-box .chk{margin:0 0 12px}
 .rb-box .chk small{display:block;color:var(--muted);font-size:12px}
 .rb-box .hint{margin:-4px 0 12px}
+.ri-tags{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
 .rb-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 10px}
 .rb-nums span{display:block;font-size:12px;color:var(--muted)}
 .rb-nums b{font-size:16px;font-variant-numeric:tabular-nums}
@@ -386,7 +387,7 @@ details.pay-mas summary .ic{width:15px;height:15px}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.5.3';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -1344,7 +1345,8 @@ function recComoPend(r) {
   return {
     tipo: 'rec', id: r.id, area_id: r.area_id, concepto: r.nombre, categoria_id: r.categoria_id || '', proveedor_id: r.proveedor_id, monto: +r.monto || 0, moneda: r.moneda || 'MXN',
     fecha: r.proxima || '', dias: r.dias === 9999 ? null : r.dias, estado: r.estado, encargado_id: r.responsable_id || '', urgente: false, pide_comprobante: truthy(r.pide_comprobante),
-    tipo_pago: r.tipo_pago || '', notas: r.notas || '', archivos: v15() ? -1 : 0, avisar: '', frecuencia: r.frecuencia, puede_pagar: can('registrador') && !!r.activo
+    tipo_pago: r.tipo_pago || '', notas: r.notas || '', archivos: v15() ? -1 : 0, avisar: '', frecuencia: r.frecuencia, puede_pagar: can('registrador') && !!r.activo,
+    cobrar_a: r.cobrar_a || '', por_cobrar: +r.por_cobrar || 0
   };
 }
 function pendItem(x) {
@@ -1360,7 +1362,7 @@ function pendItem(x) {
     <div class="ri-date ${esc(x.estado || '')}">${x.fecha ? cajaFecha(x.fecha) : ic('bell')}</div>
     <div class="ri-main"><div class="ri-t">${esc(x.concepto)}${x.urgente ? ' <span class="tag danger">Urgente</span>' : ''}</div>
       <div class="ri-s">${esc([nomArea(x.area_id), nomCat(x.categoria_id), quien].filter(Boolean).join(' · '))}</div>
-      <span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${x.pide_comprobante ? `<span class="mini" style="margin-left:8px">${ic('clip')}con comprobante</span>` : ''}</div>
+      <div class="ri-tags"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${x.pide_comprobante ? `<span class="mini">${ic('clip')}con comprobante</span>` : ''}${rbEncMini(x)}</div></div>
     <div class="ri-r"><b>${x.monto ? money(x.monto, x.moneda) : ''}</b></div>
     <div class="ri-act">${ver}${x.puede_pagar ? `<button class="btn sm primary" data-pagar="${esc(k)}">Ya lo pagué</button>` : ''}</div>
   </div>`;
@@ -1372,7 +1374,7 @@ function recItem(r) {
     <div class="ri-date ${esc(r.estado)}">${cajaFecha(r.proxima || today())}</div>
     <div class="ri-main"><div class="ri-t">${esc(r.nombre)}</div>
       <div class="ri-s">${esc([nomArea(r.area_id), FREQ[r.frecuencia] || '', r.responsable_id ? 'Lo paga ' + nomUser(r.responsable_id) : 'Sin encargado'].filter(Boolean).join(' · '))}</div>
-      <span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span></div>
+      <div class="ri-tags"><span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span>${rbEncMini(r)}</div></div>
     <div class="ri-r"><b>${r.monto ? money(r.monto, r.moneda) : ''}</b></div>
     <div class="ri-act">${can('asistente') ? `<button class="btn sm ghost" data-edit-rec="${esc(r.id)}" aria-label="Editar">${ic('edit')}</button>` : ''}${can('registrador') && r.activo ? `<button class="btn sm" data-pagar="rec:${esc(r.id)}">Ya lo pagué</button>` : ''}</div>
   </div>`;
@@ -1463,7 +1465,7 @@ async function vInicio(_, q) {
   if (d.pendientes.n && !esReg) al.push(`<a class="alert" href="#/gastos?estatus=Pendiente">${ic('bell')}<span><b>${plural(d.pendientes.n, 'pendiente')}</b> de pago · ${money(d.pendientes.suma.MXN || 0)}</span>${ic('chevR')}</a>`);
   
   const porHacer = d.porHacer || (d.proximos || []).map(recComoPend), total = d.porHacerN || porHacer.length;
-  await catalogoAlDia(porHacer.map((x) => ({ asignado_id: x.encargado_id })));
+  await catalogoAlDia(porHacer.map((x) => ({ asignado_id: x.encargado_id, cobrar_a: x.cobrar_a })));
   if (!ok()) return;
   const hacer = `<section class="card" id="porHacer"><div class="card-h"><h3>${esReg ? 'Tus pagos por hacer' : 'Pagos por hacer'}</h3><a class="link" href="#/pagos">Ver todos${total > porHacer.length ? ` (${total})` : ''}</a></div>
       ${porHacer.length ? porHacer.map(pendItem).join('') : empty(esReg ? 'No tienes pagos pendientes' : 'Nada por pagar en los próximos días', 'check')}</section>`;
@@ -1731,7 +1733,7 @@ async function vGastoForm(params, q) {
             </div>
             <datalist id="dlDeu">${S.cat.contactos.filter((x) => x.activo).map((x) => `<option value="${esc(x.nombre)}">`).join('')}</datalist>
             <p class="hint" id="rbHint"></p>
-          </div></div>` : ''}
+          </div><p class="hint" id="rbEnc" hidden></p></div>` : ''}
         <details class="more" ${masAbierto ? 'open' : ''}><summary>Más detalles</summary>
           <div class="fld"><span>¿Ya se pagó?</span><div class="seg" style="margin-bottom:0">${S.cat.estatus.map((e) => `<label><input type="radio" name="estatus" value="${esc(e)}" ${g.estatus === e ? 'checked' : ''}><span>${esc(e)}</span></label>`).join('')}</div></div>
           <label class="fld"><span>Referencia / folio</span><input name="referencia" maxlength="120" placeholder="Folio de transferencia, ticket…" value="${esc(g.referencia || '')}"></label>
@@ -1766,7 +1768,7 @@ async function vGastoForm(params, q) {
     }
   }
   refrescarSelects();
-  enlazarArea(form, refrescarSelects);
+  enlazarArea(form, () => { refrescarSelects(); pintarRb(); });
   fv('monto').addEventListener('blur', (ev) => { const n = parseMonto(ev.target.value); ev.target.value = n ? fmtMonto(n) : ''; });
   function pintarRb() {
     if (!rbOn) return;
@@ -1778,6 +1780,10 @@ async function vGastoForm(params, q) {
     if (m > 0 && pc > m) h = 'No puede ser mayor al monto del gasto.';
     if (rbFijo) h += ` Ya te pagaron ${money(g.cobrado, mon)}: para cambiar a la persona, primero elimina esos cobros.`;
     $('#rbHint').textContent = h;
+    
+    const enc = !id && !fv('reembolsable').checked ? recs.find((x) => x.id === fv('recurrente_id').value) : null, te = enc ? rbEncTxt(enc) : '';
+    $('#rbEnc').hidden = !te;
+    $('#rbEnc').textContent = te ? `${te} (así se encargó este pago): al guardar queda en «Por cobrar».` : '';
   }
   if (rbOn) {
     $$('[name=estatus]', form).forEach((x) => x.addEventListener('change', pintarRb));
@@ -1785,6 +1791,7 @@ async function vGastoForm(params, q) {
     ['monto', 'por_cobrar'].forEach((k) => fv(k).addEventListener('input', pintarRb));
     fv('moneda').addEventListener('change', pintarRb);
     fv('por_cobrar').addEventListener('blur', (ev) => { const n = parseMonto(ev.target.value); ev.target.value = n ? fmtMonto(n) : ''; });
+    fv('recurrente_id').addEventListener('change', pintarRb);
     pintarRb();
   }
   function pintarAdjuntos() {
@@ -1882,6 +1889,7 @@ async function vGastoForm(params, q) {
     files.forEach((p) => { if (p.url) URL.revokeObjectURL(p.url); });
     if (res.recurrente) { S.recs = null; toast(res.recurrente.proxima ? `Siguiente pago de "${res.recurrente.nombre}": ${fdate(res.recurrente.proxima)}` : `"${res.recurrente.nombre}" quedó cubierto`); }
     else toast(fallos ? 'Guardado, pero faltaron comprobantes' : (!id && rbOn && res.gasto.cobrar_a ? `Guardado. Queda por cobrar a ${nomDeu(res.gasto.cobrar_a) || 'quien te lo reembolsa'}` : 'Guardado'));
+    if (res.heredado && !d.cobrar_a && !d.cobrar_nombre) toast(`Queda por cobrar a ${res.heredado.nombre}`);
     if (res.aviso) toast(res.aviso, 'err');
     go('#/gasto/' + gid, true);
     if (res.avisar && can('admin')) avisarGasto(gid);
@@ -2069,7 +2077,7 @@ async function vPagos(_, q) {
   let html = '';
   if (ver === 'pendientes') {
     const items = await cargarPendientes(verTotales());
-    await catalogoAlDia(items.map((x) => ({ asignado_id: x.encargado_id })));
+    await catalogoAlDia(items.map((x) => ({ asignado_id: x.encargado_id, cobrar_a: x.cobrar_a })));
     if (!ok()) return;
     const sinFecha = (x) => x.dias === null || x.dias === undefined;
     
@@ -2079,6 +2087,7 @@ async function vPagos(_, q) {
     if (!html) html = `<section class="card">${empty(gestiona ? 'No hay pagos pendientes. Con «Encargar pago» le dices a alguien qué pagar y para cuándo.' : 'No tienes pagos pendientes', 'check')}</section>`;
   } else {
     const items = await getRecs(true);
+    await catalogoAlDia(items.map((x) => ({ asignado_id: x.responsable_id, cobrar_a: x.cobrar_a })));
     if (!ok()) return;
     const act = items.filter((r) => r.activo), inact = items.filter((r) => !r.activo).sort((a, b) => String(b.ultimo_pago || '').localeCompare(String(a.ultimo_pago || '')));
     html = `<section class="card">${act.map(recItem).join('') || empty('No hay pagos programados', 'repeat')}</section>
@@ -2102,6 +2111,7 @@ async function modalVerPago(x) {
       ${x.monto ? `<div class="det-amt" style="margin:0 0 6px">${money(x.monto, x.moneda)}</div>` : ''}
       <p class="vp-cuando"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${cuando.length ? ' · ' + esc(cuando.join(' · ')) : ''}</p>
       ${x.notas ? `<p class="hint" style="margin:0 0 12px;font-size:13px">Indicaciones: ${esc(x.notas)}</p>` : ''}
+      ${rbEncTxt(x) ? `<p class="hint" data-rb-nota style="margin:0 0 12px;font-size:13px">${esc(rbEncTxt(x))}: al registrar el pago queda en «Por cobrar».</p>` : ''}
       ${bloquePago(pago, x)}
       ${docs.length ? `<div class="fld"><span>Adjuntos</span><div class="chips-row">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div></div>` : ''}
       ${!pago && !docs.length && !x.notas ? '<p class="hint" style="margin:0 0 12px">No tiene indicaciones, datos bancarios ni adjuntos.</p>' : ''}
@@ -2126,6 +2136,7 @@ async function modalPagar(x) {
     title: 'Registrar pago',
     body: `<p class="pg-t"><b>${esc(x.concepto)}</b><br><small class="muted">${esc([nomArea(x.area_id), nomCat(x.categoria_id), nomProv(x.proveedor_id)].filter(Boolean).join(' · '))}</small></p>
       ${x.notas ? `<p class="hint" style="margin:0 0 12px">Indicaciones: ${esc(x.notas)}</p>` : ''}
+      ${rbEncTxt(x) ? `<p class="hint" data-rb-nota style="margin:0 0 12px">${esc(rbEncTxt(x))}: al registrarlo queda en «Por cobrar».</p>` : ''}
       ${pago ? `<details class="more pay-mas"><summary>${ic('copy')}<span>Datos para pagar${resumenCorto(pago) ? ' · ' + esc(resumenCorto(pago)) : ''}</span></summary>${bloquePago(pago, x, true)}</details>` : ''}
       ${docs.length ? `<div class="chips-row" style="margin-bottom:12px">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div>` : ''}
       <label class="fld"><span>¿Cuánto pagaste? *</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${esc(fmtMonto(x.monto))}"><select name="moneda" disabled><option>${esc(x.moneda || 'MXN')}</option></select></div></label>
@@ -2146,7 +2157,7 @@ async function modalPagar(x) {
       const r = await api('pagos.pagar', { tipo: x.tipo, id: x.id, monto, fecha: v('fecha'), tipo_pago: v('tipo_pago'), notas: v('notas'), archivos });
       files.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
       S.recs = null;
-      toast(r.recurrente && r.recurrente.proxima ? `Listo. El siguiente es el ${fdate(r.recurrente.proxima)}` : 'Listo, quedó registrado');
+      toast((r.recurrente && r.recurrente.proxima ? `Listo. El siguiente es el ${fdate(r.recurrente.proxima)}` : 'Listo, quedó registrado') + (r.heredado ? `. Queda por cobrar a ${r.heredado.nombre}` : ''));
       router();
       if (r.avisar && can('admin')) avisarGasto(r.gasto.id);
     } }],
@@ -2178,8 +2189,11 @@ async function formPago(r) {
   }
   let docs = [];
   if (!nuevo && v15()) { try { const x = await api('rec.get', { id: r.id }); docs = x.archivos || []; r = Object.assign({}, r, x.rec); } catch (e) { docs = []; } }
+  
+  if (!nuevo) await catalogoAlDia([{ cobrar_a: r.cobrar_a }]);
   const nuevosDocs = [], esAdm = can('admin'), conAviso = esAdm && v15() && cobrarOn();
   let banco = null; 
+  let rb = null; 
   const candidatos = (a) => S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador && (u.rol === 'admin' || u.areas === '*' || String(u.areas).split(',').includes(a)));
   const personas = (S.cat.contactos || []).filter((c) => c.activo || c.id === r.avisar_id).map((c) => ({ value: c.id, label: c.nombre })).sort((a, b) => a.label.localeCompare(b.label));
   const msjDe = (cid) => (cid && cid === r.avisar_id && r.avisar_msj) || (S.M.deu[cid] && S.M.deu[cid].mensaje) || S.cat.config.aviso_def || '';
@@ -2201,6 +2215,7 @@ async function formPago(r) {
         <div class="row-btns"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Tomar foto</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button></div>
         <p class="hint">Cotización, datos de pago, recibo… Quien haga el pago los podrá abrir.</p></div>` : ''}
       ${v15() ? `<label class="chk"><input type="checkbox" name="pide_comprobante" ${truthy(r.pide_comprobante) ? 'checked' : ''}><span>Pedir comprobante (foto del ticket, captura o factura)</span></label>` : ''}
+      ${rbEncOn() ? cajaReembolso(r) : ''}
       ${conAviso ? `<div class="fld"><span>Al pagarse, avisar por WhatsApp a</span>
         <select name="avisar_id">${opts(personas, r.avisar_id, 'Nadie')}<option value="__nueva">Otra persona…</option></select>
         <div id="avNueva" style="display:grid;gap:8px;margin-top:8px" hidden><input name="av_nombre" maxlength="120" placeholder="Nombre"><input name="av_tel" type="tel" inputmode="tel" maxlength="30" placeholder="WhatsApp (10 dígitos)"></div>
@@ -2231,6 +2246,8 @@ async function formPago(r) {
       
       const datosBanco = banco && pn ? banco.leer() : null;
       if (datosBanco) d.datos_pago = datosBanco;
+      
+      if (rb) Object.assign(d, rb.leer());
       let otraPersona = false;
       if (conAviso) {
         let cid = v('avisar_id');
@@ -2256,7 +2273,7 @@ async function formPago(r) {
       for (const f of nuevosDocs) { try { await subirArchivo(res.rec.id, f); } catch (e) { fallos++; toast(`No se subió ${f.name}: ${e.message}`, 'err'); } }
       nuevosDocs.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
       LS.set('cg_ult', JSON.stringify(Object.assign({}, ult, { encargado: d.responsable_id })));
-      if ((!hit && pn) || otraPersona || datosBanco) await loadInit().catch(() => {});
+      if ((!hit && pn) || otraPersona || datosBanco || d.cobrar_nombre) await loadInit().catch(() => {});
       S.recs = null;
       toast(fallos ? 'Guardado, pero faltó subir un documento' : nuevo && d.responsable_id && d.responsable_id !== S.user.id ? `Encargado a ${nomUser(d.responsable_id)}` : 'Guardado');
       router();
@@ -2296,10 +2313,76 @@ async function formPago(r) {
       if (cajaDocs) enlazarAdjuntos(el, cajaDocs, nuevosDocs);
       const cajaBanco = $('#pgBanco', el);
       if (cajaBanco) banco = enlazarProvBanco(q('proveedor_nombre'), cajaBanco);
+      rb = enlazarReembolso(el, r, () => parseMonto(fm.value), () => q('moneda').value);
+      if (rb) { fm.addEventListener('input', rb.pintar); q('moneda').addEventListener('change', rb.pintar); }
       el.addEventListener('input', () => { $('.err', el).textContent = ''; });
       $$('[data-doc]', el).forEach((b) => b.addEventListener('click', () => verArchivo(docs.find((a) => a.id === b.dataset.doc), { puede_editar: can('asistente') }, () => b.remove())));
     }
   });
+}
+
+
+
+
+const v153 = () => !!S.cat && verCmp(S.cat.version || '0', '1.5.3') >= 0;
+const rbEncOn = () => v153() && cobrarOn();
+
+function rbEncTxt(x, minus) {
+  if (!rbEncOn() || !x || !x.cobrar_a) return '';
+  const n = nomDeu(x.cobrar_a) || 'otra persona', pc = +x.por_cobrar || 0;
+  return pc > 0 ? `${n} reembolsa ${money(pc, x.moneda)}` : `${minus ? 'lo' : 'Lo'} reembolsa ${n}`;
+}
+const rbEncMini = (x) => (rbEncTxt(x) ? `<span class="mini rb-mini">${ic('cobrar')}${esc(rbEncTxt(x, true))}</span>` : '');
+
+function cajaReembolso(r) {
+  
+  const id = r && r.cobrar_a ? r.cobrar_a : '';
+  const pc = id && +r.por_cobrar > 0 ? fmtMonto(r.por_cobrar) : '';
+  return `<div class="rb-box" data-rb>
+      <label class="chk"><input type="checkbox" name="reembolsable" ${id ? 'checked' : ''}><span><b>Me lo reembolsan</b><small>Se paga por alguien más y me lo van a pagar</small></span></label>
+      <div data-rb-campos ${id ? '' : 'hidden'}>
+        <div class="grid2 stack">
+          <label class="fld"><span>¿Quién te lo reembolsa? *</span><input name="cobrar_nombre" list="dlDeuEnc" maxlength="120" autocomplete="off" placeholder="Escribe o elige" value="${esc(nomDeu(id))}"></label>
+          <label class="fld"><span>¿Cuánto te reembolsa?</span><input name="por_cobrar" inputmode="decimal" placeholder="Todo" value="${esc(pc)}"></label>
+        </div>
+        <datalist id="dlDeuEnc">${S.cat.contactos.filter((x) => x.activo || x.id === id).map((x) => `<option value="${esc(x.nombre)}">`).join('')}</datalist>
+        <p class="hint" data-rb-hint></p>
+      </div></div>`;
+}
+
+function enlazarReembolso(el, r, leerMonto, moneda) {
+  const caja = $('[data-rb]', el);
+  if (!caja) return null;
+  const chk = $('[name=reembolsable]', caja), fn = $('[name=cobrar_nombre]', caja), fp = $('[name=por_cobrar]', caja);
+  const id0 = r && r.cobrar_a && nomDeu(r.cobrar_a) ? r.cobrar_a : '';
+  const pintar = () => {
+    $('[data-rb-campos]', caja).hidden = !chk.checked;
+    const m = leerMonto(), pc = parseMonto(fp.value), mon = moneda();
+    let h = 'Cuando se registre el pago, pasa solo a «Por cobrar».';
+    if (pc > 0 && m > 0 && pc < m) h = `De ${money(m, mon)}, te reembolsan ${money(pc, mon)} y ${money(m - pc, mon)} cuentan como gasto tuyo.`;
+    if (m > 0 && pc > m) h = 'No puede ser mayor al monto del pago.';
+    $('[data-rb-hint]', caja).textContent = h;
+  };
+  chk.addEventListener('change', () => { pintar(); if (chk.checked && !fn.value) fn.focus(); });
+  fp.addEventListener('input', pintar);
+  fp.addEventListener('blur', () => { const n = parseMonto(fp.value); fp.value = n ? fmtMonto(n) : ''; });
+  pintar();
+  return {
+    pintar,
+    leer: () => {
+      const d = { cobrar_a: '' }; 
+      if (!chk.checked) return d;
+      const nombre = fn.value.trim(), pc = parseMonto(fp.value), m = leerMonto();
+      if (!nombre) { fn.focus(); throw new Error('Escribe quién te lo va a reembolsar'); }
+      if (m > 0 && pc > m) { fp.focus(); throw new Error('Lo que te reembolsan no puede ser mayor al monto del pago'); }
+      const hit = buscarDeudor(nombre);
+      if (id0 && nombre.toLowerCase() === nomDeu(id0).toLowerCase()) d.cobrar_a = id0;
+      else if (hit) d.cobrar_a = hit.id;
+      else d.cobrar_nombre = nombre;
+      d.por_cobrar = pc > 0 ? pc : '';
+      return d;
+    }
+  };
 }
 
 
@@ -2425,7 +2508,8 @@ function swPagos(on) {
 }
 
 async function catalogoAlDia(list) {
-  const falta = list.some((x) => (x.solicitante_id && !S.M.user[x.solicitante_id]) || (x.asignado_id && !S.M.user[x.asignado_id]) || (x.proveedor_id && !S.M.prov[x.proveedor_id]));
+  const falta = list.some((x) => (x.solicitante_id && !S.M.user[x.solicitante_id]) || (x.asignado_id && !S.M.user[x.asignado_id]) || (x.proveedor_id && !S.M.prov[x.proveedor_id]) ||
+    (x.cobrar_a && cobrarOn() && !S.M.deu[x.cobrar_a]));
   if (falta) await loadInit().catch(() => {});
 }
 function solItem(s) {
@@ -2570,7 +2654,7 @@ function modalAutorizar(s) {
   const yaAut = s.estatus === 'Autorizada', conFecha = v151();
   
   const conPago = v152(), provSol = s.proveedor_id ? S.M.prov[s.proveedor_id] || null : null, provLibre = !s.proveedor_id, adj = [];
-  let banco = null;
+  let banco = null, rb = null;
   
   const hoyA = today(), fechaSug = yaAut ? (s.fecha_pago || s.fecha_limite || '') : (s.fecha_limite && s.fecha_limite >= hoyA ? s.fecha_limite : hoyA);
   modal({
@@ -2583,6 +2667,7 @@ function modalAutorizar(s) {
       <div class="grid2 stack"><label class="fld"><span>Forma de pago</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), s.tipo_pago, '—')}</select></label>
         <label class="fld"><span>Cuenta de la que sale</span><select name="cuenta_id">${opts(ctas, s.cuenta_id, '—')}</select></label></div>
       ${v15() ? `<label class="chk"><input type="checkbox" name="pide" ${!yaAut || s.pide_comprobante ? 'checked' : ''}><span>Pedir comprobante del pago</span></label>` : ''}
+      ${rbEncOn() ? cajaReembolso(s) : ''}
       ${v15() && cobrarOn() && personas.length ? `<label class="fld"><span>Al pagarse, avisar por WhatsApp a</span><select name="avisar_id">${opts(personas, s.avisar_id, 'Nadie')}</select></label>` : ''}
       ${conPago && (provSol || provLibre) ? `<div class="fld"><span>¿A quién se le paga?</span>${provSol ? `<p class="pv-fijo">${esc(provSol.nombre)}</p><input type="hidden" name="proveedor_nombre" value="${esc(provSol.nombre)}">`
         : `<input name="proveedor_nombre" list="dlProvA" maxlength="120" autocomplete="off" placeholder="Proveedor o persona (opcional)"><datalist id="dlProvA">${S.cat.proveedores.filter((x) => x.activo !== false).map((x) => `<option value="${esc(x.nombre)}">`).join('')}</datalist>`}</div>
@@ -2599,6 +2684,7 @@ function modalAutorizar(s) {
       if (q('pide')) d.pide_comprobante = q('pide').checked;
       if (q('avisar_id')) d.avisar_id = v('avisar_id');
       if (q('fecha_pago')) d.fecha_pago = v('fecha_pago');
+      if (rb) Object.assign(d, rb.leer());
       let provNuevo = false;
       if (conPago && provLibre && q('proveedor_nombre') && v('proveedor_nombre')) {
         const hit = S.cat.proveedores.find((x) => x.nombre.toLowerCase() === v('proveedor_nombre').toLowerCase());
@@ -2610,7 +2696,7 @@ function modalAutorizar(s) {
       let fallos = 0;
       for (const f of adj) { try { await subirArchivo(s.id, f); } catch (e) { fallos++; toast(`No se subió ${f.name}: ${e.message}`, 'err'); } }
       adj.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
-      if (provNuevo || datosBanco) await loadInit().catch(() => {});
+      if (provNuevo || datosBanco || d.cobrar_nombre) await loadInit().catch(() => {});
       toast(fallos ? 'Autorizada, pero faltó subir un documento' : v('asignado_id') === S.user.id ? 'Autorizada. Quedó a tu cargo.' : 'Autorizada y encargada a ' + nomUser(v('asignado_id')));
       router();
     } }],
@@ -2619,6 +2705,7 @@ function modalAutorizar(s) {
       const cajaBanco = $('#auBanco', el), cajaDocs = $('#auDocs', el);
       if (cajaBanco) banco = enlazarProvBanco($('[name=proveedor_nombre]', el), cajaBanco);
       if (cajaDocs) enlazarAdjuntos(el, cajaDocs, adj);
+      rb = enlazarReembolso(el, s, () => +s.monto || 0, () => s.moneda || 'MXN');
       el.addEventListener('input', () => { $('.err', el).textContent = ''; });
     }
   });
@@ -2634,7 +2721,8 @@ async function vSol(params) {
   const iconoDe = (m) => (m === 'text/xml' ? 'code' : m === 'application/pdf' ? 'file' : 'image');
   const fecha = (x) => `<small class="muted">${esc(x || '')}</small>`;
   if (s.puede_pagar) PEND.set('sol:' + s.id, { tipo: 'sol', id: s.id, area_id: s.area_id, concepto: s.concepto, categoria_id: s.categoria_id || '', proveedor_id: s.proveedor_id, monto: +s.monto || 0,
-    moneda: s.moneda || 'MXN', pide_comprobante: !!s.pide_comprobante, tipo_pago: s.tipo_pago || '', notas: s.nota_decision || s.notas || '', archivos: r.archivos.length, pago: r.pago });
+    moneda: s.moneda || 'MXN', pide_comprobante: !!s.pide_comprobante, tipo_pago: s.tipo_pago || '', notas: s.nota_decision || s.notas || '', archivos: r.archivos.length, pago: r.pago,
+    cobrar_a: s.cobrar_a || '', por_cobrar: +s.por_cobrar || 0 });
   const enCurso = s.estatus === 'Solicitada' || s.estatus === 'Autorizada';
   view(`<a class="back" href="#/solicitudes">${ic('chevL')}Solicitudes</a>
     <div class="form-cols">
@@ -2665,6 +2753,7 @@ async function vSol(params) {
         ${fila('Cuenta', esc(ctaLabel(S.M.cta[s.cuenta_id])))}
         ${fila('Comprobante', s.estatus === 'Autorizada' && v15() ? (s.pide_comprobante ? 'Obligatorio al pagar' : 'No se pide') : '')}
         ${fila('Al pagarse, avisar a', s.estatus === 'Autorizada' ? esc(nomDeu(s.avisar_id)) : '')}
+        ${fila('Reembolso', s.estatus === 'Autorizada' && rbEncTxt(s) ? esc(rbEncTxt(s)) + '<br><small class="muted">Al registrarse el pago queda en «Por cobrar»</small>' : '')}
         ${fila('Notas', esc(s.notas).replace(/\n/g, '<br>'))}
         ${fila(s.estatus === 'Rechazada' ? 'Rechazó' : 'Autorizó', s.decidido_por ? `${esc(nomUser(s.decidido_por))}<br>${fecha(s.decidido)}` : '')}
         ${fila(s.estatus === 'Rechazada' ? 'Motivo' : 'Indicaciones', esc(s.nota_decision))}
@@ -2906,7 +2995,7 @@ async function vCobrar(_, q) {
       <div class="gi-r"><div class="gi-m">${money(c.monto, c.moneda)}</div>${c.archivos ? `<div class="gi-f"><span class="mini">${ic('clip')}${c.archivos}</span></div>` : ''}</div></a>`;
   let cuerpo = '';
   if (ver === 'pendientes') {
-    cuerpo = r.personas.map(persona).join('') || `<section class="card">${empty('Nadie te debe nada. Cuando pagues algo por alguien, marca «Me lo reembolsan» al registrarlo.', 'cobrar')}</section>`;
+    cuerpo = r.personas.map(persona).join('') || `<section class="card">${empty('Nadie te debe nada. Cuando pagues algo por alguien, marca «Me lo reembolsan» al registrarlo o al encargar el pago.', 'cobrar')}</section>`;
   } else {
     let ultimo = '';
     cuerpo = `<section class="card" style="padding:4px 12px">${r.historial.map((c) => {

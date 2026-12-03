@@ -348,6 +348,34 @@ label.ap{cursor:pointer}
 .pg-t small{font-size:12px}
 button.fchip{border:0}
 .av-prev{white-space:pre-wrap;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+.pay-box{border:1px solid var(--line);border-radius:14px;background:var(--surface2);padding:2px 12px 10px;margin:0 0 12px}
+.pay-h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--accent);padding:10px 0 8px;letter-spacing:.02em}
+.pay-h .ic{width:15px;height:15px}
+.pay-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.pay-r>div{flex:1;min-width:0}
+.pay-r small{display:block;font-size:11px;color:var(--muted)}
+.pay-r b{display:block;font-size:15px;word-break:break-word}
+.pay-r b.num{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.pay-r b{-webkit-user-select:text;user-select:text}
+.pay-r .btn{flex:none}
+.pay-box .hint{margin:8px 0 0}
+.pay-box.sin-t .pay-r:first-child{border-top:0}
+details.pay-mas{border-top:0;margin:0 0 12px;padding-top:0}
+details.pay-mas summary{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+details.pay-mas summary .ic{width:15px;height:15px}
+.banco-caja{margin:-6px 0 14px}
+.banco-caja:empty{display:none}
+.banco-caja .link,.banco-mas{display:inline-flex;align-items:center;gap:4px;background:none;border:0;cursor:pointer;padding:6px 0;text-align:left}
+.banco-caja .link .ic,.banco-mas .ic{width:15px;height:15px}
+.banco-res{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface2);font-size:13px}
+.banco-res>.ic{color:var(--ok)}
+.banco-res span{flex:1;min-width:0}
+.banco-res small{display:block;color:var(--muted);font-size:12px}
+.banco-campos{border:1px solid var(--line);border-radius:12px;padding:12px 12px 0;background:var(--surface2)}
+.hint.ok{color:var(--ok)}.hint.bad{color:var(--danger)}
+.sep-t{font-size:12px;font-weight:700;color:var(--accent);border-top:1px solid var(--line);padding-top:14px;margin:6px 0 12px;letter-spacing:.02em}
+.vp-cuando{margin:0 0 12px;font-size:13px;color:var(--muted)}
+.pv-fijo{margin:0;font-size:15px;font-weight:600}
 </style>
 </head>
 <body>
@@ -358,7 +386,7 @@ button.fchip{border:0}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.5.2';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -744,6 +772,7 @@ async function prepararArchivo(file) {
 function tipoSugerido(f, estatus) {
   const n = (f.name || '').toLowerCase(), m = mimeOf(f);
   if (m === 'text/xml') return 'Factura XML';
+  if (/clabe|datos.?(de.?)?pago|datos.?banc/.test(n) && S.cat && (S.cat.tiposDoc || []).includes('Datos de pago')) return 'Datos de pago';
   if (estatus === 'Cotización' || /cotiz/.test(n)) return 'Cotización';
   if (m === 'application/pdf') return /factura|cfdi|invoice/.test(n) ? 'Factura PDF' : 'Comprobante de pago';
   if (/^escaneo/.test(n)) return 'Recibo o ticket';
@@ -1085,6 +1114,202 @@ function hojaCaptura() {
 }
 
 
+
+const v152 = () => !!S.cat && verCmp(S.cat.version || '0', '1.5.2') >= 0;
+
+const bancaOn = () => v152() && can('asistente');
+const CAMPOS_BANCO = ['banco', 'clabe', 'cuenta', 'titular', 'referencia'];
+const soloNum = (v) => String(v === null || v === undefined ? '' : v).replace(/[\s.\-]/g, '');
+function clabeDv(c) { let t = 0; for (let i = 0; i < 17; i++) t += (+c[i] * [3, 7, 1][i % 3]) % 10; return (10 - (t % 10)) % 10; }
+const clabeOk = (c) => /^\d{18}$/.test(c) && clabeDv(c) === +c[17];
+const clabeFmt = (c) => { c = String(c || ''); return /^\d{18}$/.test(c) ? `${c.slice(0, 3)} ${c.slice(3, 6)} ${c.slice(6, 17)} ${c.slice(17)}` : c; };
+const tieneBanco = (p) => !!p && CAMPOS_BANCO.some((k) => p[k]);
+const ult4 = (v) => '···' + String(v).slice(-4);
+const resumenBanco = (p) => [p.banco, p.clabe ? 'CLABE ' + ult4(p.clabe) : '', p.cuenta ? 'cuenta ' + ult4(p.cuenta) : ''].filter(Boolean).join(' · ') || 'Con datos para pagar';
+
+const resumenCorto = (p) => [p.banco, p.clabe ? 'CLABE ' + ult4(p.clabe) : p.cuenta ? 'cuenta ' + ult4(p.cuenta) : ''].filter(Boolean).join(' · ');
+
+function estadoClabe(v) {
+  const c = soloNum(v);
+  if (!c) return { ok: true, msg: '' };
+  if (!/^\d+$/.test(c)) return { ok: false, msg: 'La CLABE solo lleva números' };
+  if (c.length < 18) return { ok: false, parcial: true, msg: `Van ${c.length} de 18 dígitos` };
+  if (c.length > 18) return { ok: false, msg: `Sobran ${c.length - 18}: la CLABE lleva 18 dígitos` };
+  if (!clabeOk(c)) return { ok: false, msg: 'No es válida: algún dígito no coincide. Revísala contra el dato original.' };
+  const b = (S.cat.bancos || {})[c.slice(0, 3)] || '';
+  return { ok: true, banco: b, msg: 'CLABE válida' + (b ? ' · ' + b : '') };
+}
+
+function revisarBanco(d) {
+  const clabe = soloNum(d.clabe), cuenta = soloNum(d.cuenta);
+  if (clabe) {
+    if (!/^\d+$/.test(clabe)) throw new Error('La CLABE solo lleva números');
+    if (clabe.length === 15 || clabe.length === 16) throw new Error('La CLABE lleva 18 dígitos. Si es un número de tarjeta, la app no los guarda: pide la CLABE.');
+    if (clabe.length !== 18) throw new Error(`La CLABE lleva 18 dígitos y esta tiene ${clabe.length}`);
+    if (!clabeOk(clabe)) throw new Error('La CLABE no es válida: algún dígito no coincide. Revísala contra el dato original.');
+  }
+  if (cuenta) {
+    if (!/^\d+$/.test(cuenta)) throw new Error('El número de cuenta solo lleva números');
+    if (cuenta.length === 18) throw new Error('Ese número tiene 18 dígitos: es una CLABE. Escríbela en el campo de la CLABE.');
+    if (cuenta.length === 15 || cuenta.length === 16) throw new Error('Eso parece un número de tarjeta. La app no guarda números de tarjeta: pide la CLABE o el número de cuenta.');
+    if (cuenta.length < 4 || cuenta.length > 14) throw new Error('Revisa el número de cuenta: lleva de 4 a 14 dígitos');
+  }
+  return { banco: String(d.banco || '').trim(), clabe, cuenta, titular: String(d.titular || '').trim(), referencia: String(d.referencia || '').trim() };
+}
+
+function camposBanco(p) {
+  p = p || {};
+  const bancos = Object.values(S.cat.bancos || {}).sort((a, b) => a.localeCompare(b));
+  return `<div class="banco-campos" data-banco-campos>
+    <label class="fld"><span>CLABE interbancaria (18 dígitos)</span><input name="b_clabe" inputmode="numeric" autocomplete="off" maxlength="26" placeholder="Para transferir desde cualquier banco" value="${esc(clabeFmt(p.clabe))}"><p class="hint" data-clabe-msg></p></label>
+    <div class="grid2 stack"><label class="fld"><span>Banco</span><input name="b_banco" maxlength="60" autocomplete="off" list="dlBancos" value="${esc(p.banco || '')}"></label>
+      <label class="fld"><span>Número de cuenta</span><input name="b_cuenta" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="Si pagan del mismo banco" value="${esc(p.cuenta || '')}"></label></div>
+    <datalist id="dlBancos">${bancos.map((b) => `<option value="${esc(b)}">`).join('')}</datalist>
+    <label class="fld"><span>A nombre de</span><input name="b_titular" maxlength="120" autocomplete="off" placeholder="Si es distinto del nombre del proveedor" value="${esc(p.titular || '')}"></label>
+    <label class="fld"><span>Referencia que pide (opcional)</span><input name="b_referencia" maxlength="60" autocomplete="off" placeholder="Número de casa, de cliente o de contrato" value="${esc(p.referencia || '')}"></label>
+  </div>`;
+}
+
+const numerosDe = (texto) => String(texto || '').split(/[^\d\s.\-]+/).map(soloNum).filter(Boolean);
+
+function enlazarBanco(el) {
+  const inC = $('[name=b_clabe]', el), inB = $('[name=b_banco]', el), inN = $('[name=b_cuenta]', el), msg = $('[data-clabe-msg]', el);
+  if (!inC) return;
+  let puesto = ''; 
+  const pintar = () => {
+    const e = estadoClabe(inC.value);
+    msg.textContent = e.msg;
+    msg.className = 'hint' + (!e.msg || e.parcial ? '' : e.ok ? ' ok' : ' bad');
+    if (e.ok && e.banco && (!inB.value.trim() || inB.value === puesto)) { inB.value = e.banco; puesto = e.banco; }
+  };
+  inC.addEventListener('input', pintar);
+  inC.addEventListener('blur', () => { const c = soloNum(inC.value); if (/^\d{18}$/.test(c)) inC.value = clabeFmt(c); });
+  
+  const pegado = (ev) => { const cd = ev.clipboardData || window.clipboardData; return cd ? String(cd.getData('text') || '') : ''; };
+  inC.addEventListener('paste', (ev) => {
+    const t = pegado(ev);
+    if (!/[^\d\s.\-]/.test(t)) return; 
+    const nums = numerosDe(t), clabes = nums.filter((x) => x.length === 18), cuentas = nums.filter((x) => x.length >= 7 && x.length <= 14);
+    if (clabes.length !== 1) return;
+    ev.preventDefault();
+    inC.value = clabes[0];
+    if (inN && !inN.value.trim() && cuentas.length === 1) inN.value = cuentas[0];
+    inC.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  if (inN) inN.addEventListener('paste', (ev) => {
+    const t = pegado(ev);
+    if (!/[^\d\s.\-]/.test(t)) return;
+    const cuentas = numerosDe(t).filter((x) => x.length >= 4 && x.length <= 14);
+    if (cuentas.length !== 1) return;
+    ev.preventDefault();
+    inN.value = cuentas[0];
+    inN.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  pintar();
+}
+function leerBanco(el) {
+  const v = (k) => { const i = $(`[name=b_${k}]`, el); return i ? i.value : ''; };
+  return revisarBanco({ banco: v('banco'), clabe: v('clabe'), cuenta: v('cuenta'), titular: v('titular'), referencia: v('referencia') });
+}
+
+function bloquePago(pago, x, sinTitulo) {
+  if (!pago) return '';
+  const fila = (k, v, copia, ok, cls) => (v ? `<div class="pay-r"><div><small>${esc(k)}</small><b class="${cls || ''}">${esc(v)}</b></div>${copia ? `<button type="button" class="btn sm" data-copiar="${esc(copia)}" data-ok="${esc(ok)}" aria-label="Copiar ${esc(k)}">${ic('copy')}Copiar</button>` : ''}</div>` : '');
+  const monto = x && +x.monto > 0 ? +x.monto : 0, nombre = pago.titular || pago.nombre;
+  return `<div class="pay-box ${sinTitulo ? 'sin-t' : ''}" data-pay>
+    ${sinTitulo ? '' : `<div class="pay-h">${ic('copy')}Datos para pagar</div>`}
+    ${fila('CLABE', clabeFmt(pago.clabe), pago.clabe, 'CLABE copiada', 'num')}
+    ${fila('Número de cuenta', pago.cuenta, pago.cuenta, 'Número de cuenta copiado', 'num')}
+    ${fila('Banco', pago.banco)}
+    ${fila('A nombre de', nombre, nombre, 'Nombre copiado')}
+    ${fila('Referencia', pago.referencia, pago.referencia, 'Referencia copiada')}
+    ${monto ? fila('Monto', money(monto, x.moneda), monto.toFixed(2), 'Monto copiado', 'num') : ''}
+    <p class="hint">${pago.act ? `Datos registrados el ${esc(fdate(pago.act))}. ` : ''}Si te piden pagar a otra cuenta, confírmalo antes de pagar.</p>
+  </div>`;
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-copiar]');
+  if (!b) return;
+  ev.preventDefault();
+  
+  if (!copiarYa(b.dataset.copiar) && !navigator.clipboard) { toast('No se pudo copiar. Mantén presionado el dato para copiarlo.', 'err'); return; }
+  toast(b.dataset.ok || 'Copiado');
+  if (b.dataset.listo) return;
+  const antes = b.innerHTML;
+  b.dataset.listo = '1';
+  b.innerHTML = ic('check') + 'Copiado';
+  setTimeout(() => { if (b.isConnected) { b.innerHTML = antes; delete b.dataset.listo; } }, 1600);
+});
+
+function enlazarProvBanco(inp, caja) {
+  let abierto = false, de = null;
+  const prov = () => { const t = inp.value.trim(); return t ? (S.cat.proveedores.find((x) => x.nombre.toLowerCase() === t.toLowerCase()) || { id: '', nombre: t }) : null; };
+  const pintar = () => {
+    const p = prov(), clave = p ? (p.id || '*') : '';
+    
+    if (clave === de) return;
+    abierto = false; de = clave;
+    if (!p) { caja.innerHTML = '<p class="hint" style="margin:0">Al escribirlo podrás agregar su CLABE y su cuenta, para que quien pague las copie y pegue.</p>'; return; }
+    caja.innerHTML = tieneBanco(p)
+      ? `<div class="banco-res">${ic('check')}<span><b>${esc(resumenBanco(p))}</b><small>Quien haga el pago los podrá copiar y pegar</small></span><button type="button" class="link" data-banco-abrir>Cambiar</button></div>`
+      : `<button type="button" class="link" data-banco-abrir>${ic('plus')}Agregar sus datos bancarios (CLABE, cuenta)</button>`;
+    $('[data-banco-abrir]', caja).addEventListener('click', () => {
+      abierto = true;
+      caja.innerHTML = `${camposBanco(p)}<button type="button" class="link" data-banco-cerrar>${tieneBanco(p) ? 'Dejarlos como estaban' : 'No agregar datos bancarios'}</button>`;
+      enlazarBanco(caja);
+      $('[data-banco-cerrar]', caja).addEventListener('click', () => { abierto = false; de = null; pintar(); });
+      const c = $('[name=b_clabe]', caja);
+      if (c) c.focus();
+    });
+  };
+  inp.addEventListener('input', pintar);
+  inp.addEventListener('change', pintar);
+  pintar();
+  return { leer: () => (abierto ? leerBanco(caja) : null) };
+}
+
+function modalDatosBanco(p, alGuardar) {
+  modal({
+    title: 'Datos para pagar',
+    body: `<p class="pg-t"><b>${esc(p.nombre)}</b></p>${camposBanco(p)}<p class="hint">Quien tenga encargado un pago a este proveedor los podrá copiar y pegar en su banca electrónica. La app no guarda números de tarjeta.</p><p class="err"></p>`,
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Guardar', cls: 'primary', onClick: async (el) => {
+      const d = Object.assign({ id: p.id, nombre: p.nombre, rfc: p.rfc || '', contacto: p.contacto || '', telefono: p.telefono || '', email: p.email || '', notas: p.notas || '', activo: p.activo !== false }, leerBanco(el));
+      await api('cat.save', { tipo: 'Proveedores', item: d });
+      await loadInit().catch(() => {});
+      toast('Datos guardados');
+      if (alGuardar) alGuardar(); else router();
+    } }],
+    onMount: (el) => { enlazarBanco(el); el.addEventListener('input', () => { $('.err', el).textContent = ''; }); }
+  });
+}
+
+function tipoParaEncargo(f) {
+  const t = (f.name || '').toLowerCase(), hay = (k) => (S.cat.tiposDoc || []).includes(k);
+  if (f.mime === 'text/xml') return 'Factura XML';
+  if (/cotiz|presupuesto/.test(t) && hay('Cotización')) return 'Cotización';
+  if (/clabe|datos.?(de.?)?pago|datos.?banc/.test(t) && hay('Datos de pago')) return 'Datos de pago';
+  if (/factura|cfdi|invoice/.test(t) && f.mime === 'application/pdf') return 'Factura PDF';
+  return 'Recibo o ticket';
+}
+
+function enlazarAdjuntos(el, caja, lista) {
+  const tipos = (S.cat.tiposDoc || []).filter((t) => t !== 'Comprobante de pago' && t !== 'Comprobante de reembolso').map((t) => ({ value: t, label: t }));
+  const pintar = () => {
+    caja.innerHTML = lista.map((f, i) => `<div class="att"><div class="th">${f.url ? `<img src="${f.url}" alt="">` : f.mime === 'text/xml' ? 'XML' : 'PDF'}</div>
+      <div class="meta"><b>${esc(f.name)}</b><small>${kb(f.file.size)}</small><select data-tipo="${i}" aria-label="Tipo de documento">${opts(tipos, f.tipo_doc)}</select></div>
+      <button type="button" class="icon-btn" data-quitar="${i}" aria-label="Quitar">${ic('x')}</button></div>`).join('');
+    $$('[data-tipo]', caja).forEach((x) => x.addEventListener('change', () => { lista[+x.dataset.tipo].tipo_doc = x.value; }));
+    $$('[data-quitar]', caja).forEach((b) => b.addEventListener('click', () => { const f = lista.splice(+b.dataset.quitar, 1)[0]; if (f && f.url) URL.revokeObjectURL(f.url); pintar(); }));
+  };
+  $$('[data-f]', el).forEach((b) => b.addEventListener('click', async () => {
+    const x = b.dataset.f === 'scan' ? await escanear() : await elegirArchivos();
+    (Array.isArray(x) ? x : x ? [x] : []).forEach((f) => { f.tipo_doc = tipoParaEncargo(f); lista.push(f); });
+    pintar();
+  }));
+  pintar();
+}
+
+
 function gastoItem(g) {
   const pend = g.estatus !== 'Pagado';
   const rb = g.cobrar_a && +g.por_cobrar > 0 ? (g.saldo_cobrar > 0 ? '<span class="tag warn">Por cobrar</span>' : '<span class="tag ok">Cobrado</span>') : '';
@@ -1126,13 +1351,18 @@ function pendItem(x) {
   const k = x.tipo + ':' + x.id;
   PEND.set(k, x);
   const quien = x.encargado_id ? (x.encargado_id === S.user.id ? (verTotales() ? 'Lo pagas tú' : '') : 'Lo paga ' + nomUser(x.encargado_id)) : (verTotales() ? 'Sin encargado' : '');
+  
+  const verTxt = x.pago ? `${ic('copy')}Datos para pagar` : 'Ver', verCls = x.pago ? 'btn sm' : 'btn sm ghost';
+  const ver = x.tipo === 'sol' ? `<a class="${verCls}" href="#/solicitud/${esc(x.id)}">${verTxt}</a>`
+    : v15() ? `<button class="${verCls}" data-ver-pago="${esc(k)}">${verTxt}</button>`
+      : (can('asistente') ? `<button class="btn sm ghost" data-edit-rec="${esc(x.id)}" aria-label="Editar">${ic('edit')}</button>` : '');
   return `<div class="ri">
     <div class="ri-date ${esc(x.estado || '')}">${x.fecha ? cajaFecha(x.fecha) : ic('bell')}</div>
     <div class="ri-main"><div class="ri-t">${esc(x.concepto)}${x.urgente ? ' <span class="tag danger">Urgente</span>' : ''}</div>
       <div class="ri-s">${esc([nomArea(x.area_id), nomCat(x.categoria_id), quien].filter(Boolean).join(' · '))}</div>
       <span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${x.pide_comprobante ? `<span class="mini" style="margin-left:8px">${ic('clip')}con comprobante</span>` : ''}</div>
     <div class="ri-r"><b>${x.monto ? money(x.monto, x.moneda) : ''}</b></div>
-    <div class="ri-act">${x.tipo === 'sol' ? `<a class="btn sm ghost" href="#/solicitud/${esc(x.id)}">Ver</a>` : (can('asistente') ? `<button class="btn sm ghost" data-edit-rec="${esc(x.id)}" aria-label="Editar">${ic('edit')}</button>` : '')}${x.puede_pagar ? `<button class="btn sm primary" data-pagar="${esc(k)}">Ya lo pagué</button>` : ''}</div>
+    <div class="ri-act">${ver}${x.puede_pagar ? `<button class="btn sm primary" data-pagar="${esc(k)}">Ya lo pagué</button>` : ''}</div>
   </div>`;
 }
 
@@ -1148,9 +1378,10 @@ function recItem(r) {
   </div>`;
 }
 document.addEventListener('click', async (ev) => {
-  const t = ev.target.closest && ev.target.closest('[data-pagar],[data-edit-rec]');
+  const t = ev.target.closest && ev.target.closest('[data-pagar],[data-edit-rec],[data-ver-pago]');
   if (!t) return;
   ev.preventDefault();
+  if (t.dataset.verPago) { const v = PEND.get(t.dataset.verPago); if (v) modalVerPago(v); return; }
   if (t.dataset.pagar) { const x = PEND.get(t.dataset.pagar); if (x) modalPagar(x); return; }
   const r = (await getRecs().catch(() => [])).find((x) => x.id === t.dataset.editRec);
   if (r) formPago(r);
@@ -1856,15 +2087,46 @@ async function vPagos(_, q) {
   $('#plist').innerHTML = html;
 }
 
+async function modalVerPago(x) {
+  let docs = [], pago = x.pago || null;
+  if (x.archivos || x.pago === undefined) {
+    const b = busy('Abriendo…');
+    try { const det = await api(x.tipo === 'sol' ? 'sol.get' : 'rec.get', { id: x.id }); docs = det.archivos || []; if (det.pago !== undefined) pago = det.pago; }
+    catch (e) { docs = []; } finally { b.close(); }
+  }
+  const quien = x.encargado_id ? (x.encargado_id === S.user.id ? 'Lo pagas tú' : 'Lo paga ' + nomUser(x.encargado_id)) : '';
+  const cuando = [x.fecha ? fdate(x.fecha) : '', quien, x.frecuencia && x.frecuencia !== 'unica' ? FREQ[x.frecuencia] || '' : ''].filter(Boolean);
+  modal({
+    title: 'Pago por hacer',
+    body: `<p class="pg-t"><b>${esc(x.concepto)}</b><br><small class="muted">${esc([nomArea(x.area_id), nomCat(x.categoria_id), nomProv(x.proveedor_id)].filter(Boolean).join(' · '))}</small></p>
+      ${x.monto ? `<div class="det-amt" style="margin:0 0 6px">${money(x.monto, x.moneda)}</div>` : ''}
+      <p class="vp-cuando"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${cuando.length ? ' · ' + esc(cuando.join(' · ')) : ''}</p>
+      ${x.notas ? `<p class="hint" style="margin:0 0 12px;font-size:13px">Indicaciones: ${esc(x.notas)}</p>` : ''}
+      ${bloquePago(pago, x)}
+      ${docs.length ? `<div class="fld"><span>Adjuntos</span><div class="chips-row">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div></div>` : ''}
+      ${!pago && !docs.length && !x.notas ? '<p class="hint" style="margin:0 0 12px">No tiene indicaciones, datos bancarios ni adjuntos.</p>' : ''}
+      ${x.pide_comprobante && x.puede_pagar ? '<p class="hint" style="margin:0">Cuando lo pagues, regístralo con su comprobante.</p>' : ''}`,
+    actions: [x.tipo === 'rec' && can('asistente') ? { label: 'Editar', onClick: async () => {
+      const r = (await getRecs().catch(() => [])).find((y) => y.id === x.id);
+      if (r) formPago(r);
+    } } : null, x.tipo === 'sol' ? { label: 'Abrir la solicitud', onClick: () => { go('#/solicitud/' + x.id); } } : null, '|', { label: 'Cerrar', cls: 'ghost' },
+      x.puede_pagar ? { label: 'Ya lo pagué', cls: 'primary', onClick: async () => { await modalPagar(Object.assign({}, x, { pago })); } } : null].filter(Boolean),
+    onMount: (el) => { $$('[data-doc]', el).forEach((b) => b.addEventListener('click', () => verArchivo(docs.find((a) => a.id === b.dataset.doc), null))); }
+  });
+}
+
 async function modalPagar(x) {
   if (!v15()) return go(`#/gasto/nuevo?${x.tipo}=${encodeURIComponent(x.id)}`); 
   const files = [];
-  let docs = [];
-  if (x.archivos) { try { docs = (await api(x.tipo === 'sol' ? 'sol.get' : 'rec.get', { id: x.id })).archivos || []; } catch (e) { docs = []; } }
+  let docs = [], pago = x.pago || null;
+  if (x.archivos || (v152() && x.pago === undefined)) {
+    try { const det = await api(x.tipo === 'sol' ? 'sol.get' : 'rec.get', { id: x.id }); docs = det.archivos || []; if (det.pago !== undefined) pago = det.pago; } catch (e) { docs = []; }
+  }
   modal({
     title: 'Registrar pago',
     body: `<p class="pg-t"><b>${esc(x.concepto)}</b><br><small class="muted">${esc([nomArea(x.area_id), nomCat(x.categoria_id), nomProv(x.proveedor_id)].filter(Boolean).join(' · '))}</small></p>
       ${x.notas ? `<p class="hint" style="margin:0 0 12px">Indicaciones: ${esc(x.notas)}</p>` : ''}
+      ${pago ? `<details class="more pay-mas"><summary>${ic('copy')}<span>Datos para pagar${resumenCorto(pago) ? ' · ' + esc(resumenCorto(pago)) : ''}</span></summary>${bloquePago(pago, x, true)}</details>` : ''}
       ${docs.length ? `<div class="chips-row" style="margin-bottom:12px">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div>` : ''}
       <label class="fld"><span>¿Cuánto pagaste? *</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${esc(fmtMonto(x.monto))}"><select name="moneda" disabled><option>${esc(x.moneda || 'MXN')}</option></select></div></label>
       <div class="grid2 stack"><label class="fld"><span>¿Cómo lo pagaste?</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((t) => ({ value: t, label: t })), x.tipo_pago, '—')}</select></label>
@@ -1917,6 +2179,7 @@ async function formPago(r) {
   let docs = [];
   if (!nuevo && v15()) { try { const x = await api('rec.get', { id: r.id }); docs = x.archivos || []; r = Object.assign({}, r, x.rec); } catch (e) { docs = []; } }
   const nuevosDocs = [], esAdm = can('admin'), conAviso = esAdm && v15() && cobrarOn();
+  let banco = null; 
   const candidatos = (a) => S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador && (u.rol === 'admin' || u.areas === '*' || String(u.areas).split(',').includes(a)));
   const personas = (S.cat.contactos || []).filter((c) => c.activo || c.id === r.avisar_id).map((c) => ({ value: c.id, label: c.nombre })).sort((a, b) => a.label.localeCompare(b.label));
   const msjDe = (cid) => (cid && cid === r.avisar_id && r.avisar_msj) || (S.M.deu[cid] && S.M.deu[cid].mensaje) || S.cat.config.aviso_def || '';
@@ -1929,6 +2192,14 @@ async function formPago(r) {
       <div class="grid2 stack"><label class="fld"><span>Fecha de pago ordenada *</span><input type="date" name="proxima" value="${esc(r.proxima || '')}"></label>
         <label class="fld"><span>¿Se repite?</span><select name="frecuencia">${opts(S.cat.frecuencias.map((x) => ({ value: x, label: x === 'unica' ? 'No, es una sola vez' : FREQ[x] })), r.frecuencia)}</select></label></div>
       <label class="fld"><span>Encargado del pago</span><select name="responsable_id"></select></label>
+      <label class="fld"><span>¿A quién se le paga?</span><input name="proveedor_nombre" list="dlProvR" maxlength="120" autocomplete="off" placeholder="Proveedor o persona (opcional)" value="${esc(nomProv(r.proveedor_id))}"></label>
+      <datalist id="dlProvR">${S.cat.proveedores.map((x) => `<option value="${esc(x.nombre)}">`).join('')}</datalist>
+      ${bancaOn() ? '<div class="banco-caja" id="pgBanco"></div>' : ''}
+      ${v15() ? `<div class="fld"><span>Adjuntos para quien paga</span>
+        <div class="chips-row">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div>
+        <div id="pgNuevos"></div>
+        <div class="row-btns"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Tomar foto</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button></div>
+        <p class="hint">Cotización, datos de pago, recibo… Quien haga el pago los podrá abrir.</p></div>` : ''}
       ${v15() ? `<label class="chk"><input type="checkbox" name="pide_comprobante" ${truthy(r.pide_comprobante) ? 'checked' : ''}><span>Pedir comprobante (foto del ticket, captura o factura)</span></label>` : ''}
       ${conAviso ? `<div class="fld"><span>Al pagarse, avisar por WhatsApp a</span>
         <select name="avisar_id">${opts(personas, r.avisar_id, 'Nadie')}<option value="__nueva">Otra persona…</option></select>
@@ -1936,16 +2207,10 @@ async function formPago(r) {
         <div id="avMsj" style="margin-top:8px" hidden><textarea name="avisar_msj" rows="3" maxlength="600"></textarea>
           <p class="hint">Donde escribas {saludo} se pone solo Buen día, Buenas tardes o Buenas noches. Se verá así:</p><p class="av-prev" id="avPrev"></p></div></div>` : ''}
       <details class="more"><summary>Más detalles</summary>
-        <label class="fld"><span>Proveedor</span><input name="proveedor_nombre" list="dlProvR" maxlength="120" value="${esc(nomProv(r.proveedor_id))}"></label>
-        <datalist id="dlProvR">${S.cat.proveedores.map((x) => `<option value="${esc(x.nombre)}">`).join('')}</datalist>
         <div class="grid2 stack"><label class="fld"><span>Forma de pago sugerida</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), r.tipo_pago, '—')}</select></label>
           <label class="fld"><span>Recordar con (días)</span><input name="anticipacion" type="number" min="1" max="28" value="${esc(r.anticipacion || 3)}"></label></div>
         ${esAdm ? `<label class="fld"><span>Cuenta de la que sale</span><select name="cuenta_id"></select></label>` : ''}
         <label class="fld"><span>Indicaciones para quien paga</span><textarea name="notas" rows="2" maxlength="1000" placeholder="Dónde se paga, número de servicio, horario…">${esc(r.notas || '')}</textarea></label>
-        ${v15() ? `<div class="fld"><span>Recibo o documento para quien paga</span>
-          <div class="chips-row">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div>
-          <div id="pgNuevos"></div>
-          <div class="row-btns"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Tomar foto</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button></div></div>` : ''}
         ${nuevo ? '' : `<label class="chk"><input type="checkbox" name="activo" ${r.activo !== false ? 'checked' : ''}><span>Activo</span></label>`}
         ${S.cat.config.calendario === 'si' ? '<p class="hint">También se agenda en tu Google Calendar con aviso a las 9:00 a. m.</p>' : ''}
       </details>
@@ -1963,6 +2228,9 @@ async function formPago(r) {
         activo: q('activo') ? q('activo').checked : true, cuenta_id: q('cuenta_id') ? v('cuenta_id') : (r.cuenta_id || '') };
       if (q('pide_comprobante')) d.pide_comprobante = q('pide_comprobante').checked;
       if (hit) d.proveedor_id = hit.id; else if (pn) d.proveedor_nombre = pn;
+      
+      const datosBanco = banco && pn ? banco.leer() : null;
+      if (datosBanco) d.datos_pago = datosBanco;
       let otraPersona = false;
       if (conAviso) {
         let cid = v('avisar_id');
@@ -1988,7 +2256,7 @@ async function formPago(r) {
       for (const f of nuevosDocs) { try { await subirArchivo(res.rec.id, f); } catch (e) { fallos++; toast(`No se subió ${f.name}: ${e.message}`, 'err'); } }
       nuevosDocs.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
       LS.set('cg_ult', JSON.stringify(Object.assign({}, ult, { encargado: d.responsable_id })));
-      if ((!hit && pn) || otraPersona) await loadInit().catch(() => {});
+      if ((!hit && pn) || otraPersona || datosBanco) await loadInit().catch(() => {});
       S.recs = null;
       toast(fallos ? 'Guardado, pero faltó subir un documento' : nuevo && d.responsable_id && d.responsable_id !== S.user.id ? `Encargado a ${nomUser(d.responsable_id)}` : 'Guardado');
       router();
@@ -2024,17 +2292,11 @@ async function formPago(r) {
         ['avisar_msj', 'nombre', 'monto'].forEach((k) => q(k).addEventListener('input', previa));
         pintarAviso(false);
       }
-      const pintarDocs = () => {
-        const caja = $('#pgNuevos', el);
-        if (!caja) return;
-        caja.innerHTML = nuevosDocs.map((f, i) => `<div class="att"><div class="th">${f.url ? `<img src="${f.url}" alt="">` : f.mime === 'text/xml' ? 'XML' : 'PDF'}</div><div class="meta"><b>${esc(f.name)}</b><small>${kb(f.file.size)}</small></div><button type="button" class="icon-btn" data-quitar="${i}" aria-label="Quitar">${ic('x')}</button></div>`).join('');
-        $$('[data-quitar]', caja).forEach((b) => b.addEventListener('click', () => { nuevosDocs.splice(+b.dataset.quitar, 1); pintarDocs(); }));
-      };
-      $$('[data-f]', el).forEach((b) => b.addEventListener('click', async () => {
-        const x = b.dataset.f === 'scan' ? await escanear() : await elegirArchivos();
-        (Array.isArray(x) ? x : x ? [x] : []).forEach((f) => { if (f.tipo_doc === 'Comprobante de pago') f.tipo_doc = 'Recibo o ticket'; nuevosDocs.push(f); });
-        pintarDocs();
-      }));
+      const cajaDocs = $('#pgNuevos', el);
+      if (cajaDocs) enlazarAdjuntos(el, cajaDocs, nuevosDocs);
+      const cajaBanco = $('#pgBanco', el);
+      if (cajaBanco) banco = enlazarProvBanco(q('proveedor_nombre'), cajaBanco);
+      el.addEventListener('input', () => { $('.err', el).textContent = ''; });
       $$('[data-doc]', el).forEach((b) => b.addEventListener('click', () => verArchivo(docs.find((a) => a.id === b.dataset.doc), { puede_editar: can('asistente') }, () => b.remove())));
     }
   });
@@ -2307,6 +2569,9 @@ function modalAutorizar(s) {
   const personas = (S.cat.contactos || []).filter((c) => c.activo || c.id === s.avisar_id).map((c) => ({ value: c.id, label: c.nombre }));
   const yaAut = s.estatus === 'Autorizada', conFecha = v151();
   
+  const conPago = v152(), provSol = s.proveedor_id ? S.M.prov[s.proveedor_id] || null : null, provLibre = !s.proveedor_id, adj = [];
+  let banco = null;
+  
   const hoyA = today(), fechaSug = yaAut ? (s.fecha_pago || s.fecha_limite || '') : (s.fecha_limite && s.fecha_limite >= hoyA ? s.fecha_limite : hoyA);
   modal({
     title: yaAut ? (conFecha ? 'Cambiar encargado o fecha' : 'Cambiar encargado') : 'Autorizar y encargar',
@@ -2319,6 +2584,12 @@ function modalAutorizar(s) {
         <label class="fld"><span>Cuenta de la que sale</span><select name="cuenta_id">${opts(ctas, s.cuenta_id, '—')}</select></label></div>
       ${v15() ? `<label class="chk"><input type="checkbox" name="pide" ${!yaAut || s.pide_comprobante ? 'checked' : ''}><span>Pedir comprobante del pago</span></label>` : ''}
       ${v15() && cobrarOn() && personas.length ? `<label class="fld"><span>Al pagarse, avisar por WhatsApp a</span><select name="avisar_id">${opts(personas, s.avisar_id, 'Nadie')}</select></label>` : ''}
+      ${conPago && (provSol || provLibre) ? `<div class="fld"><span>¿A quién se le paga?</span>${provSol ? `<p class="pv-fijo">${esc(provSol.nombre)}</p><input type="hidden" name="proveedor_nombre" value="${esc(provSol.nombre)}">`
+        : `<input name="proveedor_nombre" list="dlProvA" maxlength="120" autocomplete="off" placeholder="Proveedor o persona (opcional)"><datalist id="dlProvA">${S.cat.proveedores.filter((x) => x.activo !== false).map((x) => `<option value="${esc(x.nombre)}">`).join('')}</datalist>`}</div>
+        <div class="banco-caja" id="auBanco"></div>` : ''}
+      ${conPago ? `<div class="fld"><span>Adjuntos para quien paga</span><div id="auDocs"></div>
+        <div class="row-btns"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Tomar foto</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button></div>
+        <p class="hint">Cotización, datos de pago… Se suman a los documentos de la solicitud.</p></div>` : ''}
       <label class="fld"><span>Indicaciones (opcional)</span><textarea name="nota" rows="2" maxlength="500" placeholder="Pagar antes del viernes, pedir factura…">${esc(yaAut ? s.nota_decision || '' : '')}</textarea></label>
       <p class="err"></p>`,
     actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: yaAut ? 'Guardar' : 'Autorizar', cls: 'primary', onClick: async (el) => {
@@ -2328,11 +2599,28 @@ function modalAutorizar(s) {
       if (q('pide')) d.pide_comprobante = q('pide').checked;
       if (q('avisar_id')) d.avisar_id = v('avisar_id');
       if (q('fecha_pago')) d.fecha_pago = v('fecha_pago');
+      let provNuevo = false;
+      if (conPago && provLibre && q('proveedor_nombre') && v('proveedor_nombre')) {
+        const hit = S.cat.proveedores.find((x) => x.nombre.toLowerCase() === v('proveedor_nombre').toLowerCase());
+        if (hit) d.proveedor_id = hit.id; else { d.proveedor_nombre = v('proveedor_nombre'); provNuevo = true; }
+      }
+      const datosBanco = banco ? banco.leer() : null;
+      if (datosBanco) d.datos_pago = datosBanco;
       await api('sol.decidir', d);
-      toast(v('asignado_id') === S.user.id ? 'Autorizada. Quedó a tu cargo.' : 'Autorizada y encargada a ' + nomUser(v('asignado_id')));
+      let fallos = 0;
+      for (const f of adj) { try { await subirArchivo(s.id, f); } catch (e) { fallos++; toast(`No se subió ${f.name}: ${e.message}`, 'err'); } }
+      adj.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
+      if (provNuevo || datosBanco) await loadInit().catch(() => {});
+      toast(fallos ? 'Autorizada, pero faltó subir un documento' : v('asignado_id') === S.user.id ? 'Autorizada. Quedó a tu cargo.' : 'Autorizada y encargada a ' + nomUser(v('asignado_id')));
       router();
     } }],
-    onMount: (el) => { $('[name=tipo_pago]', el).addEventListener('change', (ev) => { $('[name=asignado_id]', el).value = sugerido(ev.target.value); }); }
+    onMount: (el) => {
+      $('[name=tipo_pago]', el).addEventListener('change', (ev) => { $('[name=asignado_id]', el).value = sugerido(ev.target.value); });
+      const cajaBanco = $('#auBanco', el), cajaDocs = $('#auDocs', el);
+      if (cajaBanco) banco = enlazarProvBanco($('[name=proveedor_nombre]', el), cajaBanco);
+      if (cajaDocs) enlazarAdjuntos(el, cajaDocs, adj);
+      el.addEventListener('input', () => { $('.err', el).textContent = ''; });
+    }
   });
 }
 async function vSol(params) {
@@ -2346,7 +2634,8 @@ async function vSol(params) {
   const iconoDe = (m) => (m === 'text/xml' ? 'code' : m === 'application/pdf' ? 'file' : 'image');
   const fecha = (x) => `<small class="muted">${esc(x || '')}</small>`;
   if (s.puede_pagar) PEND.set('sol:' + s.id, { tipo: 'sol', id: s.id, area_id: s.area_id, concepto: s.concepto, categoria_id: s.categoria_id || '', proveedor_id: s.proveedor_id, monto: +s.monto || 0,
-    moneda: s.moneda || 'MXN', pide_comprobante: !!s.pide_comprobante, tipo_pago: s.tipo_pago || '', notas: s.nota_decision || s.notas || '', archivos: r.archivos.length });
+    moneda: s.moneda || 'MXN', pide_comprobante: !!s.pide_comprobante, tipo_pago: s.tipo_pago || '', notas: s.nota_decision || s.notas || '', archivos: r.archivos.length, pago: r.pago });
+  const enCurso = s.estatus === 'Solicitada' || s.estatus === 'Autorizada';
   view(`<a class="back" href="#/solicitudes">${ic('chevL')}Solicitudes</a>
     <div class="form-cols">
     <section class="card">
@@ -2362,6 +2651,8 @@ async function vSol(params) {
         ${s.puede_cancelar && !can('admin') ? `<button class="btn sm" id="bCan">${ic('trash')}Cancelar solicitud</button>` : ''}
         ${s.estatus === 'Pagada' && s.gasto_id && s.ve_pago !== false ? `<a class="btn sm" href="#/gasto/${esc(s.gasto_id)}">${ic('file')}Ver el pago</a>` : ''}
       </div>
+      ${r.pago && enCurso ? `<div style="margin-top:16px">${bloquePago(r.pago, s)}</div>` : ''}
+      ${bancaOn() && prov && enCurso ? `<button type="button" class="link banco-mas" id="bBanco">${ic(tieneBanco(prov) ? 'edit' : 'plus')}${tieneBanco(prov) ? 'Cambiar los datos bancarios' : 'Agregar datos bancarios de ' + esc(prov.nombre)}</button>` : ''}
     </section>
     <section class="card">
       <dl class="kv">
@@ -2400,6 +2691,7 @@ async function vSol(params) {
   on('#bScan', async () => { const p = await escanear(); if (p) subir([p]); });
   on('#bPick', async () => subir(await elegirArchivos()));
   on('#bAut', () => modalAutorizar(s));
+  on('#bBanco', () => modalDatosBanco(prov));
   on('#bRech', () => modal({
     title: 'Rechazar solicitud', body: `<label class="fld"><span>Motivo (se le envía a ${esc(nomUser(s.solicitante_id))}) *</span><textarea name="nota" rows="3" maxlength="500"></textarea></label><p class="err"></p>`,
     actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Rechazar', cls: 'danger', onClick: async (el) => {
@@ -2707,7 +2999,10 @@ const CAT_DEF = {
     row: (a) => `<i class="dot" style="background:${esc(a.color)};width:14px;height:14px"></i><div class="li-main"><b>${esc(a.nombre)}</b><small>${esc([a.descripcion, a.presupuesto ? 'Presupuesto mensual ' + money(a.presupuesto) : ''].filter(Boolean).join(' · '))}</small></div>${a.activo ? '' : '<span class="tag">Inactiva</span>'}` },
   proveedores: { tipo: 'Proveedores', key: 'proveedores', nuevo: 'Nuevo proveedor', buscar: true,
     fields: [{ k: 'nombre', label: 'Nombre o razón social', req: true, max: 120 }, { k: 'rfc', label: 'RFC', max: 13 }, { k: 'contacto', label: 'Contacto', max: 80 }, { k: 'telefono', label: 'Teléfono', type: 'tel', max: 30 }, { k: 'email', label: 'Correo', type: 'email', max: 120 }, { k: 'notas', label: 'Notas', type: 'textarea' }, { k: 'activo', label: 'Activo', type: 'check', def: true }],
-    row: (p) => `<div class="li-main"><b>${esc(p.nombre)}</b><small>${esc([p.rfc, p.contacto, p.telefono].filter(Boolean).join(' · '))}</small></div>${p.activo === false ? '<span class="tag">Inactivo</span>' : ''}` },
+    extra: (p) => (bancaOn() ? `<div class="sep-t">Datos para pagarle por transferencia</div>${camposBanco(p)}
+      <p class="hint">${p && p.datos_act ? `Registrados el ${esc(fdate(p.datos_act))}${nomUser(p.datos_por) ? ' por ' + esc(nomUser(p.datos_por)) : ''}. ` : ''}Quien tenga encargado un pago a este proveedor los podrá copiar y pegar. La app no guarda números de tarjeta.</p>` : ''),
+    leerExtra: (el) => (bancaOn() ? leerBanco(el) : {}),
+    row: (p) => `<div class="li-main"><b>${esc(p.nombre)}</b><small>${esc([p.rfc, p.contacto, p.telefono, tieneBanco(p) ? resumenBanco(p) : ''].filter(Boolean).join(' · '))}</small></div>${p.activo === false ? '<span class="tag">Inactivo</span>' : ''}` },
   cuentas: { tipo: 'Cuentas', key: 'cuentas', nuevo: 'Nueva cuenta',
     fields: () => [{ k: 'alias', label: 'Alias', req: true, max: 60, ph: 'BBVA Jardeco, Amex personal…' }, { k: 'banco', label: 'Banco', max: 60 },
       { k: 'terminacion', label: 'Últimos 4 dígitos', max: 4, im: 'numeric', hint: 'Solo los últimos 4. La app no acepta números completos.' },
@@ -2744,11 +3039,13 @@ async function vAdmin(params) {
       <section class="card" style="padding:4px 12px" id="clist">${items.map((x) => `<div class="li" data-id="${esc(x.id)}">${def.row(x)}${ic('chevR', 'muted')}</div>`).join('') || empty('Sin registros')}</section>`;
     const abrir = (x) => {
       const fields = typeof def.fields === 'function' ? def.fields() : def.fields;
-      modal({ title: x ? 'Editar' : def.nuevo, body: fields.map((f) => fieldHtml(f, x ? (f.k === 'presupuesto' ? (x[f.k] || '') : x[f.k]) : undefined)).join('') + '<p class="err"></p>',
+      modal({ title: x ? 'Editar' : def.nuevo, body: fields.map((f) => fieldHtml(f, x ? (f.k === 'presupuesto' ? (x[f.k] || '') : x[f.k]) : undefined)).join('') + (def.extra ? def.extra(x) : '') + '<p class="err"></p>',
         actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Guardar', cls: 'primary', onClick: async (el) => {
           const d = readForm(el, fields); if (x) d.id = x.id;
+          if (def.leerExtra) Object.assign(d, def.leerExtra(el));
           await api('cat.save', { tipo: def.key === 'contactos' ? tipoPersonas() : def.tipo, item: d }); toast('Guardado'); router();
-        } }] });
+        } }],
+        onMount: (el) => { if (def.extra) { enlazarBanco(el); el.addEventListener('input', () => { $('.err', el).textContent = ''; }); } } });
     };
     $('#bNew').addEventListener('click', () => abrir(null));
     $$('.li', cont).forEach((li) => li.addEventListener('click', () => abrir(items.find((x) => x.id === li.dataset.id))));
@@ -2854,7 +3151,7 @@ async function modalBorrarTodo() {
     body: `<p style="margin-top:0" id="btLista">${lista.length ? `Se borrará: <b>${esc(lista.join(', '))}</b>, además de los avisos y el historial de la bitácora.` : 'No hay registros a la vista. Se limpiarán las hojas, los avisos y el historial de la bitácora.'}</p>
       ${n.dias > 14 ? `<div class="alert warn" style="margin-bottom:12px">${ic('alert')}<span>Hay registros desde el <b>${esc(fdate(n.desde))}</b>. Si ya usas la app con datos reales, no sigas: esto lo borra todo.</span></div>` : ''}
       <p class="hint">Se conservan los usuarios y sus contraseñas, las áreas, los tipos de pago, las cuentas y los ajustes.</p>
-      ${n.proveedores ? `<label class="chk"><input type="checkbox" name="proveedores"><span>Borrar también los proveedores (${n.proveedores})</span></label>` : ''}
+      ${n.proveedores ? `<label class="chk"><input type="checkbox" name="proveedores"><span>Borrar también los proveedores${v152() ? ', con sus datos bancarios' : ''} (${n.proveedores})</span></label>` : ''}
       ${n.personas ? `<label class="chk"><input type="checkbox" name="personas"><span>Borrar también las personas a las que se avisa o se cobra (${n.personas})</span></label>` : ''}
       <p class="hint">Antes de borrar se guarda un respaldo de la base en tu Drive (carpeta Respaldos). Los comprobantes se van a la papelera de Drive, de donde se pueden recuperar durante 30 días.</p>
       <label class="fld" style="margin-top:16px"><span>Para confirmar, escribe BORRAR</span><input name="confirmar" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BORRAR"></label>

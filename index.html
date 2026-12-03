@@ -106,7 +106,7 @@ input[type=color]{width:56px;height:40px;border:1px solid var(--line);border-rad
 @media (max-width:420px){.grid2.stack{grid-template-columns:1fr}}
 .money-in{display:flex;gap:6px}.money-in input{font-size:20px;font-weight:600}.money-in select{width:92px;flex:none}
 .chk{display:flex;align-items:center;gap:10px;margin:4px 0 14px;cursor:pointer;font-size:14px}
-.chk input{width:20px;height:20px;accent-color:var(--accent)}
+.chk input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
 .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
 .err{color:var(--danger);font-size:13px;min-height:18px;margin:4px 0}
 .seg{display:flex;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:16px}
@@ -358,7 +358,7 @@ button.fchip{border:0}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -370,7 +370,7 @@ const RANK = { admin: 4, asistente: 3, registrador: 2, solicitante: 1, consulta:
 const ROL = {
   admin: ['Administrador', 'Todo: usuarios, áreas, catálogos, validar y eliminar registros.'],
   asistente: ['Asistente', 'Captura y edita en sus áreas, encarga pagos, administra proveedores y ve reportes.'],
-  registrador: ['Registrador', 'Hace los pagos que le encargan y captura gastos con su comprobante en sus áreas. Solo edita lo que él capturó mientras no esté validado.'],
+  registrador: ['Registrador', 'Hace los pagos que le encargan y captura gastos con su comprobante en sus áreas. Ve todo lo que tiene pendiente, pero no consulta históricos: de lo ya registrado solo ve lo que él capturó hoy.'],
   solicitante: ['Solicitante', 'Pide pagos para sus áreas y adjunta la cotización o factura. Solo ve sus propias solicitudes.'],
   consulta: ['Consulta', 'Solo lectura de sus áreas (por ejemplo, tu contador).']
 };
@@ -552,6 +552,8 @@ const buscarDeudor = (nombre) => {
 const cobrarOn = () => !!S.cat && Array.isArray(S.cat.contactos) && S.user.rol !== 'solicitante';
 
 const v15 = () => !!S.cat && verCmp(S.cat.version || '0', '1.5.0') >= 0;
+
+const v151 = () => !!S.cat && verCmp(S.cat.version || '0', '1.5.1') >= 0;
 const nomCat = (id) => (S.M.cat[id] ? S.M.cat[id].nombre : '');
 
 const sumaTxt = (o) => Object.keys(o || {}).filter((m) => o[m]).map((m) => money(o[m], m)).join(' + ');
@@ -1095,18 +1097,19 @@ function gastoItem(g) {
       ${g.archivos ? `<span class="mini">${ic('clip')}${g.archivos}</span>` : (pend ? '' : `<span class="mini warn" title="Sin comprobante">${ic('alert')}</span>`)}
       ${truthy(g.validado) ? `<span class="mini ok" title="Validado">${ic('check')}</span>` : ''}</div></div></a>`;
 }
+const atraso = (n) => `Atrasado ${plural(n, 'día')}`;
 function estadoRec(r) {
   if (r.estado === 'inactivo') return r.frecuencia === 'unica' && r.ultimo_pago ? `Pagado el ${fdate(r.ultimo_pago)}` : 'En pausa';
-  if (r.dias < 0) return `Venció hace ${plural(-r.dias, 'día')}`;
-  if (r.dias === 0) return 'Vence hoy';
-  if (r.dias === 1) return 'Vence mañana';
+  if (r.dias < 0) return atraso(-r.dias);
+  if (r.dias === 0) return 'Es para hoy';
+  if (r.dias === 1) return 'Es para mañana';
   return `En ${r.dias} días`;
 }
 const cajaFecha = (ymd) => { const [y, m, d] = parts(ymd); return `<b>${d}</b><small>${MESC[m - 1]}${y !== new Date().getFullYear() ? ' ' + String(y).slice(2) : ''}</small>`; };
 const PEND = new Map(); 
 function cuandoPend(x) {
   if (x.dias === null || x.dias === undefined) return 'Sin fecha';
-  if (x.dias < 0) return `Venció hace ${plural(-x.dias, 'día')}`;
+  if (x.dias < 0) return atraso(-x.dias);
   if (x.dias === 0) return 'Es para hoy';
   if (x.dias === 1) return 'Es para mañana';
   return `En ${x.dias} días`;
@@ -1223,16 +1226,21 @@ async function vInicio(_, q) {
   if (ds.porPagar && !d.porHacer) al.push(`<a class="alert warn" href="#/solicitudes?e=Autorizada">${ic('send')}<span><b>${plural(ds.porPagar, 'pago')}</b> que te encargaron hacer</span>${ic('chevR')}</a>`);
   if (ds.mias && !can('admin')) al.push(`<a class="alert" href="#/solicitudes">${ic('inbox')}<span><b>${plural(ds.mias, 'solicitud tuya', 'solicitudes tuyas')}</b> en proceso</span>${ic('chevR')}</a>`);
   if (dc.n && cobrarOn()) al.push(`<a class="alert" href="#/cobrar">${ic('cobrar')}<span><b>${sumaTxt(dc.total)}</b> por cobrar a ${plural(dc.personas, 'persona')}</span>${ic('chevR')}</a>`);
-  if (d.sinComprobante) al.push(`<a class="alert warn" href="#/gastos?mes=${mes}&sin=1">${ic('clip')}<span><b>${plural(d.sinComprobante, 'pago')}</b> sin comprobante este mes</span>${ic('chevR')}</a>`);
+  if (d.sinComprobante && !esReg) al.push(`<a class="alert warn" href="#/gastos?mes=${mes}&sin=1">${ic('clip')}<span><b>${plural(d.sinComprobante, 'pago')}</b> sin comprobante este mes</span>${ic('chevR')}</a>`);
   if (d.sinCuenta) al.push(`<a class="alert" href="#/gastos?mes=${mes}&estatus=Pagado&sincta=1">${ic('layers')}<span><b>${plural(d.sinCuenta, 'pago')}</b> de este mes sin cuenta indicada</span>${ic('chevR')}</a>`);
   if (d.porValidar) al.push(`<a class="alert" href="#/gastos?validado=no&estatus=Pagado">${ic('check')}<span><b>${d.porValidar}</b> por validar</span>${ic('chevR')}</a>`);
-  if (d.pendientes.n) al.push(`<a class="alert" href="#/gastos?estatus=Pendiente">${ic('bell')}<span><b>${plural(d.pendientes.n, 'pendiente')}</b> de pago · ${money(d.pendientes.suma.MXN || 0)}</span>${ic('chevR')}</a>`);
+  if (d.pendientes.n && !esReg) al.push(`<a class="alert" href="#/gastos?estatus=Pendiente">${ic('bell')}<span><b>${plural(d.pendientes.n, 'pendiente')}</b> de pago · ${money(d.pendientes.suma.MXN || 0)}</span>${ic('chevR')}</a>`);
   
   const porHacer = d.porHacer || (d.proximos || []).map(recComoPend), total = d.porHacerN || porHacer.length;
+  await catalogoAlDia(porHacer.map((x) => ({ asignado_id: x.encargado_id })));
+  if (!ok()) return;
   const hacer = `<section class="card" id="porHacer"><div class="card-h"><h3>${esReg ? 'Tus pagos por hacer' : 'Pagos por hacer'}</h3><a class="link" href="#/pagos">Ver todos${total > porHacer.length ? ` (${total})` : ''}</a></div>
       ${porHacer.length ? porHacer.map(pendItem).join('') : empty(esReg ? 'No tienes pagos pendientes' : 'Nada por pagar en los próximos días', 'check')}</section>`;
-  const rec = `<section class="card"><div class="card-h"><h3>${esReg ? 'Mis capturas recientes' : 'Últimos registros'}</h3><a class="link" href="#/gastos">Ver todo</a></div>
-      <div class="list">${d.recientes.map(gastoItem).join('') || empty('Aún no hay registros')}</div></section>`;
+  
+  const soloHoy = esReg && v151();
+  const rec = `<section class="card" id="recientes"><div class="card-h"><h3>${soloHoy ? 'Registrado hoy' : esReg ? 'Mis capturas recientes' : 'Últimos registros'}</h3>${esReg ? '' : '<a class="link" href="#/gastos">Ver todo</a>'}</div>
+      <div class="list">${d.recientes.map(gastoItem).join('') || empty(soloHoy ? 'Hoy no has registrado nada' : 'Aún no hay registros')}</div>
+      ${soloHoy && d.recientes.length ? '<p class="hint" style="margin:10px 0 0">Tócalo para corregirlo o agregarle el comprobante. Mañana ya no aparece aquí.</p>' : ''}</section>`;
   
   $('#dash').innerHTML = esReg ? `<div class="dash-grid"><div>${hacer}${al.join('')}</div><div>${quickActions()}${rec}</div></div>`
     : `<div class="dash-grid"><div>${izq}${al.join('')}</div><div class="dg-b">${hacer}</div><div class="dg-c">${rec}</div></div>`;
@@ -1285,6 +1293,7 @@ function chipsFiltro(f) {
   return out.join('');
 }
 async function vGastos(_, q) {
+  if (sinHistorial()) return go('#/inicio', true);
   const ok = guard();
   const f = {};
   FKEYS.forEach((k) => { if (q[k]) f[k] = q[k]; });
@@ -1445,7 +1454,7 @@ async function vGastoForm(params, q) {
   if (!g.area_id || !S.M.area[g.area_id]) {
     g.area_id = await elegirArea();
     if (!ok()) return;
-    if (!g.area_id) return regresar('#/gastos');
+    if (!g.area_id) return regresar(listaGastos()[0]);
   }
   
   const rbId0 = rbOn && g.cobrar_a && +g.por_cobrar > 0 ? g.cobrar_a : '', rbFijo = !!(id && rbId0 && g.cobrado > 0);
@@ -1460,7 +1469,7 @@ async function vGastoForm(params, q) {
   if (!ok()) return;
   const provNombre = nomProv(g.proveedor_id), esAdm = can('admin');
   const masAbierto = g.estatus !== 'Pagado' || truthy(g.factura) || g.uuid || g.notas || g.referencia || (g.recurrente_id && !q.rec) || (esAdm && g.cuenta_id);
-  view(`<a class="back" href="#/${id ? 'gasto/' + esc(id) : 'gastos'}">${ic('chevL')}${id ? 'Detalle' : 'Gastos'}</a>
+  view(`<a class="back" href="${id ? '#/gasto/' + esc(id) : listaGastos()[0]}">${ic('chevL')}${id ? 'Detalle' : listaGastos()[1]}</a>
     <header class="ph"><div><h1>${esc(titulo)}</h1>${g.recurrente_id && !id ? `<p class="sub">Al guardarlo como pagado se programa la siguiente fecha automáticamente.</p>` : ''}${g.solicitud_id && !id ? `<p class="sub">Adjunta el comprobante del pago. Al guardar, la solicitud queda como pagada y se avisa a quien la pidió.</p>` : ''}</div></header>
     <form id="fg" novalidate autocomplete="off"><div class="form-cols">
       <section class="card">
@@ -1504,7 +1513,7 @@ async function vGastoForm(params, q) {
       </section>
     </div>
     <p class="err" id="ferr"></p>
-    <div class="sticky-save"><a class="btn ghost" href="#/${id ? 'gasto/' + esc(id) : 'gastos'}">Cancelar</a><button class="btn primary" type="submit" id="bSave">${ic('check')}Guardar</button></div>
+    <div class="sticky-save"><a class="btn ghost" href="${id ? '#/gasto/' + esc(id) : listaGastos()[0]}">Cancelar</a><button class="btn primary" type="submit" id="bSave">${ic('check')}Guardar</button></div>
     </form>`);
   const form = $('#fg');
   form.addEventListener('input', () => { $('#ferr').textContent = ''; });
@@ -1678,7 +1687,7 @@ async function vGasto(params) {
         ${rb.puede_cobrar ? `<button class="btn sm primary" id="bCobrar">${ic('check')}Registrar cobro</button>` : ''}
         ${rb.puede_condonar ? `<button class="btn sm ghost" id="bCondonar">Ya no se cobrará</button>` : ''}</div>` : ''}
     </section>` : '';
-  view(`<a class="back" href="#/gastos">${ic('chevL')}Gastos</a>
+  view(`<a class="back" href="${listaGastos()[0]}">${ic('chevL')}${listaGastos()[1]}</a>
     <div class="form-cols"><div>
     <section class="card">
       <p class="eyebrow"><i class="dot" style="background:${esc(colArea(g.area_id))};margin-right:6px"></i>${esc(nomArea(g.area_id))} · ${esc(fdate(g.fecha))}</p>
@@ -1829,9 +1838,11 @@ async function vPagos(_, q) {
   let html = '';
   if (ver === 'pendientes') {
     const items = await cargarPendientes(verTotales());
+    await catalogoAlDia(items.map((x) => ({ asignado_id: x.encargado_id })));
     if (!ok()) return;
     const sinFecha = (x) => x.dias === null || x.dias === undefined;
-    const grupos = [['Vencidos', items.filter((x) => !sinFecha(x) && x.dias < 0)], ['Para hoy', items.filter((x) => x.dias === 0)],
+    
+    const grupos = [['Atrasados', items.filter((x) => !sinFecha(x) && x.dias < 0)], ['Para hoy', items.filter((x) => x.dias === 0)],
       ['Próximos días', items.filter((x) => !sinFecha(x) && x.dias > 0)], ['Sin fecha', items.filter(sinFecha)]];
     html = grupos.filter((gp) => gp[1].length).map((gp) => `<section class="card"><div class="card-h"><h3>${gp[0]}</h3><span class="muted" style="font-size:13px">${money(gp[1].reduce((a, x) => a + (x.moneda === 'MXN' ? +x.monto : 0), 0))}</span></div>${gp[1].map(pendItem).join('')}</section>`).join('');
     if (!html) html = `<section class="card">${empty(gestiona ? 'No hay pagos pendientes. Con «Encargar pago» le dices a alguien qué pagar y para cuándo.' : 'No tienes pagos pendientes', 'check')}</section>`;
@@ -1915,9 +1926,9 @@ async function formPago(r) {
       <label class="fld"><span>Tipo de pago</span><select name="categoria_id"></select></label>
       <label class="fld"><span>Descripción *</span><input name="nombre" maxlength="120" placeholder="Recibo de luz de enero, depósito a mi tía…" value="${esc(r.nombre || '')}"></label>
       <label class="fld"><span>Monto</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${esc(fmtMonto(r.monto))}"><select name="moneda">${opts(S.cat.monedas.map((x) => ({ value: x, label: x })), r.moneda)}</select></div></label>
-      <div class="grid2 stack"><label class="fld"><span>¿Para cuándo? *</span><input type="date" name="proxima" value="${esc(r.proxima || '')}"></label>
+      <div class="grid2 stack"><label class="fld"><span>Fecha de pago ordenada *</span><input type="date" name="proxima" value="${esc(r.proxima || '')}"></label>
         <label class="fld"><span>¿Se repite?</span><select name="frecuencia">${opts(S.cat.frecuencias.map((x) => ({ value: x, label: x === 'unica' ? 'No, es una sola vez' : FREQ[x] })), r.frecuencia)}</select></label></div>
-      <label class="fld"><span>¿Quién lo paga?</span><select name="responsable_id"></select></label>
+      <label class="fld"><span>Encargado del pago</span><select name="responsable_id"></select></label>
       ${v15() ? `<label class="chk"><input type="checkbox" name="pide_comprobante" ${truthy(r.pide_comprobante) ? 'checked' : ''}><span>Pedir comprobante (foto del ticket, captura o factura)</span></label>` : ''}
       ${conAviso ? `<div class="fld"><span>Al pagarse, avisar por WhatsApp a</span>
         <select name="avisar_id">${opts(personas, r.avisar_id, 'Nadie')}<option value="__nueva">Otra persona…</option></select>
@@ -1945,7 +1956,7 @@ async function formPago(r) {
     } } : null, '|', { label: 'Cancelar', cls: 'ghost' }, { label: nuevo ? 'Encargar' : 'Guardar', cls: 'primary', onClick: async (el) => {
       const q = (k) => $(`[name=${k}]`, el), v = (k) => (q(k) ? q(k).value.trim() : '');
       if (!v('nombre')) throw new Error('Escribe la descripción del pago');
-      if (!v('proxima')) throw new Error('Indica para cuándo es el pago');
+      if (!v('proxima')) throw new Error('Indica la fecha de pago ordenada');
       const pn = v('proveedor_nombre'), hit = S.cat.proveedores.find((x) => x.nombre.toLowerCase() === pn.toLowerCase());
       const d = { id: r.id || '', nombre: v('nombre'), area_id: v('area_id'), categoria_id: v('categoria_id'), monto: parseMonto(v('monto')), moneda: v('moneda'), frecuencia: v('frecuencia'),
         proxima: v('proxima'), anticipacion: v('anticipacion'), responsable_id: v('responsable_id'), tipo_pago: v('tipo_pago'), notas: v('notas'),
@@ -2176,7 +2187,8 @@ async function vSols(_, q) {
   await catalogoAlDia(items);
   if (!ok()) return;
   const filtros = [['activas', 'En proceso', (x) => x.estatus === 'Solicitada' || x.estatus === 'Autorizada'], ['Solicitada', 'Por autorizar', (x) => x.estatus === 'Solicitada'],
-    ['Autorizada', 'Por pagar', (x) => x.estatus === 'Autorizada'], ['Pagada', 'Pagadas', (x) => x.estatus === 'Pagada'], ['todas', 'Todas', () => true]];
+    ['Autorizada', 'Por pagar', (x) => x.estatus === 'Autorizada']]
+    .concat(sinHistorial() && v151() ? [['hoy', 'Atendidas hoy', (x) => x.estatus !== 'Solicitada' && x.estatus !== 'Autorizada']] : [['Pagada', 'Pagadas', (x) => x.estatus === 'Pagada'], ['todas', 'Todas', () => true]]);
   const act = filtros.find((f) => f[0] === e) || filtros[0];
   $('#stabs').innerHTML = `<nav class="tabs">${filtros.map((f) => { const n = items.filter(f[2]).length; return `<a href="#/solicitudes${f[0] === 'activas' ? '' : '?e=' + f[0]}" class="${f === act ? 'on' : ''}">${f[1]}${n && f[0] !== 'todas' && f[0] !== 'Pagada' ? ' · ' + n : ''}</a>`; }).join('')}</nav>`;
   $('#slist').innerHTML = `<div class="list">${items.filter(act[2]).map(solItem).join('')}</div>` + (items.filter(act[2]).length ? '' : empty(e === 'activas' ? 'No hay solicitudes en proceso' : 'Sin solicitudes en esta vista', 'inbox'));
@@ -2293,12 +2305,16 @@ function modalAutorizar(s) {
   const sugerido = (tipo) => (cands.some((u) => u.id === enc[tipo]) ? enc[tipo] : (s.asignado_id || S.user.id));
   const ctas = S.cat.cuentas.filter((c) => c.activo && enArea(c, s.area_id)).map((c) => ({ value: c.id, label: ctaLabel(c) }));
   const personas = (S.cat.contactos || []).filter((c) => c.activo || c.id === s.avisar_id).map((c) => ({ value: c.id, label: c.nombre }));
-  const yaAut = s.estatus === 'Autorizada';
+  const yaAut = s.estatus === 'Autorizada', conFecha = v151();
+  
+  const hoyA = today(), fechaSug = yaAut ? (s.fecha_pago || s.fecha_limite || '') : (s.fecha_limite && s.fecha_limite >= hoyA ? s.fecha_limite : hoyA);
   modal({
-    title: yaAut ? 'Cambiar encargado' : 'Autorizar y encargar',
+    title: yaAut ? (conFecha ? 'Cambiar encargado o fecha' : 'Cambiar encargado') : 'Autorizar y encargar',
     body: `<p style="margin-top:0"><b>${esc(s.concepto)}</b> · ${money(s.monto, s.moneda)}</p>
-      <label class="fld"><span>¿Quién hace el pago? *</span><select name="asignado_id">${opts(cands.map((u) => ({ value: u.id, label: u.id === S.user.id ? `${u.nombre} (yo)` : `${u.nombre} (${ROL[u.rol][0]})` })), sugerido(s.tipo_pago))}</select>
+      <label class="fld"><span>Encargado del pago *</span><select name="asignado_id">${opts(cands.map((u) => ({ value: u.id, label: u.id === S.user.id ? `${u.nombre} (yo)` : `${u.nombre} (${ROL[u.rol][0]})` })), sugerido(s.tipo_pago))}</select>
         <p class="hint">Solo aparecen personas con acceso a ${esc(nomArea(s.area_id))} que pueden hacer pagos.</p></label>
+      ${conFecha ? `<label class="fld"><span>Fecha de pago ordenada</span><input type="date" name="fecha_pago" value="${esc(fechaSug)}">
+        <p class="hint">${s.fecha_limite ? `Fecha límite que pidió ${esc(nomUser(s.solicitante_id) || 'quien lo solicitó')}: ${esc(fdate(s.fecha_limite))}. ` : ''}Ese día le aparece al encargado; si no lo paga ese día, le sigue apareciendo como atrasado hasta que lo registre.</p></label>` : ''}
       <div class="grid2 stack"><label class="fld"><span>Forma de pago</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), s.tipo_pago, '—')}</select></label>
         <label class="fld"><span>Cuenta de la que sale</span><select name="cuenta_id">${opts(ctas, s.cuenta_id, '—')}</select></label></div>
       ${v15() ? `<label class="chk"><input type="checkbox" name="pide" ${!yaAut || s.pide_comprobante ? 'checked' : ''}><span>Pedir comprobante del pago</span></label>` : ''}
@@ -2307,10 +2323,11 @@ function modalAutorizar(s) {
       <p class="err"></p>`,
     actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: yaAut ? 'Guardar' : 'Autorizar', cls: 'primary', onClick: async (el) => {
       const q = (k) => $(`[name=${k}]`, el), v = (k) => q(k).value.trim();
-      if (!v('asignado_id')) throw new Error('Elige quién hace el pago');
+      if (!v('asignado_id')) throw new Error('Elige al encargado del pago');
       const d = { id: s.id, accion: 'autorizar', tipo_pago: v('tipo_pago'), asignado_id: v('asignado_id'), cuenta_id: v('cuenta_id'), nota: v('nota') };
       if (q('pide')) d.pide_comprobante = q('pide').checked;
       if (q('avisar_id')) d.avisar_id = v('avisar_id');
+      if (q('fecha_pago')) d.fecha_pago = v('fecha_pago');
       await api('sol.decidir', d);
       toast(v('asignado_id') === S.user.id ? 'Autorizada. Quedó a tu cargo.' : 'Autorizada y encargada a ' + nomUser(v('asignado_id')));
       router();
@@ -2340,10 +2357,10 @@ async function vSol(params) {
         ${s.estatus === 'Autorizada' && s.asignado_id ? `<span class="tag">Paga: ${esc(nomUser(s.asignado_id))}</span>` : ''}</div>
       <div class="actions" style="margin-top:16px">
         ${s.puede_pagar ? `<button class="btn sm primary" data-pagar="sol:${esc(s.id)}">${ic('check')}Ya lo pagué</button>` : ''}
-        ${s.puede_decidir ? `<button class="btn sm ${s.estatus === 'Solicitada' ? 'primary' : ''}" id="bAut">${ic(s.estatus === 'Solicitada' ? 'check' : 'user')}${s.estatus === 'Solicitada' ? 'Autorizar y encargar' : 'Cambiar encargado'}</button><button class="btn sm danger" id="bRech">${ic('x')}Rechazar</button>` : ''}
+        ${s.puede_decidir ? `<button class="btn sm ${s.estatus === 'Solicitada' ? 'primary' : ''}" id="bAut">${ic(s.estatus === 'Solicitada' ? 'check' : 'user')}${s.estatus === 'Solicitada' ? 'Autorizar y encargar' : (v151() ? 'Cambiar encargado o fecha' : 'Cambiar encargado')}</button><button class="btn sm danger" id="bRech">${ic('x')}Rechazar</button>` : ''}
         ${s.puede_editar ? `<a class="btn sm" href="#/solicitud/${esc(s.id)}/editar">${ic('edit')}Editar</a>` : ''}
         ${s.puede_cancelar && !can('admin') ? `<button class="btn sm" id="bCan">${ic('trash')}Cancelar solicitud</button>` : ''}
-        ${s.estatus === 'Pagada' && s.gasto_id ? `<a class="btn sm" href="#/gasto/${esc(s.gasto_id)}">${ic('file')}Ver el pago</a>` : ''}
+        ${s.estatus === 'Pagada' && s.gasto_id && s.ve_pago !== false ? `<a class="btn sm" href="#/gasto/${esc(s.gasto_id)}">${ic('file')}Ver el pago</a>` : ''}
       </div>
     </section>
     <section class="card">
@@ -2351,6 +2368,7 @@ async function vSol(params) {
         ${fila('Proveedor', prov ? `${esc(prov.nombre)}${prov.rfc ? `<br><small class="muted">${esc(prov.rfc)}</small>` : ''}` : '')}
         ${fila('Solicitó', `${esc(nomUser(s.solicitante_id))}<br>${fecha(s.creado)}`)}
         ${fila('Fecha límite', s.fecha_limite ? esc(fdate(s.fecha_limite)) : '')}
+        ${fila('Fecha de pago ordenada', s.fecha_pago && (s.estatus === 'Autorizada' || s.estatus === 'Pagada') ? esc(fdate(s.fecha_pago)) : '')}
         ${fila('Tipo de pago', esc(nomCat(s.categoria_id)))}
         ${fila('Forma de pago', esc(s.tipo_pago))}
         ${fila('Cuenta', esc(ctaLabel(S.M.cta[s.cuenta_id])))}
@@ -2775,7 +2793,7 @@ async function vAdmin(params) {
     const pagadores = S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador).map((u) => ({ value: u.id, label: u.nombre }));
     const tiposAct = String(c.tipos_pago || '').split('\n').map((x) => x.trim()).filter(Boolean);
     cont.innerHTML = `<section class="card"><form id="fc">${fields.map((f) => fieldHtml(f, f.type === 'check' ? c[f.k] === 'si' : c[f.k])).join('')}
-      <div class="fld"><span>Quién hace los pagos solicitados, según la forma de pago</span>
+      <div class="fld"><span>Encargado de los pagos solicitados, según la forma de pago</span>
         ${tiposAct.map((t) => `<div class="grid2" style="align-items:center;margin-bottom:6px"><span style="font-size:14px">${esc(t)}</span><select data-enc="${esc(t)}" style="height:40px;font-size:14px">${opts(pagadores, encA[t], 'Lo decido en cada solicitud')}</select></div>`).join('')}
         <p class="hint">Al autorizar una solicitud se propone a esta persona; siempre puedes cambiarla en ese momento.</p></div>
       <p class="err"></p><button class="btn primary" type="submit">Guardar configuración</button></form></section>
@@ -2783,7 +2801,15 @@ async function vAdmin(params) {
         <div class="actions"><a class="btn sm" href="${esc(c.db_url)}" target="_blank" rel="noopener">${ic('external')}Base de datos</a>
         <a class="btn sm" href="${esc(c.carpeta_url)}" target="_blank" rel="noopener">${ic('external')}Carpeta de comprobantes</a>
         <button class="btn sm" id="bTest">${ic('bell')}Enviar recordatorios ahora</button></div>
-        <p class="hint">Todo vive en tu Drive, sin compartir con nadie. Los usuarios de la app solo ven lo que su rol y sus áreas permiten.</p></section>`;
+        <p class="hint">Todo vive en tu Drive, sin compartir con nadie. Los usuarios de la app solo ven lo que su rol y sus áreas permiten.</p></section>
+      ${v151() ? `<section class="card" id="cPruebas"><div class="card-h"><h3>Datos de prueba</h3></div>
+        <p class="hint" style="margin-top:0">Prueba la app con confianza: registra, encarga y paga lo que quieras. Antes de empezar a usarla con tu equipo, borra aquí todo lo registrado para arrancar en limpio. Se conservan los usuarios, las áreas, los tipos de pago, las cuentas y estos ajustes.</p>
+        <p class="hint">Mientras pruebas, los correos y las invitaciones del calendario sí se envían: si le encargas un pago a alguien que tiene correo registrado, le llega el aviso.</p>
+        <div class="actions" style="margin-top:12px"><button class="btn sm danger" id="bBorrarTodo">${ic('trash')}Borrar todo lo registrado</button></div>
+        ${c.ult_borrado ? `<div id="cDeshacer" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><p class="hint" style="margin-top:0">Último borrado: <b>${esc(fdate(c.ult_borrado))}, ${esc(String(c.ult_borrado).slice(11, 16))}</b>. Si fue un error, se puede deshacer: regresa todo lo que se borró, y los comprobantes mientras sigan en la papelera de tu Drive (30 días).</p>
+          <div class="actions" style="margin-top:10px"><button class="btn sm" id="bDeshacer">${ic('repeat')}Deshacer el último borrado</button></div></div>` : ''}</section>` : ''}`;
+    const bb = $('#bBorrarTodo'); if (bb) bb.addEventListener('click', modalBorrarTodo);
+    const bd = $('#bDeshacer'); if (bd) bd.addEventListener('click', () => deshacerBorrado(c.ult_borrado));
     $('#fc').addEventListener('submit', async (ev) => {
       ev.preventDefault();
       try {
@@ -2815,6 +2841,60 @@ async function vAdmin(params) {
       ${r.items.map((b) => `<tr><td style="white-space:nowrap">${esc(b.fecha)}</td><td>${esc(b.usuario)}</td><td>${esc(String(b.accion).replace(/_/g, ' '))} <span class="muted">${esc(b.entidad)}</span></td><td>${esc(b.detalle)}</td></tr>`).join('')}
       </tbody></table></div></section>`;
   }
+}
+
+async function modalBorrarTodo() {
+  const b = busy('Revisando lo registrado…');
+  let n;
+  try { n = await api('datos.resumen'); } catch (e) { toast(e.message, 'err'); return; } finally { b.close(); }
+  const lista = [[n.gastos, 'gasto o pago registrado', 'gastos y pagos registrados'], [n.solicitudes, 'solicitud de pago', 'solicitudes de pago'], [n.pagos, 'pago por hacer', 'pagos por hacer'],
+    [n.cobros, 'cobro', 'cobros'], [n.archivos, 'comprobante o documento', 'comprobantes y documentos']].filter((x) => x[0]).map((x) => plural(x[0], x[1], x[2]));
+  modal({
+    title: 'Borrar todo lo registrado',
+    body: `<p style="margin-top:0" id="btLista">${lista.length ? `Se borrará: <b>${esc(lista.join(', '))}</b>, además de los avisos y el historial de la bitácora.` : 'No hay registros a la vista. Se limpiarán las hojas, los avisos y el historial de la bitácora.'}</p>
+      ${n.dias > 14 ? `<div class="alert warn" style="margin-bottom:12px">${ic('alert')}<span>Hay registros desde el <b>${esc(fdate(n.desde))}</b>. Si ya usas la app con datos reales, no sigas: esto lo borra todo.</span></div>` : ''}
+      <p class="hint">Se conservan los usuarios y sus contraseñas, las áreas, los tipos de pago, las cuentas y los ajustes.</p>
+      ${n.proveedores ? `<label class="chk"><input type="checkbox" name="proveedores"><span>Borrar también los proveedores (${n.proveedores})</span></label>` : ''}
+      ${n.personas ? `<label class="chk"><input type="checkbox" name="personas"><span>Borrar también las personas a las que se avisa o se cobra (${n.personas})</span></label>` : ''}
+      <p class="hint">Antes de borrar se guarda un respaldo de la base en tu Drive (carpeta Respaldos). Los comprobantes se van a la papelera de Drive, de donde se pueden recuperar durante 30 días.</p>
+      <label class="fld" style="margin-top:16px"><span>Para confirmar, escribe BORRAR</span><input name="confirmar" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BORRAR"></label>
+      <p class="err"></p>`,
+    onMount: (el) => { $('[name=confirmar]', el).addEventListener('input', () => { $('.err', el).textContent = ''; }); },
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Borrar todo', cls: 'danger', onClick: async (el) => {
+      const q = (k) => $(`[name=${k}]`, el);
+      if (q('confirmar').value.trim().toUpperCase() !== 'BORRAR') throw new Error('Escribe la palabra BORRAR para confirmar');
+      const r = await api('datos.borrar', { confirmar: 'BORRAR', proveedores: !!(q('proveedores') && q('proveedores').checked), personas: !!(q('personas') && q('personas').checked) });
+      S.recs = null;
+      await loadInit().catch(() => {});
+      await router();
+      modal({
+        title: 'La app quedó en limpio',
+        body: `<p style="margin-top:0">Se borró todo lo registrado.${r.papelera ? ` ${r.papelera === 1 ? '1 documento se fue' : r.papelera + ' documentos se fueron'} a la papelera de tu Drive.` : ''}</p>
+          ${r.quedaron ? `<p class="hint">${r.quedaron === 1 ? '1 documento no se pudo mandar a la papelera; si sigue' : r.quedaron + ' documentos no se pudieron mandar a la papelera; si siguen'} en tu carpeta de comprobantes, puedes borrarlos a mano.</p>` : ''}
+          <p class="hint">Si fue un error, aquí mismo en Configuración puedes deshacerlo con «Deshacer el último borrado».</p>
+          <p class="hint">Respaldo guardado en tu Drive: ${esc(r.respaldo)}</p>`,
+        actions: [{ label: 'Entendido', cls: 'primary' }]
+      });
+    } }]
+  });
+}
+
+async function deshacerBorrado(cuando) {
+  if (!(await confirmar('Deshacer el último borrado', `Regresa todo lo que se borró el ${fdate(cuando)} a las ${String(cuando).slice(11, 16)}. Lo que se haya registrado después se conserva.`, 'Deshacer'))) return;
+  const b = busy('Regresando lo que se borró…');
+  let r;
+  try { r = await api('datos.deshacer'); } catch (e) { toast(e.message, 'err'); return; } finally { b.close(); }
+  S.recs = null;
+  await loadInit().catch(() => {});
+  await router();
+  const x = r.restaurado, lista = [[x.gastos, 'gasto o pago registrado', 'gastos y pagos registrados'], [x.solicitudes, 'solicitud de pago', 'solicitudes de pago'], [x.pagos, 'pago por hacer', 'pagos por hacer'],
+    [x.cobros, 'cobro', 'cobros'], [x.proveedores, 'proveedor', 'proveedores'], [x.personas, 'persona', 'personas']].filter((y) => y[0]).map((y) => plural(y[0], y[1], y[2]));
+  modal({
+    title: 'Borrado deshecho',
+    body: `<p style="margin-top:0">${lista.length ? `Regresaron: <b>${esc(lista.join(', '))}</b>.` : 'No había nada que regresar.'}${r.documentos ? ` ${r.documentos === 1 ? '1 documento salió' : r.documentos + ' documentos salieron'} de la papelera de tu Drive.` : ''}</p>
+      ${r.perdidos ? `<p class="hint">${r.perdidos === 1 ? '1 documento ya no estaba' : r.perdidos + ' documentos ya no estaban'} en la papelera de Drive: su registro regresó, pero el archivo no se podrá abrir.</p>` : ''}`,
+    actions: [{ label: 'Entendido', cls: 'primary' }]
+  });
 }
 function formUsuario(u) {
   const areas = S.cat.areas;
@@ -2913,10 +2993,14 @@ function vPassword() {
 
 
 const verTotales = () => !['registrador', 'solicitante'].includes(S.user.rol);
+
+const sinHistorial = () => S.user.rol === 'registrador';
+const listaGastos = () => (sinHistorial() ? ['#/inicio', 'Inicio'] : ['#/gastos', 'Gastos']);
 const esSolicitante = () => S.user.rol === 'solicitante';
 function navItems() {
   if (esSolicitante()) return [['inicio', '#/inicio', 'home', 'Inicio'], ['solicitudes', '#/solicitudes', 'inbox', 'Mis solicitudes']];
   const n = [['inicio', '#/inicio', 'home', 'Inicio'], ['gastos', '#/gastos', 'list', 'Gastos'], ['pagos', '#/pagos', 'repeat', 'Pagos por hacer'], ['solicitudes', '#/solicitudes', 'inbox', 'Solicitudes']];
+  if (sinHistorial()) n.splice(1, 1); 
   if (cobrarOn() && verTotales()) n.push(['cobrar', '#/cobrar', 'cobrar', 'Por cobrar']);
   if (verTotales()) n.push(['reportes', '#/reportes', 'chart', 'Reportes']);
   if (can('asistente')) n.push(['admin', '#/admin', 'sliders', can('admin') ? 'Administración' : 'Proveedores']);
@@ -2934,6 +3018,9 @@ function renderShell() {
     <nav class="tabbar">
       <a href="#/inicio" data-nav="inicio">${ic('home')}<span>Inicio</span></a>
       ${esSolicitante() ? `<a href="#/solicitudes" data-nav="solicitudes">${ic('inbox')}<span>Solicitudes</span></a><a class="fab" href="#/solicitud/nueva" aria-label="Solicitar pago">${ic('plus')}</a>`
+        : sinHistorial() ? `<a href="#/pagos" data-nav="pagos">${ic('repeat')}<span>Pagos</span></a>
+      <button class="fab" id="fab" aria-label="Registrar">${ic('plus')}</button>
+      <a href="#/solicitudes" data-nav="solicitudes">${ic('inbox')}<span>Solicitudes</span></a>`
         : `<a href="#/gastos" data-nav="gastos">${ic('list')}<span>Gastos</span></a>
       ${can('registrador') ? `<button class="fab" id="fab" aria-label="Registrar">${ic('plus')}</button>` : ''}
       <a href="#/pagos" data-nav="pagos">${ic('repeat')}<span>Pagos</span></a>`}
@@ -2950,7 +3037,11 @@ document.addEventListener('click', async (ev) => {
   logoutLocal();
 });
 function setNav(key) {
-  $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === key || (!!a.closest('.tabbar') && a.dataset.nav === 'mas' && ['reportes', 'admin', 'password'].includes(key)) || (!!a.closest('.tabbar') && a.dataset.nav === 'pagos' && ['solicitudes', 'cobrar'].includes(key))));
+  
+  const conSol = !!$('.tabbar [data-nav=solicitudes]');
+  if (key === 'gastos' && !$('[data-nav=gastos]')) key = 'inicio'; 
+  $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === key || (!!a.closest('.tabbar') && a.dataset.nav === 'mas' && ['reportes', 'admin', 'password'].includes(key)) ||
+    (!!a.closest('.tabbar') && a.dataset.nav === 'pagos' && (key === 'cobrar' || (key === 'solicitudes' && !conSol)))));
 }
 const ROUTES = [
   ['inicio', /^\x2Finicio$/, vInicio], ['gastos', /^\x2Fgastos$/, vGastos], ['gastos', /^\x2Fgasto\x2Fnuevo$/, vGastoForm],

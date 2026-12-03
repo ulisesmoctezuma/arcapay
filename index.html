@@ -315,7 +315,7 @@ dl.kv dd{margin:0;word-break:break-word}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '1.3.0';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -488,6 +488,8 @@ async function loadInit() {
   S.recs = null;
 }
 const areasActivas = () => S.cat.areas.filter((a) => a.activo);
+const enArea = (c, a) => !c.area_id || String(c.area_id).split(',').includes(a);
+const nomAreas = (v) => (v ? String(v).split(',').map(nomArea).join(', ') : 'Todas las áreas');
 const nomArea = (id) => (S.M.area[id] ? S.M.area[id].nombre : '—');
 const colArea = (id) => (S.M.area[id] ? S.M.area[id].color : '#999');
 const nomProv = (id) => (S.M.prov[id] ? S.M.prov[id].nombre : '');
@@ -545,6 +547,12 @@ function fieldHtml(f, v) {
       return `<label class="chk"><input type="checkbox" name="${f.k}" ${truthy(val) || val === 'si' ? 'checked' : ''}><span>${esc(f.label)}</span></label>`;
     case 'textarea':
       return `<label class="fld">${lab}<textarea name="${f.k}" rows="${f.rows || 3}">${esc(val)}</textarea>${f.hint ? `<p class="hint">${esc(f.hint)}</p>` : ''}</label>`;
+    case 'areas': {
+      const sel = String(val || '').split(',').filter(Boolean);
+      return `<div class="fld" data-areas="${f.k}">${lab}
+        <label class="chk"><input type="checkbox" data-todas ${sel.length ? '' : 'checked'}><span><b>Todas las áreas</b> (incluye las que crees después)</span></label>
+        <div data-lista ${sel.length ? '' : 'hidden'}>${S.cat.areas.map((a) => `<label class="chk"><input type="checkbox" value="${esc(a.id)}" ${sel.includes(a.id) ? 'checked' : ''}><span><i class="dot" style="background:${esc(a.color)};margin-right:6px"></i>${esc(a.nombre)}</span></label>`).join('')}</div></div>`;
+    }
     case 'color':
       return `<label class="fld">${lab}<input type="color" name="${f.k}" value="${esc(val || '#1f5546')}"></label>`;
     default:
@@ -554,6 +562,13 @@ function fieldHtml(f, v) {
 function readForm(el, fields) {
   const o = {};
   fields.forEach((f) => {
+    if (f.type === 'areas') {
+      const box = el.querySelector(`[data-areas="${f.k}"]`);
+      const ids = $$('[data-lista] input:checked', box).map((x) => x.value);
+      if (!$('[data-todas]', box).checked && !ids.length) throw new Error('Elige al menos un área o marca "Todas las áreas"');
+      o[f.k] = $('[data-todas]', box).checked ? '' : ids.join(',');
+      return;
+    }
     const inp = el.querySelector(`[name="${f.k}"]`);
     if (!inp) return;
     o[f.k] = f.type === 'check' ? inp.checked : inp.value.trim();
@@ -1299,8 +1314,8 @@ async function vGastoForm(params, q) {
   function refrescarSelects() {
     const a = areaSel();
     const keep = (n) => fv(n).value || g[n] || '';
-    const cats = S.cat.categorias.filter((c) => c.activo && (!c.area_id || c.area_id === a)).map((c) => ({ value: c.id, label: c.nombre }));
-    const ctas = S.cat.cuentas.filter((c) => c.activo && (!c.area_id || c.area_id === a)).map((c) => ({ value: c.id, label: ctaLabel(c) }));
+    const cats = S.cat.categorias.filter((c) => c.activo && enArea(c, a)).map((c) => ({ value: c.id, label: c.nombre }));
+    const ctas = S.cat.cuentas.filter((c) => c.activo && enArea(c, a)).map((c) => ({ value: c.id, label: ctaLabel(c) }));
     const rr = recs.filter((r) => (r.activo || r.id === g.recurrente_id) && (!a || r.area_id === a)).map((r) => ({ value: r.id, label: `${r.nombre} · ${FREQ[r.frecuencia] || ''}` }));
     const kc = keep('categoria_id'), kt = keep('cuenta_id'), kr = keep('recurrente_id');
     fv('categoria_id').innerHTML = opts(cats, kc, '—');
@@ -1699,7 +1714,7 @@ function modalAutorizar(s) {
   const cands = S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador && (u.rol === 'admin' || u.areas === '*' || u.areas.split(',').includes(s.area_id)));
   const enc = S.cat.config.encargados || {};
   const sugerido = (tipo) => (cands.some((u) => u.id === enc[tipo]) ? enc[tipo] : (s.asignado_id || S.user.id));
-  const ctas = S.cat.cuentas.filter((c) => c.activo && (!c.area_id || c.area_id === s.area_id)).map((c) => ({ value: c.id, label: ctaLabel(c) }));
+  const ctas = S.cat.cuentas.filter((c) => c.activo && enArea(c, s.area_id)).map((c) => ({ value: c.id, label: ctaLabel(c) }));
   modal({
     title: s.estatus === 'Autorizada' ? 'Cambiar encargado' : 'Autorizar y encargar',
     body: `<p style="margin-top:0"><b>${esc(s.concepto)}</b> · ${money(s.monto, s.moneda)}</p>
@@ -1868,12 +1883,12 @@ const CAT_DEF = {
     fields: () => [{ k: 'alias', label: 'Alias', req: true, max: 60, ph: 'BBVA Jardeco, Amex personal…' }, { k: 'banco', label: 'Banco', max: 60 },
       { k: 'terminacion', label: 'Últimos 4 dígitos', max: 4, im: 'numeric', hint: 'Solo los últimos 4. La app no acepta números completos.' },
       { k: 'tipo', label: 'Tipo', type: 'select', options: ['', 'Débito', 'Crédito', 'Cheques', 'Efectivo / caja chica', 'Inversión', 'Otra'].map((x) => ({ value: x, label: x || '—' })) },
-      { k: 'area_id', label: 'Área', type: 'select', options: [{ value: '', label: 'Todas las áreas' }].concat(S.cat.areas.map((a) => ({ value: a.id, label: a.nombre }))) },
+      { k: 'area_id', label: 'Áreas donde se usa', type: 'areas' },
       { k: 'activo', label: 'Activa', type: 'check', def: true }],
-    row: (c) => `<div class="li-main"><b>${esc(c.alias)}</b><small>${esc([c.banco, c.tipo, c.terminacion ? '·· ' + c.terminacion : '', c.area_id ? nomArea(c.area_id) : 'Todas las áreas'].filter(Boolean).join(' · '))}</small></div>${c.activo ? '' : '<span class="tag">Inactiva</span>'}` },
+    row: (c) => `<div class="li-main"><b>${esc(c.alias)}</b><small>${esc([c.banco, c.tipo, c.terminacion ? '·· ' + c.terminacion : '', nomAreas(c.area_id)].filter(Boolean).join(' · '))}</small></div>${c.activo ? '' : '<span class="tag">Inactiva</span>'}` },
   categorias: { tipo: 'Categorias', key: 'categorias', nuevo: 'Nueva categoría',
-    fields: () => [{ k: 'nombre', label: 'Nombre', req: true, max: 80 }, { k: 'area_id', label: 'Área', type: 'select', options: [{ value: '', label: 'Todas las áreas' }].concat(S.cat.areas.map((a) => ({ value: a.id, label: a.nombre }))) }, { k: 'activo', label: 'Activa', type: 'check', def: true }],
-    row: (c) => `<div class="li-main"><b>${esc(c.nombre)}</b><small>${esc(c.area_id ? nomArea(c.area_id) : 'Todas las áreas')}</small></div>${c.activo ? '' : '<span class="tag">Inactiva</span>'}` }
+    fields: () => [{ k: 'nombre', label: 'Nombre', req: true, max: 80 }, { k: 'area_id', label: 'Áreas donde se usa', type: 'areas' }, { k: 'activo', label: 'Activa', type: 'check', def: true }],
+    row: (c) => `<div class="li-main"><b>${esc(c.nombre)}</b><small>${esc(nomAreas(c.area_id))}</small></div>${c.activo ? '' : '<span class="tag">Inactiva</span>'}` }
 };
 async function vAdmin(params) {
   const ok = guard();
@@ -2140,6 +2155,11 @@ async function router() {
   }
   go('#/inicio', true);
 }
+document.addEventListener('change', (ev) => {
+  if (!ev.target.matches || !ev.target.matches('[data-todas]')) return;
+  const lista = ev.target.closest('[data-areas]').querySelector('[data-lista]');
+  lista.hidden = ev.target.checked;
+});
 window.addEventListener('hashchange', router);
 
 let ultimaCarga = Date.now();

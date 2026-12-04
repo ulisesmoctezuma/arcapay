@@ -55,6 +55,12 @@ h1{font-size:24px}h3{font-size:15px}
 .tabbar .on{color:var(--accent)}
 .tabbar .fab{width:52px;height:52px;min-width:52px;border-radius:16px;background:var(--accent);color:var(--accent-ink);justify-content:center;margin-top:-22px;box-shadow:0 8px 20px rgba(31,85,70,.32)}
 .tabbar .fab .ic{width:24px;height:24px}
+/* «Ver como…»: franja fija mientras quien administra mira la app de otra persona */
+.vista{position:sticky;top:0;z-index:40;height:44px;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:500}
+.vista .ic{width:18px;height:18px;flex:none}
+.vista-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vista .btn{height:30px;padding:0 10px;font-size:12.5px;border-color:transparent;background:var(--bg);color:var(--ink)}
+.en-vista .shell{min-height:calc(100vh - 44px)}
 .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
 .brand b{display:block;font-size:15px}.brand small{color:var(--muted);font-size:12px}
 .logo{width:34px;height:34px;flex:none}
@@ -63,8 +69,9 @@ h1{font-size:24px}h3{font-size:15px}
 .nav a.on{background:var(--accent-soft);color:var(--accent)}
 .side-foot{margin-top:auto;border-top:1px solid var(--line);padding-top:10px}
 @media (min-width:900px){
-  .shell{display:grid;grid-template-columns:250px 1fr}
+  .shell{display:grid;grid-template-columns:250px minmax(0,1fr)}
   .side{display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:22px 14px;background:var(--surface);border-right:1px solid var(--line)}
+  .en-vista .side{top:44px;height:calc(100vh - 44px)}
   .tabbar{display:none}
   .main{padding:30px 40px 60px;width:100%}
   .hide-d{display:none!important}
@@ -474,14 +481,14 @@ details.pay-mas summary .ic{width:15px;height:15px}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.5.6';
+const APP_VERSION = '1.5.8';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const S = { token: LS.get('cg_token'), user: null, cat: null, M: {}, pend: [], nav: 0, recs: null, installEvt: null, shareText: '' };
+const S = { token: LS.get('cg_token'), user: null, cat: null, M: {}, pend: [], nav: 0, recs: null, installEvt: null, shareText: '', vista: null };
 const RANK = { admin: 4, asistente: 3, registrador: 2, solicitante: 1, consulta: 1 };
 const ROL = {
   admin: ['Administrador', 'Todo: usuarios, áreas, catálogos, validar y eliminar registros.'],
@@ -666,12 +673,19 @@ function apiRaw(req) {
 }
 async function api(action, payload) {
   let r;
+  
+  if (S.vista && !S.vista.lee.includes(action)) {
+    const ev = new Error(`Estás viendo la app como ${S.vista.nombre}: aquí no se guarda nada. Vuelve a tu usuario para hacerlo.`);
+    ev.code = 423;
+    throw ev;
+  }
   try { r = await apiRaw({ action, payload: payload || {}, token: S.token }); }
   catch (e) { throw new Error(navigator.onLine === false ? 'Sin conexión a internet' : 'No se pudo conectar con el servidor. Intenta de nuevo.'); }
   if (!r || !r.ok) {
     const err = new Error((r && r.error) || 'Error desconocido');
     err.code = r && r.code;
-    if (err.code === 401 && action !== 'auth.login' && action !== 'auth.google') { logoutLocal(); toast(err.message, 'err'); }
+    if (err.code === 401 && S.vista) salirVista('La vista terminó. Ya estás de vuelta en tu usuario.');
+    else if (err.code === 401 && action !== 'auth.login' && action !== 'auth.google') { logoutLocal(); toast(err.message, 'err'); }
     if (err.code === 428 && S.user) { S.user.debe_cambiar = true; go('#/password', true); }
     throw err;
   }
@@ -704,9 +718,11 @@ const buscarDeudor = (nombre) => {
   return l.find((x) => String(x.nombre).toLowerCase() === baja) || (clave ? l.find((x) => normNombre(x.nombre) === clave) : undefined);
 };
 
-const cobrarOn = () => !!S.cat && Array.isArray(S.cat.contactos) && S.user.rol !== 'solicitante';
+const cobrarOn = () => !!S.cat && Array.isArray(S.cat.contactos) && !['solicitante', 'registrador'].includes(S.user.rol);
 
 const v15 = () => !!S.cat && verCmp(S.cat.version || '0', '1.5.0') >= 0;
+
+const v158 = () => !!S.cat && verCmp(S.cat.version || '0', '1.5.8') >= 0;
 
 const v151 = () => !!S.cat && verCmp(S.cat.version || '0', '1.5.1') >= 0;
 const nomCat = (id) => (S.M.cat[id] ? S.M.cat[id].nombre : '');
@@ -1462,7 +1478,8 @@ function enlazarAdjuntos(el, caja, lista) {
 
 function gastoItem(g) {
   const pend = g.estatus !== 'Pagado';
-  const rb = g.cobrar_a && +g.por_cobrar > 0 ? (g.saldo_cobrar > 0 ? '<span class="tag warn">Por cobrar</span>' : '<span class="tag ok">Cobrado</span>') : '';
+  
+  const rb = cobrarOn() && g.cobrar_a && +g.por_cobrar > 0 ? (g.saldo_cobrar > 0 ? '<span class="tag warn">Por cobrar</span>' : '<span class="tag ok">Cobrado</span>') : '';
   
   
   
@@ -1583,7 +1600,9 @@ async function vInicio(_, q) {
   const mes = /^\d{4}-\d{2}$/.test(q.mes || '') ? q.mes : today().slice(0, 7);
   const nombre = (S.user.nombre || '').split(' ')[0];
   const esReg = S.user.rol === 'registrador';
-  view(`<header class="ph"><div><p class="eyebrow">${saludo()}</p><h1>${esc(nombre)}</h1></div>
+  
+  const unido = esReg && sinPestanaSol();
+  view(`<header class="ph"><div><p class="eyebrow">${saludo()}</p><h1>${esc(nombre)}</h1>${unido ? '<p class="sub">Lo que te toca pagar</p>' : ''}</div>
       ${esReg ? '' : `<div class="mswitch"><a class="icon-btn" href="#/inicio?mes=${addMonths(mes, -1)}" aria-label="Mes anterior">${ic('chevL')}</a><span>${mesLabel(mes)}</span><a class="icon-btn" href="#/inicio?mes=${addMonths(mes, 1)}" aria-label="Mes siguiente">${ic('chevR')}</a></div>`}</header>
     ${S.installEvt ? `<div class="banner">${ic('phone')}<span>Instala la app en este dispositivo</span><button class="btn sm primary" id="bInst">Instalar</button></div>` : ''}
     ${can('registrador') && !esReg ? quickActions() : ''}
@@ -1624,10 +1643,13 @@ async function vInicio(_, q) {
   if (d.porValidar) al.push(`<a class="alert" href="#/gastos?validado=no&estatus=Pagado">${ic('check')}<span><b>${d.porValidar}</b> por validar</span>${ic('chevR')}</a>`);
   if (d.pendientes.n && !esReg) al.push(`<a class="alert" href="#/gastos?estatus=Pendiente">${ic('bell')}<span><b>${plural(d.pendientes.n, 'pendiente')}</b> de pago · ${money(d.pendientes.suma.MXN || 0)}</span>${ic('chevR')}</a>`);
   
-  const porHacer = d.porHacer || (d.proximos || []).map(recComoPend), total = d.porHacerN || porHacer.length;
+  let porHacer = d.porHacer || (d.proximos || []).map(recComoPend);
+  const total = d.porHacerN || porHacer.length;
+  
+  if (unido && total > porHacer.length) { porHacer = await cargarPendientes(false); if (!ok()) return; PEND.clear(); }
   await catalogoAlDia(porHacer.map((x) => ({ asignado_id: x.encargado_id, cobrar_a: x.cobrar_a })));
   if (!ok()) return;
-  const hacer = `<section class="card" id="porHacer"><div class="card-h"><h3>${esReg ? 'Tus pagos por hacer' : 'Pagos por hacer'}</h3><a class="link" href="#/pagos">Ver todos${total > porHacer.length ? ` (${total})` : ''}</a></div>
+  const hacer = unido ? `<div id="porHacer"><div id="plist">${gruposPend(porHacer, 'No tienes pagos pendientes')}</div></div>` : `<section class="card" id="porHacer"><div class="card-h"><h3>${esReg ? 'Tus pagos por hacer' : 'Pagos por hacer'}</h3><a class="link" href="#/pagos">Ver todos${total > porHacer.length ? ` (${total})` : ''}</a></div>
       ${porHacer.length ? porHacer.map(pendItem).join('') : empty(esReg ? 'No tienes pagos pendientes' : 'Nada por pagar en los próximos días', 'check')}</section>`;
   
   const soloHoy = esReg && v151();
@@ -1833,7 +1855,7 @@ async function vGastoForm(params, q) {
     titulo = 'Nuevo gasto (copia)';
   } else if (q.rec) {
     const rec = (await getRecs()).find((x) => x.id === q.rec);
-    if (rec && esperaMonto(recComoPend(rec))) { toast('Falta el monto de esta vez. Lo pone quien te encargó el pago.', 'err'); return go('#/pagos', true); }
+    if (rec && esperaMonto(recComoPend(rec))) { toast('Falta el monto de esta vez. Lo pone quien te encargó el pago.', 'err'); return go(sinPestanaSol() ? '#/inicio' : '#/pagos', true); }
     if (rec) {
       g = Object.assign(g, { area_id: rec.area_id, concepto: rec.nombre, proveedor_id: rec.proveedor_id, categoria_id: rec.categoria_id, monto: rec.monto, moneda: rec.moneda, tipo_pago: rec.tipo_pago, cuenta_id: rec.cuenta_id, recurrente_id: rec.id });
       titulo = 'Registrar pago';
@@ -2056,7 +2078,7 @@ async function vGastoForm(params, q) {
     files.forEach((p) => { if (p.url) URL.revokeObjectURL(p.url); });
     if (res.recurrente) { S.recs = null; toast(res.recurrente.proxima ? `Siguiente pago de "${res.recurrente.nombre}": ${fdate(res.recurrente.proxima)}` : `"${res.recurrente.nombre}" quedó cubierto`); }
     else toast(fallos ? 'Guardado, pero faltaron comprobantes' : (!id && rbOn && res.gasto.cobrar_a ? `Guardado. Queda por cobrar a ${nomDeu(res.gasto.cobrar_a) || 'quien te lo reembolsa'}` : 'Guardado'));
-    if (res.heredado && !d.cobrar_a && !d.cobrar_nombre) toast(`Queda por cobrar a ${res.heredado.nombre}`);
+    if (rbEncOn() && res.heredado && !d.cobrar_a && !d.cobrar_nombre) toast(`Queda por cobrar a ${res.heredado.nombre}`);
     if (res.aviso) toast(res.aviso, 'err');
     go('#/gasto/' + gid, true);
     if (res.avisar && can('admin')) avisarGasto(gid);
@@ -2230,7 +2252,19 @@ async function cargarPendientes(todos) {
   recs.filter((r) => r.activo && r.dias <= Math.max(7, +r.anticipacion || 0) && (todos || !r.responsable_id || r.responsable_id === S.user.id)).forEach((r) => out.push(recComoPend(r)));
   return out;
 }
+
+function gruposPend(items, vacio) {
+  const sinFecha = (x) => x.dias === null || x.dias === undefined;
+  const grupos = [['Atrasados', items.filter((x) => !sinFecha(x) && x.dias < 0)], ['Para hoy', items.filter((x) => x.dias === 0)],
+    ['Próximos días', items.filter((x) => !sinFecha(x) && x.dias > 0)], ['Sin fecha', items.filter(sinFecha)]];
+  
+  const totalGrupo = (l) => { const t = l.reduce((a, x) => a + (x.moneda === 'MXN' ? +x.monto || 0 : 0), 0); return t > 0 ? money(t) : ''; };
+  return grupos.filter((gp) => gp[1].length).map((gp) => `<section class="card"><div class="card-h"><h3>${gp[0]}</h3><span class="muted" style="font-size:13px">${totalGrupo(gp[1])}</span></div>${gp[1].map(pendItem).join('')}</section>`).join('')
+    || `<section class="card">${empty(vacio, 'check')}</section>`;
+}
 async function vPagos(_, q) {
+  
+  if (sinPestanaSol()) return go('#/inicio', true);
   const ok = guard();
   const gestiona = can('asistente'), conTabs = gestiona || verTotales();
   const ver = q.ver === 'programados' && conTabs ? 'programados' : 'pendientes';
@@ -2246,14 +2280,7 @@ async function vPagos(_, q) {
     const items = await cargarPendientes(verTotales());
     await catalogoAlDia(items.map((x) => ({ asignado_id: x.encargado_id, cobrar_a: x.cobrar_a })));
     if (!ok()) return;
-    const sinFecha = (x) => x.dias === null || x.dias === undefined;
-    
-    const grupos = [['Atrasados', items.filter((x) => !sinFecha(x) && x.dias < 0)], ['Para hoy', items.filter((x) => x.dias === 0)],
-      ['Próximos días', items.filter((x) => !sinFecha(x) && x.dias > 0)], ['Sin fecha', items.filter(sinFecha)]];
-    
-    const totalGrupo = (l) => { const t = l.reduce((a, x) => a + (x.moneda === 'MXN' ? +x.monto || 0 : 0), 0); return t > 0 ? money(t) : ''; };
-    html = grupos.filter((gp) => gp[1].length).map((gp) => `<section class="card"><div class="card-h"><h3>${gp[0]}</h3><span class="muted" style="font-size:13px">${totalGrupo(gp[1])}</span></div>${gp[1].map(pendItem).join('')}</section>`).join('');
-    if (!html) html = `<section class="card">${empty(gestiona ? 'No hay pagos pendientes. Con «Encargar pago» le dices a alguien qué pagar y para cuándo.' : 'No tienes pagos pendientes', 'check')}</section>`;
+    html = gruposPend(items, gestiona ? 'No hay pagos pendientes. Con «Encargar pago» le dices a alguien qué pagar y para cuándo.' : 'No tienes pagos pendientes');
   } else {
     const items = await getRecs(true);
     await catalogoAlDia(items.map((x) => ({ asignado_id: x.responsable_id, cobrar_a: x.cobrar_a })));
@@ -2337,7 +2364,7 @@ async function modalPagar(x) {
       const r = await api('pagos.pagar', { tipo: x.tipo, id: x.id, monto, fecha: v('fecha'), tipo_pago: v('tipo_pago'), notas: v('notas'), archivos });
       files.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
       S.recs = null;
-      toast((r.recurrente && r.recurrente.proxima ? `Listo. El siguiente es el ${fdate(r.recurrente.proxima)}${r.recurrente.por_confirmar ? ', con monto por confirmar' : ''}` : 'Listo, quedó registrado') + (r.heredado ? `. Queda por cobrar a ${r.heredado.nombre}` : ''));
+      toast((r.recurrente && r.recurrente.proxima ? `Listo. El siguiente es el ${fdate(r.recurrente.proxima)}${r.recurrente.por_confirmar ? ', con monto por confirmar' : ''}` : 'Listo, quedó registrado') + (rbEncOn() && r.heredado ? `. Queda por cobrar a ${r.heredado.nombre}` : ''));
       router();
       if (r.avisar && can('admin')) avisarGasto(r.gasto.id);
     } }],
@@ -2774,7 +2801,8 @@ async function modalAvisos() {
 
 const SOL_E = { Solicitada: ['Por autorizar', 'warn'], Autorizada: ['Por pagar', 'accent'], Pagada: ['Pagada', 'ok'], Rechazada: ['Rechazada', 'danger'], Cancelada: ['Cancelada', ''] };
 function swPagos(on) {
-  if (esSolicitante()) return '';
+  
+  if (esSolicitante() || sinPestanaSol()) return '';
   return `<nav class="sw hide-d"><a href="#/pagos" class="${on === 'rec' ? 'on' : ''}">Por hacer</a><a href="#/solicitudes" class="${on === 'sol' ? 'on' : ''}">Solicitudes</a>${cobrarOn() && verTotales() ? `<a href="#/cobrar" class="${on === 'cob' ? 'on' : ''}">Por cobrar</a>` : ''}</nav>`;
 }
 
@@ -2795,19 +2823,22 @@ function solItem(s) {
 async function vSols(_, q) {
   const ok = guard();
   const e = q.e || 'activas';
-  view(`<header class="ph"><div><h1>${esSolicitante() ? 'Mis solicitudes' : 'Solicitudes de pago'}</h1><p class="sub">${can('admin') ? 'Lo que te piden pagar: autoriza y encárgale el pago a alguien' : 'Pagos solicitados y su seguimiento'}</p></div>
+  
+  const soloMias = sinPestanaSol();
+  view(`<header class="ph"><div><h1>${esSolicitante() || soloMias ? 'Mis solicitudes' : 'Solicitudes de pago'}</h1><p class="sub">${can('admin') ? 'Lo que te piden pagar: autoriza y encárgale el pago a alguien' : soloMias ? 'Lo que tú pediste y cómo va' : 'Pagos solicitados y su seguimiento'}</p></div>
       <div class="ph-actions">${S.user.rol !== 'consulta' ? `<a class="btn sm primary" href="#/solicitud/nueva">${ic('plus')}<span>Solicitar pago</span></a>` : ''}</div></header>
     ${swPagos('sol')}<div id="stabs"></div>
     <section class="card" style="padding:4px 12px"><div id="slist"><div class="skel h200" style="margin:12px 0"></div></div></section>`);
-  const items = (await api('sol.list')).items;
+  const todas = (await api('sol.list')).items, items = soloMias ? todas.filter((x) => String(x.solicitante_id) === String(S.user.id)) : todas;
   await catalogoAlDia(items);
   if (!ok()) return;
-  const filtros = [['activas', 'En proceso', (x) => x.estatus === 'Solicitada' || x.estatus === 'Autorizada'], ['Solicitada', 'Por autorizar', (x) => x.estatus === 'Solicitada'],
-    ['Autorizada', 'Por pagar', (x) => x.estatus === 'Autorizada']]
-    .concat(sinHistorial() && v151() ? [['hoy', 'Atendidas hoy', (x) => x.estatus !== 'Solicitada' && x.estatus !== 'Autorizada']] : [['Pagada', 'Pagadas', (x) => x.estatus === 'Pagada'], ['todas', 'Todas', () => true]]);
+  const enProceso = ['activas', 'En proceso', (x) => x.estatus === 'Solicitada' || x.estatus === 'Autorizada'], deHoy = ['hoy', 'Atendidas hoy', (x) => x.estatus !== 'Solicitada' && x.estatus !== 'Autorizada'];
+  const filtros = soloMias ? [enProceso].concat(v151() ? [deHoy] : [])
+    : [enProceso, ['Solicitada', 'Por autorizar', (x) => x.estatus === 'Solicitada'], ['Autorizada', 'Por pagar', (x) => x.estatus === 'Autorizada'], ['Pagada', 'Pagadas', (x) => x.estatus === 'Pagada'], ['todas', 'Todas', () => true]];
   const act = filtros.find((f) => f[0] === e) || filtros[0];
   $('#stabs').innerHTML = `<nav class="tabs">${filtros.map((f) => { const n = items.filter(f[2]).length; return `<a href="#/solicitudes${f[0] === 'activas' ? '' : '?e=' + f[0]}" class="${f === act ? 'on' : ''}">${f[1]}${n && f[0] !== 'todas' && f[0] !== 'Pagada' ? ' · ' + n : ''}</a>`; }).join('')}</nav>`;
-  $('#slist').innerHTML = `<div class="list">${items.filter(act[2]).map(solItem).join('')}</div>` + (items.filter(act[2]).length ? '' : empty(e === 'activas' ? 'No hay solicitudes en proceso' : 'Sin solicitudes en esta vista', 'inbox'));
+  $('#slist').innerHTML = `<div class="list">${items.filter(act[2]).map(solItem).join('')}</div>` + (items.filter(act[2]).length ? ''
+    : empty(soloMias ? (act[0] === 'activas' ? 'No has pedido ningún pago. Lo que te toca pagar está en tu inicio.' : 'Hoy no se atendió ninguna solicitud tuya') : e === 'activas' ? 'No hay solicitudes en proceso' : 'Sin solicitudes en esta vista', 'inbox'));
 }
 async function vSolForm(params) {
   const ok = guard();
@@ -2995,7 +3026,10 @@ async function vSol(params) {
     moneda: s.moneda || 'MXN', pide_comprobante: !!s.pide_comprobante, tipo_pago: s.tipo_pago || '', notas: s.nota_decision || s.notas || '', archivos: r.archivos.length, pago: r.pago,
     cobrar_a: s.cobrar_a || '', por_cobrar: +s.por_cobrar || 0 });
   const enCurso = s.estatus === 'Solicitada' || s.estatus === 'Autorizada';
-  view(`<a class="back" href="#/solicitudes">${ic('chevL')}Solicitudes</a>
+  const esMia = String(s.solicitante_id) === String(S.user.id);
+  const vuelve = sinPestanaSol() ? (esMia ? ['#/solicitudes', 'Mis solicitudes'] : ['#/inicio', 'Inicio']) : ['#/solicitudes', 'Solicitudes'];
+  if (sinPestanaSol() && !esMia) setNav('inicio');
+  view(`<a class="back" href="${vuelve[0]}">${ic('chevL')}${vuelve[1]}</a>
     <div class="form-cols">
     <section class="card">
       <p class="eyebrow"><i class="dot" style="background:${esc(colArea(s.area_id))};margin-right:6px"></i>${esc(nomArea(s.area_id))} · Solicitud ${esc(s.folio)}</p>
@@ -3441,11 +3475,13 @@ async function vAdmin(params) {
     const areasTxt = (u) => (u.rol === 'admin' || u.areas === '*' ? 'Todas las áreas' : u.areas.split(',').filter(Boolean).map(nomArea).join(', ') || 'Sin áreas');
     cont.innerHTML = `<section class="card" style="padding:4px 12px">${r.items.map((u) => `<div class="li" data-id="${esc(u.id)}">
         <div class="li-main"><b>${esc(u.nombre)} <span class="muted" style="font-weight:500">@${esc(u.usuario)}</span></b><small>${esc(ROL[u.rol] ? ROL[u.rol][0] : u.rol)} · ${esc(areasTxt(u))}</small>
-        <small>${u.ultimo_acceso ? 'Último acceso: ' + esc(fdt(u.ultimo_acceso)) : 'Aún no entra'}</small></div>
+        <small>${u.ultimo_acceso ? 'Último acceso: ' + esc(fdt(u.ultimo_acceso)) : 'Aún no entra'}</small>
+        ${v158() && u.activo && u.rol !== 'admin' ? `<div style="margin-top:8px"><button type="button" class="btn sm" data-ver-como="${esc(u.id)}">${ic('eye')}Ver como ${esc(String(u.nombre || '').trim().split(/\s+/)[0] || u.usuario)}</button></div>` : ''}</div>
         ${u.activo ? (u.debe_cambiar ? '<span class="tag warn">Contraseña temporal</span>' : '') : '<span class="tag danger">Inactivo</span>'}${ic('chevR', 'muted')}</div>`).join('')}</section>
-      <p class="hint">${ic('shield')} Las contraseñas se guardan cifradas: nadie puede verlas, ni tú. Si alguien olvida la suya, restablécela aquí y se genera una temporal.</p>`;
+      <p class="hint">${ic('shield')} Las contraseñas se guardan cifradas: nadie puede verlas, ni tú. Si alguien olvida la suya, restablécela aquí y se genera una temporal.${v158() ? ' Con <b>Ver como…</b> abres la app tal como la ve esa persona, sin su contraseña y solo para mirar: desde ahí no se guarda nada.' : ''}</p>`;
     $('#bNew').addEventListener('click', () => formUsuario(null));
     $$('.li', cont).forEach((li) => li.addEventListener('click', () => formUsuario(r.items.find((u) => u.id === li.dataset.id))));
+    $$('[data-ver-como]', cont).forEach((bt) => bt.addEventListener('click', (ev) => { ev.stopPropagation(); verComo(r.items.find((u) => u.id === bt.dataset.verComo)); }));
     return;
   }
   if (tab === 'config') {
@@ -3636,7 +3672,8 @@ function mostrarCredenciales(nombre, usuario, temporal) {
 function vMas() {
   view(`<header class="ph"><div><h1>Más</h1><p class="sub">${esc(S.user.nombre)} · ${esc(ROL[S.user.rol][0])}</p></div></header>
     <section class="card" style="padding:4px 12px">
-      ${esSolicitante() || sinHistorial() ? '' : `<a class="li" href="#/solicitudes">${ic('inbox')}<div class="li-main"><b>Solicitudes de pago</b><small>Pedir, autorizar y dar seguimiento</small></div>${ic('chevR', 'muted')}</a>`}
+      ${esSolicitante() ? '' : sinPestanaSol() ? `<a class="li" href="#/solicitudes" id="lMias">${ic('inbox')}<div class="li-main"><b>Mis solicitudes</b><small>Lo que tú pediste y cómo va</small></div>${ic('chevR', 'muted')}</a>`
+        : `<a class="li" href="#/solicitudes">${ic('inbox')}<div class="li-main"><b>Solicitudes de pago</b><small>Pedir, autorizar y dar seguimiento</small></div>${ic('chevR', 'muted')}</a>`}
       ${cobrarOn() && verTotales() ? `<a class="li" href="#/cobrar">${ic('cobrar')}<div class="li-main"><b>Por cobrar</b><small>Lo que te van a reembolsar</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${verTotales() ? `<a class="li" href="#/reportes">${ic('chart')}<div class="li-main"><b>Reportes</b><small>Totales por área, tipo de pago y proveedor</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${can('asistente') ? `<a class="li" href="#/admin">${ic('sliders')}<div class="li-main"><b>${can('admin') ? 'Administración' : 'Proveedores'}</b><small>${can('admin') ? 'Usuarios, áreas, cuentas y configuración' : 'Catálogo de proveedores'}</small></div>${ic('chevR', 'muted')}</a>` : ''}
@@ -3673,12 +3710,15 @@ function vPassword() {
 const verTotales = () => !['registrador', 'solicitante'].includes(S.user.rol);
 
 const sinHistorial = () => S.user.rol === 'registrador';
+
+const sinPestanaSol = () => sinHistorial() && v15();
 const listaGastos = () => (sinHistorial() ? ['#/inicio', 'Inicio'] : ['#/gastos', 'Gastos']);
 const esSolicitante = () => S.user.rol === 'solicitante';
 function navItems() {
   if (esSolicitante()) return [['inicio', '#/inicio', 'home', 'Inicio'], ['solicitudes', '#/solicitudes', 'inbox', 'Mis solicitudes']];
-  const n = [['inicio', '#/inicio', 'home', 'Inicio'], ['gastos', '#/gastos', 'list', 'Gastos'], ['pagos', '#/pagos', 'repeat', 'Pagos por hacer'], ['solicitudes', '#/solicitudes', 'inbox', 'Solicitudes']];
+  const n = [['inicio', '#/inicio', 'home', 'Inicio'], ['gastos', '#/gastos', 'list', 'Gastos'], ['pagos', '#/pagos', 'repeat', 'Pagos por hacer'], ['solicitudes', '#/solicitudes', 'inbox', sinPestanaSol() ? 'Mis solicitudes' : 'Solicitudes']];
   if (sinHistorial()) n.splice(1, 1); 
+  if (sinPestanaSol()) n.splice(1, 1); 
   if (cobrarOn() && verTotales()) n.push(['cobrar', '#/cobrar', 'cobrar', 'Por cobrar']);
   if (verTotales()) n.push(['reportes', '#/reportes', 'chart', 'Reportes']);
   if (can('asistente')) n.push(['admin', '#/admin', 'sliders', can('admin') ? 'Administración' : 'Proveedores']);
@@ -3686,7 +3726,8 @@ function navItems() {
 }
 function renderShell() {
   const items = navItems();
-  $('#app').innerHTML = `<div class="shell">
+  document.body.classList.toggle('en-vista', !!S.vista);
+  $('#app').innerHTML = `${S.vista ? `<div class="vista" id="vista" role="status">${ic('eye')}<span class="vista-t">Viendo como <b>${esc(S.vista.nombre)}</b><span class="hide-m"> · solo para mirar: aquí no se guarda nada</span></span><button type="button" class="btn" id="bSalirVista">Volver a mi usuario</button></div>` : ''}<div class="shell">
     <aside class="side"><div class="brand">${LOGO}<div><b class="wm">ARCA<span>PAY</span></b><small>${esc(S.user.nombre)}</small></div></div>
       ${can('registrador') ? `<button class="btn primary block" id="sideNew" style="margin-bottom:16px">${ic('plus')}Registrar gasto</button>` : ''}
       ${esSolicitante() ? `<a class="btn primary block" href="#/solicitud/nueva" style="margin-bottom:16px">${ic('send')}Solicitar pago</a>` : ''}
@@ -3696,6 +3737,7 @@ function renderShell() {
     <nav class="tabbar">
       <a href="#/inicio" data-nav="inicio">${ic('home')}<span>Inicio</span></a>
       ${esSolicitante() ? `<a href="#/solicitudes" data-nav="solicitudes">${ic('inbox')}<span>Solicitudes</span></a><a class="fab" href="#/solicitud/nueva" aria-label="Solicitar pago">${ic('plus')}</a>`
+        : sinPestanaSol() ? `<button class="fab" id="fab" aria-label="Registrar">${ic('plus')}</button>`
         : sinHistorial() ? `<a href="#/pagos" data-nav="pagos">${ic('repeat')}<span>Pagos</span></a>
       <button class="fab" id="fab" aria-label="Registrar">${ic('plus')}</button>
       <a href="#/solicitudes" data-nav="solicitudes">${ic('inbox')}<span>Solicitudes</span></a>`
@@ -3706,20 +3748,63 @@ function renderShell() {
     </nav></div>`;
   const fab = $('#fab'); if (fab) fab.addEventListener('click', hojaCaptura);
   const sn = $('#sideNew'); if (sn) sn.addEventListener('click', hojaCaptura);
+  const sv = $('#bSalirVista'); if (sv) sv.addEventListener('click', () => salirVista());
+}
+
+async function verComo(u) {
+  const b = busy('Abriendo su pantalla…'), yo = { token: S.token, user: S.user };
+  try {
+    const r = await api('auth.verComo', { id: u.id });
+    S.vista = { token: yo.token, user: yo.user, nombre: String(r.user.nombre || '').trim().split(/\s+/)[0] || r.user.usuario, lee: r.lee || [] };
+    S.token = r.token; S.user = r.user; S.pend = [];
+    await loadInit();
+  } catch (e) {
+    if (S.vista) { S.vista = null; S.token = yo.token; S.user = yo.user; await loadInit().catch(() => {}); }
+    b.close();
+    toast(e.message, 'err');
+    return;
+  }
+  b.close();
+  $$('.modal-wrap').forEach((x) => x.remove());
+  renderShell();
+  go('#/inicio');
+  toast(`Estás viendo la app como ${S.vista.nombre}. Es solo para mirar: aquí no se guarda nada.`);
+}
+async function salirVista(aviso) {
+  const v = S.vista;
+  if (!v) return;
+  const pase = S.token;
+  S.vista = null; S.token = v.token; S.user = v.user; S.pend = [];
+  apiRaw({ action: 'auth.logout', payload: {}, token: pase }).catch(() => {}); 
+  $$('.modal-wrap').forEach((x) => x.remove());
+  try { await loadInit(); } catch (e) { return; } 
+  renderShell();
+  go('#/admin/usuarios');
+  if (aviso) toast(aviso);
 }
 document.addEventListener('click', async (ev) => {
   const lo = ev.target.closest('[data-logout]');
   if (!lo) return;
   ev.preventDefault();
+  if (S.vista) { salirVista(); return; } 
   try { await api('auth.logout'); } catch (e) {}
   logoutLocal();
 });
+
+
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest && ev.target.closest('a[data-nav]');
+  if (!a || a.getAttribute('href') !== (location.hash || '#/inicio') || $('.modal-wrap')) return;
+  ev.preventDefault();
+  router();
+});
 function setNav(key) {
   
-  const conSol = !!$('.tabbar [data-nav=solicitudes]');
+  
+  const conSol = !!$('.tabbar [data-nav=solicitudes]'), enMas = ['reportes', 'admin', 'password'].concat(sinPestanaSol() ? ['solicitudes'] : []);
   if (key === 'gastos' && !$('[data-nav=gastos]')) key = 'inicio'; 
-  $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === key || (!!a.closest('.tabbar') && a.dataset.nav === 'mas' && ['reportes', 'admin', 'password'].includes(key)) ||
-    (!!a.closest('.tabbar') && a.dataset.nav === 'pagos' && (key === 'cobrar' || (key === 'solicitudes' && !conSol)))));
+  $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === key || (!!a.closest('.tabbar') && a.dataset.nav === 'mas' && enMas.includes(key)) ||
+    (!!a.closest('.tabbar') && a.dataset.nav === 'pagos' && (key === 'cobrar' || (key === 'solicitudes' && !conSol && !sinPestanaSol())))));
   $$('[data-nav]').forEach((a) => { if (a.classList.contains('on')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
 }
 const ROUTES = [

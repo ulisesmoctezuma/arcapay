@@ -172,6 +172,28 @@ details.more summary::-webkit-details-marker{display:none}
 .gi-l+.gi-l{margin-top:3px}
 .gi-l>.gi-t,.gi-l>.gi-s{flex:1;min-width:0;margin-top:0}
 .gi-l>.gi-m,.gi-l>.gi-f{flex:none;margin-top:0}
+/* Gastos en la laptop: la misma lista, acomodada como tabla (fecha, descripción, área, proveedor, estado y monto) cuando su tarjeta es ancha.
+   Las columnas miden lo mismo en todos los renglones porque no dependen del contenido. En el teléfono no cambia nada. */
+#glist{container-type:inline-size}
+.gt-h{display:none}
+@container (min-width:780px){
+  #glist .gt-h,#glist .gi{display:grid;grid-template-columns:76px minmax(0,2.25fr) minmax(0,1.75fr) minmax(0,1.3fr) 140px 116px;gap:0 14px;align-items:center}
+  #glist .gt-h{position:sticky;top:0;z-index:2;background:var(--surface);padding:12px 4px 8px;border-bottom:1px solid var(--line);font-size:12px;font-weight:600;color:var(--muted)}
+  #glist .gt-h .r{text-align:right}
+  #glist .gi{padding:10px 4px}
+  #glist .gi-b,#glist .gi-l,#glist .gi-s{display:contents}
+  #glist .gc-sep{display:none}
+  #glist .gi>.dot,#glist .gi-t,#glist .gi-m,#glist .gi-f,#glist .gc-f,#glist .gc-p,#glist .gc-a{grid-row:1;min-width:0}
+  #glist .gc-f{grid-column:1}
+  #glist .gi-t{grid-column:2}
+  #glist .gi>.dot{grid-column:3;justify-self:start}
+  #glist .gc-a{grid-column:3;padding-left:16px}
+  #glist .gc-p{grid-column:4}
+  #glist .gi-f{grid-column:5;justify-content:flex-start;flex-wrap:wrap;margin-top:0}
+  #glist .gi-m{grid-column:6;text-align:right}
+  #glist .gc-f,#glist .gc-p,#glist .gc-a{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #glist .gi-t,#glist .gc-p,#glist .gc-a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere}
+}
 .mini{display:inline-flex;align-items:center;gap:2px;font-size:11px;color:var(--muted)}
 .mini .ic{width:13px;height:13px}
 .mini.ok{color:var(--ok)}.mini.warn{color:var(--warn)}
@@ -196,12 +218,10 @@ details.more summary::-webkit-details-marker{display:none}
 .ri-tags{grid-column:2 / -1;grid-row:3}
 .ri-act{grid-column:1 / -1;grid-row:4;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;margin-top:8px}
 .ri-act:empty{display:none}
-.ri-espera{font-size:12px;color:var(--muted);margin-right:auto;padding-left:60px}
 @container (min-width:560px){
   .ri{display:flex;align-items:center;gap:12px}
   .ri-main{display:block;flex:1;min-width:0}
   .ri-act{flex:none;flex-wrap:nowrap;margin-top:0}
-  .ri-espera{margin-right:0;padding-left:0}
 }
 .ri:last-child{border-bottom:0}
 .ri-date{width:48px;flex:none;text-align:center;border:1px solid var(--line);border-radius:10px;padding:5px 0;background:var(--surface2)}
@@ -372,6 +392,9 @@ dl.kv dd{margin:0;word-break:break-word}
 .rb-box .chk small{display:block;color:var(--muted);font-size:12px}
 .rb-box .hint{margin:-4px 0 12px}
 .ri-tags{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.ri-pedido{display:block}
+.ri-pedido .ic{display:inline-block;vertical-align:-2px;margin-right:2px}
+.no-corta{white-space:nowrap}
 .chk small{display:block;color:var(--muted);font-size:12px;font-weight:400}
 .mto-pc{display:block;font-size:12px;font-weight:600;line-height:1.3;color:var(--warn);text-align:right}
 .det-pc{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 8px}
@@ -451,7 +474,7 @@ details.pay-mas summary .ic{width:15px;height:15px}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.5.5';
+const APP_VERSION = '1.5.6';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -516,6 +539,14 @@ const ICONS = {
   send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
   cobrar: '<circle cx="12" cy="12" r="9.5"/><path d="M15.5 8.5l-7 7M8.5 10v5.5H14"/>',
   eye: '<path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.870M16 3.130a4 4 0 0 1 0 7.750"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
+  briefcase: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  card: '<rect x="1" y="4" width="22" height="16" rx="2"/><path d="M1 10h22"/>',
+  tag: '<path d="M20.600 13.400l-7.200 7.200a2 2 0 0 1-2.800 0L2 12V2h10l8.600 8.600a2 2 0 0 1 0 2.800z"/><path d="M7 7h.01"/>',
+  chat: '<path d="M21 11.500a8.400 8.400 0 0 1-.900 3.800 8.500 8.500 0 0 1-7.600 4.700 8.400 8.400 0 0 1-3.800-.900L3 21l1.900-5.700a8.400 8.400 0 0 1-.900-3.800 8.500 8.500 0 0 1 4.700-7.600 8.400 8.400 0 0 1 3.800-.900h.500a8.500 8.500 0 0 1 8 8z"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  monto: '<path d="M12 1v22M17 5H9.500a3.500 3.500 0 0 0 0 7h5a3.500 3.500 0 0 1 0 7H6"/>',
   eyeoff: '<path d="M10 4.7a9.6 9.6 0 0 1 2-.2c6.5 0 10.5 7.5 10.5 7.5a17 17 0 0 1-2.6 3.6M6.2 6.3A17.300 17.300 0 0 0 1.500 12s4 7.500 10.500 7.500a9.800 9.800 0 0 0 5.700-1.900M9.900 9.900a3 3 0 0 0 4.200 4.200"/><path d="M2 2l20 20"/>'
 };
 const ic = (n, cls) => `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
@@ -1433,10 +1464,14 @@ function gastoItem(g) {
   const pend = g.estatus !== 'Pagado';
   const rb = g.cobrar_a && +g.por_cobrar > 0 ? (g.saldo_cobrar > 0 ? '<span class="tag warn">Por cobrar</span>' : '<span class="tag ok">Cobrado</span>') : '';
   
+  
+  
+  const datos = [['gc-f', fdateS(g.fecha), ''], ['gc-p', nomProv(g.proveedor_id), 1], ['gc-a', nomArea(g.area_id), 1]].filter((x) => x[1])
+    .map((x) => `<span class="${x[0]}"${x[2] ? ` title="${esc(x[1])}"` : ''}>${esc(x[1])}</span>`).join('<span class="gc-sep"> · </span>');
   return `<a class="gi" href="#/gasto/${esc(g.id)}">
     <i class="dot" style="background:${esc(colArea(g.area_id))}"></i>
-    <div class="gi-b"><div class="gi-l"><div class="gi-t">${esc(g.concepto)}</div><div class="gi-m ${pend ? 'dim' : ''}">${money(g.monto, g.moneda)}</div></div>
-      <div class="gi-l"><div class="gi-s">${esc([fdateS(g.fecha), nomProv(g.proveedor_id), nomArea(g.area_id)].filter(Boolean).join(' · '))}</div>
+    <div class="gi-b"><div class="gi-l"><div class="gi-t" title="${esc(g.concepto)}">${esc(g.concepto)}</div><div class="gi-m ${pend ? 'dim' : ''}">${money(g.monto, g.moneda)}</div></div>
+      <div class="gi-l"><div class="gi-s">${datos}</div>
       <div class="gi-f">${pend ? `<span class="tag ${g.estatus === 'Pendiente' ? 'warn' : ''}">${esc(g.estatus)}</span>` : ''}${rb}
       ${g.archivos ? `<span class="mini" title="Comprobantes">${ic('clip')}${g.archivos}</span>` : (pend ? '' : '<span class="mini warn">Sin comprobante</span>')}
       ${truthy(g.validado) ? `<span class="mini ok" title="Validado" aria-label="Validado">${ic('check')}</span>` : ''}</div></div></div></a>`;
@@ -1464,7 +1499,7 @@ function recComoPend(r) {
     tipo: 'rec', id: r.id, area_id: r.area_id, concepto: r.nombre, categoria_id: r.categoria_id || '', proveedor_id: r.proveedor_id, monto: +r.monto || 0, moneda: r.moneda || 'MXN',
     fecha: r.proxima || '', dias: r.dias === 9999 ? null : r.dias, estado: r.estado, encargado_id: r.responsable_id || '', urgente: false, pide_comprobante: truthy(r.pide_comprobante),
     tipo_pago: r.tipo_pago || '', notas: r.notas || '', archivos: v15() ? -1 : 0, avisar: '', frecuencia: r.frecuencia, puede_pagar: can('registrador') && !!r.activo,
-    cobrar_a: r.cobrar_a || '', por_cobrar: +r.por_cobrar || 0, monto_variable: truthy(r.monto_variable)
+    cobrar_a: r.cobrar_a || '', por_cobrar: +r.por_cobrar || 0, monto_variable: truthy(r.monto_variable), pidio: r.pidio || null
   };
 }
 function pendItem(x) {
@@ -1480,10 +1515,10 @@ function pendItem(x) {
     <div class="ri-date ${esc(x.estado || '')}">${x.fecha ? cajaFecha(x.fecha) : ic('bell')}</div>
     <div class="ri-main"><div class="ri-t">${esc(x.concepto)}${x.urgente ? ' <span class="tag danger">Urgente</span>' : ''}</div>
       <div class="ri-s">${esc([nomArea(x.area_id), nomCat(x.categoria_id), quien].filter(Boolean).join(' · '))}</div>
-      <div class="ri-tags"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${x.pide_comprobante ? `<span class="mini">${ic('clip')}con comprobante</span>` : ''}${rbEncMini(x)}</div></div>
+      <div class="ri-tags"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${x.pide_comprobante ? `<span class="mini">${ic('clip')}con comprobante</span>` : ''}${rbEncMini(x)}${estadoMonto(x)}</div></div>
     <div class="ri-r">${montoFila(x)}</div>
     <div class="ri-act">${puedePonerMonto(x) ? `${ver}<button class="btn sm primary" data-poner-monto="${esc(k)}">Poner monto</button>`
-      : esperaMonto(x) ? `<span class="ri-espera">${ESPERA_MONTO}</span>${ver}`
+      : esperaMonto(x) ? `${ver}${puedePedirMonto(x) ? `<button class="btn sm primary" data-pedir-monto="${esc(k)}">${pedirTxt(x)}</button>` : ''}`
         : `${ver}${x.puede_pagar ? `<button class="btn sm primary" data-pagar="${esc(k)}">Ya lo pagué</button>` : ''}`}</div>
   </div>`;
 }
@@ -1494,16 +1529,17 @@ function recItem(r) {
     <div class="ri-date ${esc(r.estado)}">${cajaFecha(r.proxima || today())}</div>
     <div class="ri-main"><div class="ri-t">${esc(r.nombre)}</div>
       <div class="ri-s">${esc([nomArea(r.area_id), FREQ[r.frecuencia] || '', r.responsable_id ? 'Lo paga ' + nomUser(r.responsable_id) : 'Sin encargado'].filter(Boolean).join(' · '))}</div>
-      <div class="ri-tags"><span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span>${rbEncMini(r)}</div></div>
+      <div class="ri-tags"><span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span>${rbEncMini(r)}${r.activo ? pedidoMini(recComoPend(r)) : ''}</div></div>
     <div class="ri-r">${montoFila(r)}</div>
     <div class="ri-act">${can('asistente') ? `<button class="btn sm ghost" data-edit-rec="${esc(r.id)}" aria-label="Editar">${ic('edit')}</button>` : ''}${r.activo && puedePonerMonto(recComoPend(r)) ? `<button class="btn sm primary" data-poner-monto="rec:${esc(r.id)}">Poner monto</button>`
       : can('registrador') && r.activo ? `<button class="btn sm" data-pagar="rec:${esc(r.id)}">Ya lo pagué</button>` : ''}</div>
   </div>`;
 }
 document.addEventListener('click', async (ev) => {
-  const t = ev.target.closest && ev.target.closest('[data-pagar],[data-edit-rec],[data-ver-pago],[data-poner-monto]');
+  const t = ev.target.closest && ev.target.closest('[data-pagar],[data-edit-rec],[data-ver-pago],[data-poner-monto],[data-pedir-monto]');
   if (!t) return;
   ev.preventDefault();
+  if (t.dataset.pedirMonto) { const pm = PEND.get(t.dataset.pedirMonto); if (pm) pedirMonto(pm, t); return; }
   if (t.dataset.ponerMonto) { const m = PEND.get(t.dataset.ponerMonto); if (m) modalMonto(m); return; }
   if (t.dataset.verPago) { const v = PEND.get(t.dataset.verPago); if (v) modalVerPago(v); return; }
   if (t.dataset.pagar) { const x = PEND.get(t.dataset.pagar); if (x) modalPagar(x); return; }
@@ -1576,6 +1612,8 @@ async function vInicio(_, q) {
   const vs = can('admin') && S.cat.version ? verCmp(APP_VERSION, S.cat.version) : 0;
   if (vs > 0) alVer.push(`<div class="alert warn">${ic('alert')}<span>Esta app ya es la versión ${APP_VERSION}, pero el servidor sigue en la ${esc(S.cat.version)}. Reemplaza <b>Code.gs</b> en Apps Script y publica una versión nueva para usar lo nuevo.</span></div>`);
   if (vs < 0) alVer.push(`<div class="alert warn">${ic('alert')}<span>El servidor ya es la versión ${esc(S.cat.version)} y esta pantalla sigue en la ${APP_VERSION}. ${IS_GAS ? 'Reemplaza también <b>Index.html</b> en Apps Script.' : 'Sube el <b>index.html</b> y el <b>sw.js</b> nuevos a GitHub; si ya lo hiciste, cierra la app y vuelve a abrirla.'}</span></div>`);
+  const pm = d.pidenMonto || {};
+  if (pm.n) al.push(`<a class="alert warn" href="#/pagos" id="aPiden">${ic('monto')}<span>${pm.n === 1 ? `<b>${esc(String(pm.nombre || '').trim().split(/\s+/)[0] || 'Quien paga')}</b> pidió el monto de ${esc(pm.concepto)}` : `<b>${plural(pm.n, 'pago')}</b> esperan que pongas el monto`}</span>${ic('chevR')}</a>`);
   if (d.avisos) al.push(`<a class="alert warn" href="#" id="aAvisos">${ic('send')}<span><b>${plural(d.avisos, 'aviso')}</b> por enviar por WhatsApp</span>${ic('chevR')}</a>`);
   if (ds.porAutorizar) al.push(`<a class="alert warn" href="#/solicitudes?e=Solicitada">${ic('inbox')}<span><b>${plural(ds.porAutorizar, 'solicitud', 'solicitudes')}</b> de pago por autorizar</span>${ic('chevR')}</a>`);
   if (ds.porPagar && !d.porHacer) al.push(`<a class="alert warn" href="#/solicitudes?e=Autorizada">${ic('send')}<span><b>${plural(ds.porPagar, 'pago')}</b> que te encargaron hacer</span>${ic('chevR')}</a>`);
@@ -1686,6 +1724,8 @@ async function vGastos(_, q) {
   });
   await cargarLista(f, 0, ok);
 }
+
+const GT_H = '<div class="gt-h" aria-hidden="true"><span>Fecha</span><span>Descripción</span><span>Área</span><span>Proveedor</span><span>Estado</span><span class="r">Monto</span></div>';
 async function cargarLista(f, offset, ok) {
   const PAGE = 60;
   const r = await api('gastos.list', Object.assign(filtrosApi(f), { limit: PAGE, offset }));
@@ -1694,7 +1734,7 @@ async function cargarLista(f, offset, ok) {
   const rbs = sumaTxt(r.reembolsable);
   $('#gsum').textContent = `${plural(r.total, 'registro')} · ${sum}${rbs ? ` · ${rbs} reembolsables` : ''}`;
   const cont = $('#glist');
-  if (!offset) { cont.dataset.lastMes = ''; cont.innerHTML = r.items.length ? '' : empty(f.q ? 'Sin resultados para tu búsqueda' : 'No hay registros con estos filtros'); }
+  if (!offset) { cont.dataset.lastMes = ''; cont.innerHTML = r.items.length ? GT_H : empty(f.q ? 'Sin resultados para tu búsqueda' : 'No hay registros con estos filtros'); }
   const btn = $('#bMas'); if (btn) btn.remove();
   let lastMes = cont.dataset.lastMes || '';
   let html = '';
@@ -2242,6 +2282,7 @@ async function modalVerPago(x) {
       <p class="vp-cuando"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${cuando.length ? ' · ' + esc(cuando.join(' · ')) : ''}</p>
       ${x.notas ? `<p class="hint" style="margin:0 0 12px;font-size:13px">Indicaciones: ${esc(x.notas)}</p>` : ''}
       ${montoPend(x) ? `<p class="hint" data-pc-nota style="margin:0 0 12px;font-size:13px">${puedePonerMonto(x) ? 'El monto de este pago cambia cada vez y falta el de esta vez.' : 'El monto de este pago cambia cada vez y todavía no está el de esta vez. En cuanto te lo pongan, aquí aparece «Ya lo pagué».'}</p>` : ''}
+      ${pedido(x) ? `<p class="hint ${pedido(x).por === S.user.id ? 'ok' : ''}" data-pedido-nota style="margin:-6px 0 12px;font-size:13px${puedePonerMonto(x) ? ';color:var(--warn)' : ''}">${pedidoHtml(pedido(x))}</p>` : ''}
       ${rbEncTxt(x) ? `<p class="hint" data-rb-nota style="margin:0 0 12px;font-size:13px">${esc(rbEncTxt(x))}: al registrar el pago queda en «Por cobrar».</p>` : ''}
       ${bloquePago(pago, x)}
       ${docs.length ? `<div class="fld"><span>Adjuntos</span><div class="chips-row">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div></div>` : ''}
@@ -2252,7 +2293,9 @@ async function modalVerPago(x) {
       if (r) formPago(r);
     } } : null, x.tipo === 'sol' ? { label: 'Abrir la solicitud', onClick: () => { go('#/solicitud/' + x.id); } } : null, '|', { label: 'Cerrar', cls: 'ghost' },
       
-      x.puede_pagar && !esperaMonto(x) ? { label: 'Ya lo pagué', cls: puedePonerMonto(x) ? '' : 'primary', onClick: async () => { await modalPagar(Object.assign({}, x, { pago })); } } : null].filter(Boolean),
+      x.puede_pagar && !esperaMonto(x) ? { label: 'Ya lo pagué', cls: puedePonerMonto(x) ? '' : 'primary', onClick: async () => { await modalPagar(Object.assign({}, x, { pago })); } } : null,
+      
+      puedePedirMonto(x) ? { label: pedirTxt(x), cls: 'primary', onClick: async () => { await pedirMonto(x); } } : null].filter(Boolean),
     onMount: (el, cerrar) => {
       $$('[data-doc]', el).forEach((b) => b.addEventListener('click', () => verArchivo(docs.find((a) => a.id === b.dataset.doc), null)));
       const bm = $('[data-vp-monto]', el);
@@ -2488,6 +2531,40 @@ const puedePonerMonto = (x) => v154() && can('asistente') && x.tipo !== 'sol' &&
 
 const esperaMonto = (x) => montoPend(x) && !(can('asistente') && x.tipo !== 'sol');
 const ESPERA_MONTO = 'Espera el monto para pagarlo';
+
+
+
+
+const v156 = () => !!S.cat && verCmp(S.cat.version || '0', '1.5.6') >= 0;
+
+const pedido = (x) => (v156() && montoPend(x) && x.pidio && x.pidio.por ? x.pidio : null);
+
+const pedidoHtml = (p) => `${esc(p.por === S.user.id ? 'Ya pediste' : (String(p.nombre || nomUser(p.por)).trim().split(/\s+/)[0] || 'Quien paga') + ' pidió')} el monto · <span class="no-corta">${esc(fdt(p.el))}</span>`;
+
+const puedePedirMonto = (x) => v156() && esperaMonto(x) && !!x.puede_pagar && !(pedido(x) && pedido(x).hoy);
+const pedirTxt = (x) => (pedido(x) ? 'Pedir otra vez' : 'Pedir el monto');
+
+function pedidoMini(x) {
+  const p = pedido(x);
+  if (!p) return '';
+  const mio = p.por === S.user.id;
+  return `<span class="mini ri-pedido ${mio ? 'ok' : puedePonerMonto(x) ? 'warn' : ''}">${mio ? ic('check') : ''}${pedidoHtml(p)}</span>`;
+}
+
+const estadoMonto = (x) => pedidoMini(x) || (esperaMonto(x) ? `<span class="mini ri-espera">${ESPERA_MONTO}</span>` : '');
+
+async function pedirMonto(x, boton) {
+  if (boton) boton.disabled = true;
+  const b = busy('Pidiendo el monto…');
+  try {
+    const r = await api('rec.pedirMonto', { id: x.id });
+    toast(r.ya ? 'El monto ya se había pedido hoy' : r.avisado ? `Listo. Se le avisó a ${r.a_quien || 'quien te encargó el pago'} por correo` : 'Listo, quedó pedido. Quien te encargó el pago lo verá en la app');
+  } catch (e) { toast(e.message, 'err'); }
+  finally { b.close(); }
+  
+  S.recs = null;
+  router();
+}
 
 function modalMonto(x) {
   const quien = x.encargado_id && x.encargado_id !== S.user.id ? nomUser(x.encargado_id) : '';
@@ -3276,6 +3353,15 @@ async function vReportes(_, q) {
 
 
 const TABS = [['usuarios', 'Usuarios'], ['areas', 'Áreas'], ['proveedores', 'Proveedores'], ['cuentas', 'Cuentas'], ['categorias', 'Tipos de pago'], ['personas', 'Personas'], ['config', 'Configuración'], ['bitacora', 'Bitácora']];
+
+const SECC = {
+  usuarios: ['users', 'Quién entra y qué puede hacer'], areas: ['grid', 'Negocios o rubros y su presupuesto'], proveedores: ['briefcase', 'A quién le pagas y sus datos bancarios'],
+  cuentas: ['card', 'De dónde sale el dinero'], categorias: ['tag', 'Luz, renta, nómina… para clasificar'], personas: ['chat', 'A quién avisas o quién te reembolsa'],
+  config: ['sliders', 'Correos, recordatorios y tus datos'], bitacora: ['clock', 'Quién hizo qué y cuándo']
+};
+const ANGOSTO = window.matchMedia('(max-width:899px)');
+
+(ANGOSTO.addEventListener ? (f) => ANGOSTO.addEventListener('change', f) : (f) => ANGOSTO.addListener(f))(() => { if (S.cat && location.hash === '#/admin' && !$('.modal-wrap')) router(); });
 const CAT_DEF = {
   areas: { tipo: 'Areas', key: 'areas', nuevo: 'Nueva área',
     fields: [{ k: 'nombre', label: 'Nombre', req: true, max: 80 }, { k: 'color', label: 'Color', type: 'color', def: '#1f5546' }, { k: 'descripcion', label: 'Descripción', max: 200 }, { k: 'presupuesto', label: 'Presupuesto mensual (opcional)', im: 'decimal', ph: 'Para ver el avance en el inicio', def: '' }, { k: 'activo', label: 'Activa', type: 'check', def: true }],
@@ -3306,18 +3392,30 @@ async function vAdmin(params) {
   const ok = guard();
   const tab = params[0] || (can('admin') ? 'usuarios' : 'proveedores');
   if (!can('admin') && !(tab === 'proveedores' && can('asistente'))) return go('#/inicio', true);
-  if (tab === 'personas' && !cobrarOn()) return go('#/admin', true);
   const tabs = (can('admin') ? TABS : TABS.filter((t) => t[0] === 'proveedores')).filter((t) => t[0] !== 'personas' || cobrarOn());
-  view(`<header class="ph"><div><h1>Administración</h1></div><div class="ph-actions" id="adAct"></div></header>
-    <nav class="tabs">${tabs.map(([k, l]) => `<a href="#/admin/${k}" class="${k === tab ? 'on' : ''}">${l}</a>`).join('')}</nav>
+  
+  if (!tabs.some((t) => t[0] === tab)) return go('#/admin', true);
+  const conMenu = tabs.length > 1; 
+  if (conMenu && !params[0] && ANGOSTO.matches) {
+    view(`<header class="ph"><div><h1>Administración</h1><p class="sub">Elige qué quieres administrar</p></div></header>
+      <nav class="card" id="admMenu" style="padding:4px 12px" aria-label="Secciones de Administración">${tabs.map(([k, l]) => `<a class="li" href="#/admin/${k}">${ic(SECC[k][0])}<div class="li-main"><b>${l}</b><small>${SECC[k][1]}</small></div>${ic('chevR', 'muted')}</a>`).join('')}</nav>`);
+    return;
+  }
+  
+  const titulo = tabs.find((t) => t[0] === tab)[1];
+  
+  view(`<header class="ph"><div>${conMenu ? `<a class="back hide-d" href="#/admin">${ic('chevL')}Administración</a>` : ''}<h1>${conMenu ? `<span class="hide-m">Administración</span><span class="hide-d">${titulo}</span>` : titulo}</h1></div><div class="ph-actions" id="adAct"></div></header>
+    ${conMenu ? `<nav class="tabs hide-m">${tabs.map(([k, l]) => `<a href="#/admin/${k}" class="${k === tab ? 'on' : ''}"${k === tab ? ' aria-current="page"' : ''}>${l}</a>`).join('')}</nav>` : ''}
     <div id="adm"><div class="skel h200"></div></div>`);
   const cont = $('#adm'), act = $('#adAct');
+  
+  const btnNuevo = (txt) => `<button class="btn sm primary" id="bNew" aria-label="${esc(txt)}">${ic('plus')}<span class="hide-m">${esc(txt)}</span><span class="hide-d">${esc(txt.split(' ')[0])}</span></button>`;
   if (CAT_DEF[tab]) {
     const def = CAT_DEF[tab];
     await loadInit();
     if (!ok()) return;
     const items = S.cat[def.key].slice().sort((a, b) => String(a.nombre || a.alias).localeCompare(String(b.nombre || b.alias)));
-    act.innerHTML = `<button class="btn sm primary" id="bNew">${ic('plus')}<span>${def.nuevo}</span></button>`;
+    act.innerHTML = btnNuevo(def.nuevo);
     cont.innerHTML = `${def.buscar ? `<div class="searchbar"><label class="search">${ic('search')}<input id="cq" type="search" placeholder="Buscar…"></label></div>` : ''}
       <section class="card" style="padding:4px 12px" id="clist">${items.map((x) => `<div class="li" data-id="${esc(x.id)}">${def.row(x)}${ic('chevR', 'muted')}</div>`).join('') || empty('Sin registros')}</section>`;
     const abrir = (x) => {
@@ -3339,7 +3437,7 @@ async function vAdmin(params) {
   if (tab === 'usuarios') {
     const r = await api('users.list');
     if (!ok()) return;
-    act.innerHTML = `<button class="btn sm primary" id="bNew">${ic('plus')}<span>Nuevo usuario</span></button>`;
+    act.innerHTML = btnNuevo('Nuevo usuario');
     const areasTxt = (u) => (u.rol === 'admin' || u.areas === '*' ? 'Todas las áreas' : u.areas.split(',').filter(Boolean).map(nomArea).join(', ') || 'Sin áreas');
     cont.innerHTML = `<section class="card" style="padding:4px 12px">${r.items.map((u) => `<div class="li" data-id="${esc(u.id)}">
         <div class="li-main"><b>${esc(u.nombre)} <span class="muted" style="font-weight:500">@${esc(u.usuario)}</span></b><small>${esc(ROL[u.rol] ? ROL[u.rol][0] : u.rol)} · ${esc(areasTxt(u))}</small>

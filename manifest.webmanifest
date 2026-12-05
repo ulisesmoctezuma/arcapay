@@ -16,6 +16,7 @@
     { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "Avisos por WhatsApp", "short_name": "Avisos", "description": "Mensajes rápidos ya escritos", "url": "./#/avisos", "icons": [{ "src": "icon-avisos-192.png", "sizes": "192x192", "type": "image/png" }] },
     { "name": "Registrar gasto", "url": "./#/gasto/nuevo", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
     { "name": "Pagos por atender", "url": "./#/pagos", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
   ],

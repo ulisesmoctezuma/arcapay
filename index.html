@@ -673,6 +673,31 @@ input[data-may]::placeholder{text-transform:none}
 .key.ed .k-ord{display:flex;justify-content:flex-end;gap:4px;padding:0 8px 8px}
 .key.ed .k-ord .icon-btn{width:44px;height:36px}
 .key.ed:active{transform:none}
+/* (1.9.0) Huella, bloqueo, momento del pago y «Actualizando…» */
+.hb{height:52px;font-size:16px;gap:10px}.hb .i{width:22px;height:22px}
+.auth .o-pw{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:18px 0 6px}.auth .o-pw::before,.auth .o-pw::after{content:'';flex:1;height:1px;background:var(--line)}
+.auth .hola{font-weight:600;margin:0 0 12px}
+.bloqueo{position:fixed;inset:0;z-index:300;background:var(--bg);display:grid;place-items:center;padding:24px}
+.bloqueo .bl-c{width:100%;max-width:340px;text-align:center}.bloqueo h1{font-size:22px;margin:14px 0 4px}.bloqueo .muted{margin:0 0 24px}
+.bloqueo .err{min-height:20px;margin:12px 0 4px}.bl-pw{background:none;border:0;padding:12px;min-height:44px;font:inherit;color:var(--accent);font-weight:600;cursor:pointer}
+body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
+.inv-h{align-items:center}.inv-h span{display:flex;flex-direction:column;gap:2px}.inv-h small{font-weight:500;opacity:.85}.inv-h .icon-btn{color:inherit}
+.hu-otros{padding:6px 4px 10px}.hu-otros .hint{margin:6px 0}.hu-k{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.hu-k span{flex:1;display:flex;flex-direction:column;font-size:14px;font-weight:600}.hu-k small{font-weight:500;color:var(--muted);font-size:12px}
+.vel h3{display:flex;align-items:center;gap:8px}.vel-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.vel-g>div{background:var(--surface2);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}.vel-g b{font-size:22px}.vel-g small{color:var(--muted);font-size:12px}
+.refresco{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-16px);opacity:0;pointer-events:none;z-index:120;display:flex;align-items:center;gap:8px;background:var(--surface);color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:12px;font-weight:600;box-shadow:var(--shadow);transition:opacity .2s,transform .2s}
+.refresco .spin{width:12px;height:12px}.refresco.on{opacity:1;transform:translate(-50%,0)}
+.momento{position:fixed;inset:0;z-index:250;background:var(--bg);display:grid;place-items:center;padding:20px;animation:moIn .18s ease-out both}
+.mo-c{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px 22px 20px;width:100%;max-width:380px;text-align:center;box-shadow:var(--shadow)}
+@keyframes moIn{from{opacity:0}to{opacity:1}}
+.mo-sello{display:inline-block;border:3px dashed var(--line);color:var(--faint);border-radius:12px;padding:8px 22px;font-size:26px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;transform:rotate(-8deg);margin:6px 0 18px;animation:moEsp 1.1s ease-in-out infinite alternate}
+.momento.ok .mo-sello{border:3px solid var(--ok);color:var(--ok);animation:moSello .55s cubic-bezier(.2,.9,.25,1.2) both}
+@keyframes moEsp{from{opacity:.45}to{opacity:.9}}
+@keyframes moSello{0%{transform:rotate(-8deg) scale(2.1);opacity:0}70%{transform:rotate(-8deg) scale(.94);opacity:1}100%{transform:rotate(-8deg) scale(1)}}
+.mo-monto{font-size:30px;font-weight:700;margin:0}.mo-con{font-weight:600;margin:6px 0 2px;overflow-wrap:anywhere}.mo-meta{color:var(--muted);font-size:13px;margin:0 0 14px}
+.mo-est{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:14px;font-weight:600;min-height:24px;margin:0 0 16px}.momento.ok .mo-est{color:var(--ok)}
+.mo-est .spin{width:14px;height:14px}.mo-acc{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mo-acc .btn{min-height:44px}
+@media (prefers-reduced-motion: reduce){.momento,.mo-sello,.momento.ok .mo-sello{animation:none}.refresco{transition:none}}
 /* Firma de recibido */
 .fr-res{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:0 0 6px}
 .fr-res span{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -689,7 +714,7 @@ input[data-may]::placeholder{text-transform:none}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.9.0';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -741,6 +766,7 @@ const ICONS = {
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M15 8l2 2"/>',
+  huella: '<path d="M6.6 5.6A8.5 8.5 0 0 1 20.5 12v1.2"/><path d="M4.2 9A8.5 8.5 0 0 0 3.5 12v1"/><path d="M8 12.2a4 4 0 0 1 8 0v1.3a9.5 9.5 0 0 0 1.3 4.7"/><path d="M12 12.2v2a12.5 12.5 0 0 0 2.2 6.8"/><path d="M8.3 15.6a15.5 15.5 0 0 0 1.7 5.2"/>',
   alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
@@ -926,16 +952,35 @@ async function api(action, payload) {
     ev.code = 423;
     throw ev;
   }
-  try { r = await apiRaw({ action, payload: payload || {}, token: S.token }); }
+  
+  const guarda = CM.LEER.includes(action) && CM.activo();
+  if (guarda) {
+    const e = await CM.leer(action, payload);
+    if (e) {
+      if (Date.now() - e.t > CM.FRESCO) CM.refrescar(action, payload, e);
+      anotarTiempo(action, 0, null, true); CM.usada = true;
+      if (e.data && typeof e.data === 'object') CM.deGuardado.add(e.data);
+      anotarCarga(action, payload, e.data);
+      return e.data;
+    }
+  }
+  const tok = S.token, t0 = performance.now();
+  try { r = await apiRaw({ action, payload: payload || {}, token: tok }); }
   catch (e) { throw new Error(navigator.onLine === false ? 'Sin conexión a internet' : 'No se pudo conectar con el servidor. Intenta de nuevo.'); }
+  anotarTiempo(action, performance.now() - t0, r && r.ms);
+  
+  if (r && !r.ok && r.code === 401 && tok && S.token && tok !== S.token) return api(action, payload);
   if (!r || !r.ok) {
     const err = new Error((r && r.error) || 'Error desconocido');
     err.code = r && r.code;
     if (err.code === 401 && S.vista) salirVista('La vista terminó. Ya estás de vuelta en tu usuario.');
-    else if (err.code === 401 && action !== 'auth.login' && action !== 'auth.google') { logoutLocal(); toast(err.message, 'err'); }
+    else if (err.code === 401 && !['auth.login', 'auth.google', 'huella.entrar', 'huella.reto'].includes(action)) { logoutLocal(); toast(err.message, 'err'); }
     if (err.code === 428 && S.user) { S.user.debe_cambiar = true; go('#/password', true); }
     throw err;
   }
+  if (guarda) CM.guardar(action, payload, r.data);
+  else if (!CM.NO_ESCRIBE.includes(action)) CM.invalidar();
+  if (action === 'app.init') CM.confirmado = true;
   anotarCarga(action, payload, r.data);
   return r.data;
 }
@@ -963,6 +1008,7 @@ async function actualizar(boton) {
   actualizando = true;
   if (boton) boton.classList.add('gira');
   try {
+    CM.invalidar();
     await loadInit();
     S.recs = null;
     await router();
@@ -982,6 +1028,7 @@ async function pulso() {
     for (const v of Array.from(PULSO.vistas.values())) {
       const r = await apiRaw({ action: v.action, payload: v.payload, token });
       if (nav !== S.nav || token !== S.token || !r || !r.ok) return;
+      if (CM.LEER.includes(v.action)) CM.guardar(v.action, v.payload, r.data);
       if (JSON.stringify(r.data) !== v.json) {
         cambio = true;
         
@@ -1025,12 +1072,21 @@ document.addEventListener('submit', (ev) => mayTodo(ev.target), true);
 
 
 async function loadInit() {
-  S.cat = await api('app.init');
+  const cat = await api('app.init');
+  ponerCat(cat, CM.deGuardado.has(cat) && !CM.confirmado);
+  
+  if (S.catGuardado) CM.forzar('app.init', {});
+}
+function ponerCat(cat, guardado) {
+  S.cat = cat;
+  
+  S.catGuardado = !!guardado;
   if (!S.cat.contactos && Array.isArray(S.cat.deudores)) S.cat.contactos = S.cat.deudores;
   S.user = S.cat.user;
   const by = (arr) => Object.fromEntries((arr || []).map((x) => [x.id, x]));
   S.M = { area: by(S.cat.areas), prov: by(S.cat.proveedores), cta: by(S.cat.cuentas), cat: by(S.cat.categorias), user: by(S.cat.usuarios), deu: by(S.cat.contactos) };
   S.recs = null;
+  if (!S.vista && S.user && S.user.id) { if (LS.get('cg_uid') && LS.get('cg_uid') !== S.user.id) CM.invalidar(); LS.set('cg_uid', S.user.id); LS.set('cg_rol', S.user.rol); }
 }
 const areasActivas = () => S.cat.areas.filter((a) => a.activo);
 const enArea = (c, a) => !c.area_id || String(c.area_id).split(',').includes(a);
@@ -2016,8 +2072,10 @@ function barArea(x, max, mes) {
 }
 async function vInicioSol(ok) {
   view(`<header class="ph"><div><p class="eyebrow">${saludo()}</p><h1>${esc((S.user.nombre || '').split(' ')[0])}</h1></div></header>
+    <div id="invHuella"></div>
     <a class="btn primary block" href="#/solicitud/nueva" style="height:56px;margin-bottom:16px">${ic('send')}Solicitar un pago</a>
     <div id="dash"><div class="skel h200"></div></div>`);
+  invitarHuella();
   const items = (await api('sol.list')).items;
   if (!ok()) return;
   const act = items.filter((x) => x.estatus === 'Solicitada' || x.estatus === 'Autorizada'), fin = items.filter((x) => !act.includes(x)).slice(0, 8);
@@ -2035,10 +2093,12 @@ async function vInicio(_, q) {
   view(`<header class="ph"><div><p class="eyebrow">${saludo()}</p><h1>${esc(nombre)}</h1>${unido ? `<p class="sub">${v160() ? 'Lo que te toca hacer' : 'Lo que te toca pagar'}</p>` : ''}</div>
       ${esReg ? '' : `<div class="ph-actions"><div class="mswitch"><a class="icon-btn" href="#/inicio?mes=${addMonths(mes, -1)}" aria-label="Mes anterior">${ic('chevL')}</a><span>${mesLabel(mes)}</span><a class="icon-btn" href="#/inicio?mes=${addMonths(mes, 1)}" aria-label="Mes siguiente">${ic('chevR')}</a></div></div>`}</header>
     ${S.installEvt ? `<div class="banner">${ic('phone')}<span>Instala la app en este dispositivo</span><button class="btn sm primary" id="bInst">Instalar</button></div>` : ''}
+    <div id="invHuella"></div>
     ${can('registrador') && !esReg ? quickActions() : ''}
     ${esReg ? '' : atajoAvisos()}
     <div id="dash"><div class="skel h120"></div><div class="skel h200"></div></div>`);
   bindQuick();
+  invitarHuella();
   const bi = $('#bInst'); if (bi) bi.addEventListener('click', instalar);
   const d = await api('dash', { mes });
   if (!ok()) return;
@@ -2084,7 +2144,7 @@ async function vInicio(_, q) {
     }
   }
   const al = [], alVer = [], ds = d.sol || {}, dc = d.cobrar || {};
-  const vs = can('admin') && S.cat.version ? verCmp(APP_VERSION, S.cat.version) : 0;
+  const vs = can('admin') && S.cat.version && !S.catGuardado ? verCmp(APP_VERSION, S.cat.version) : 0;
   if (vs > 0) alVer.push(`<div class="alert warn">${ic('alert')}<span>Esta app ya es la versión ${APP_VERSION}, pero el servidor sigue en la ${esc(S.cat.version)}. Reemplaza <b>Code.gs</b> en Apps Script y publica una versión nueva para usar lo nuevo.</span></div>`);
   if (vs < 0) alVer.push(`<div class="alert warn">${ic('alert')}<span>El servidor ya es la versión ${esc(S.cat.version)} y esta pantalla sigue en la ${APP_VERSION}. ${IS_GAS ? 'Reemplaza también <b>Index.html</b> en Apps Script.' : 'Sube el <b>index.html</b> y el <b>sw.js</b> nuevos a GitHub; si ya lo hiciste, cierra la app y vuelve a abrirla.'}</span></div>`);
   const pm = d.pidenMonto || {};
@@ -2103,7 +2163,7 @@ async function vInicio(_, q) {
   const total = d.porHacerN || porHacer.length;
   
   if (unido && total > porHacer.length) { porHacer = await cargarPendientes(false); if (!ok()) return; PEND.clear(); }
-  await catalogoAlDia(porHacer.map((x) => ({ asignado_id: x.encargado_id, cobrar_a: x.cobrar_a })));
+  await catalogoAlDia(porHacer.map((x) => ({ asignado_id: x.encargado_id, cobrar_a: x.cobrar_a, proveedor_id: x.proveedor_id })));
   if (!ok()) return;
   
   const hechosHoy = v160() && verTotales() ? (d.hechos || []) : [];
@@ -2889,7 +2949,7 @@ async function vPagos(_, q) {
   if (ver === 'pendientes') {
     const items = await cargarPendientes(verTotales());
     const hechos = verTotales() ? HECHOS_HOY : [];
-    await catalogoAlDia(items.map((x) => ({ asignado_id: x.encargado_id, cobrar_a: x.cobrar_a })).concat(hechos.map((h) => ({ asignado_id: h.por }))));
+    await catalogoAlDia(items.map((x) => ({ asignado_id: x.encargado_id, cobrar_a: x.cobrar_a, proveedor_id: x.proveedor_id })).concat(hechos.map((h) => ({ asignado_id: h.por }))));
     if (!ok()) return;
     html = avanceHtml(items, hechos) + gruposPend(items, gestiona ? (v160() ? 'No hay nada pendiente. Con «Encargar» le dices a alguien qué pagar o qué hacer, y para cuándo.' : 'No hay pagos pendientes. Con «Encargar pago» le dices a alguien qué pagar y para cuándo.') : 'No tienes pagos pendientes') + hechosHtml(hechos);
   } else {
@@ -3016,14 +3076,22 @@ async function modalPagar(x) {
       const monto = sobre ? 0 : parseMonto(v('monto'));
       if (!sobre && !(monto > 0)) throw new Error('Escribe cuánto pagaste');
       if (pideYa && !files.length) throw new Error('Este pago pide comprobante: toma la foto del ticket o sube la captura.');
-      const archivos = [];
-      for (const f of files.slice(0, 5)) archivos.push({ tipo_doc: f.tipo_doc, mime: f.mime, nombre: f.name, data: await fileB64(f.file) });
-      const r = await api('pagos.pagar', { tipo: x.tipo, id: x.id, monto, fecha: v('fecha'), tipo_pago: v('tipo_pago'), notas: v('notas'), archivos });
-      files.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
+      
+      const firma = files.find((f) => f.firma) || null;
+      const mo = momentoPago({ concepto: x.concepto, monto, moneda: x.moneda || 'MXN', sobre, area_id: x.area_id, proveedor: nomProv(x.proveedor_id), tipo_pago: v('tipo_pago'), firma });
+      let r;
+      try {
+        const archivos = [];
+        for (const f of files.slice(0, 5)) archivos.push({ tipo_doc: f.tipo_doc, mime: f.mime, nombre: f.name, data: await fileB64(f.file) });
+        r = await api('pagos.pagar', { tipo: x.tipo, id: x.id, monto, fecha: v('fecha'), tipo_pago: v('tipo_pago'), notas: v('notas'), archivos });
+      } catch (e) { mo.fallo(); throw e; }
       S.recs = null;
-      toastS('pago', (r.recurrente && r.recurrente.proxima ? `Listo. El siguiente es el ${fdate(r.recurrente.proxima)}${r.recurrente.por_confirmar ? ', con monto por confirmar' : ''}` : 'Listo, quedó registrado') + (rbEncOn() && r.heredado ? `. Queda por cobrar a ${r.heredado.nombre}` : ''));
+      mo.ok(r, (r.recurrente && r.recurrente.proxima ? `Listo. El siguiente es el ${fdate(r.recurrente.proxima)}${r.recurrente.por_confirmar ? ', con monto por confirmar' : ''}` : (sobre ? 'Listo, quedó registrada la entrega' : 'Listo, quedó registrado')) + (rbEncOn() && r.heredado ? `. Queda por cobrar a ${r.heredado.nombre}` : ''));
+      mo.alCerrar(() => {
+        files.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
+        if (r.avisar && can('admin')) avisarGasto(r.gasto.id);
+      });
       router();
-      if (r.avisar && can('admin')) avisarGasto(r.gasto.id);
     } }],
     onMount: (el) => {
       const fm = $('[name=monto]', el);
@@ -4326,7 +4394,8 @@ function swPagos(on) {
 async function catalogoAlDia(list) {
   const falta = list.some((x) => (x.solicitante_id && !S.M.user[x.solicitante_id]) || (x.asignado_id && !S.M.user[x.asignado_id]) || (x.proveedor_id && !S.M.prov[x.proveedor_id]) ||
     (x.cobrar_a && cobrarOn() && !S.M.deu[x.cobrar_a]));
-  if (falta) await loadInit().catch(() => {});
+  
+  if (falta) { CM.olvidar('app.init', {}); await loadInit().catch(() => {}); }
 }
 function solItem(s) {
   const e = SOL_E[s.estatus] || [s.estatus, ''];
@@ -5249,9 +5318,11 @@ function vMas() {
       <label class="li" for="swSon">${ic('sonido')}<div class="li-main"><b>Sonidos</b><small>Uno discreto al registrar un pago o guardar</small></div><input type="checkbox" id="swSon" class="switch" role="switch" ${sonidosOn() ? 'checked' : ''}></label>
       <a class="li" href="#/password">${ic('key')}<div class="li-main"><b>Cambiar contraseña</b></div>${ic('chevR', 'muted')}</a>
       <a class="li" href="#" data-logout>${ic('logout')}<div class="li-main"><b>Cerrar sesión</b></div></a>
-    </section><p class="hint" style="text-align:center">ARCAPAY v${APP_VERSION}${S.cat.version && S.cat.version !== APP_VERSION ? ` · servidor v${esc(S.cat.version)}` : ''}</p>`);
+    </section><div id="masHuella"></div><div id="masVel"></div><p class="hint" style="text-align:center">ARCAPAY v${APP_VERSION}${S.cat.version && S.cat.version !== APP_VERSION ? ` · servidor v${esc(S.cat.version)}` : ''}</p>`);
   const li = $('#lInst'); if (li) li.addEventListener('click', (e) => { e.preventDefault(); instalar(); });
   $('#swSon').addEventListener('change', (e) => { LS.set('cg_sonidos', e.target.checked ? 'si' : 'no'); if (e.target.checked) sonar('listo'); toast(e.target.checked ? 'Sonidos encendidos' : 'Sonidos apagados'); });
+  seccionHuella();
+  seccionVelocidad();
 }
 function vPassword() {
   const forzado = S.user.debe_cambiar;
@@ -5268,7 +5339,7 @@ function vPassword() {
     if (f.nueva.value !== f.conf.value) { er.textContent = 'Las contraseñas no coinciden'; return; }
     b.disabled = true;
     try {
-      const r = await api('auth.password', { actual: f.actual.value, nueva: f.nueva.value, agente: navigator.userAgent.slice(0, 100) });
+      const r = await api('auth.password', { actual: f.actual.value, nueva: f.nueva.value, agente: navigator.userAgent.slice(0, 100), llave: (HUELLA.local() || {}).id });
       S.token = r.token; LS.set('cg_token', r.token); S.user = r.user; S.cat.user = r.user;
       toast('Contraseña actualizada');
       renderShell(); go('#/inicio', true);
@@ -5700,6 +5771,451 @@ async function vAvisos() {
 
 
 
+
+
+const v190 = () => !!S.cat && verCmp(S.cat.version || '0', '1.9.0') >= 0;
+
+
+const TIEMPOS = { api: [], pantallas: [], apertura: null, t0: performance.now() };
+function anotarTiempo(a, ms, srv, cache) {
+  TIEMPOS.api.push({ a, ms: Math.round(ms), srv: typeof srv === 'number' ? Math.round(srv) : null, cache: !!cache });
+  if (TIEMPOS.api.length > 80) TIEMPOS.api.shift();
+}
+function anotarPantalla(ruta, ms, cache) {
+  TIEMPOS.pantallas.push({ ruta, ms: Math.round(ms), cache: !!cache });
+  if (TIEMPOS.pantallas.length > 40) TIEMPOS.pantallas.shift();
+  
+  if (TIEMPOS.apertura === null) TIEMPOS.apertura = { ms: Math.round(performance.now()), cache: !!cache };
+}
+const seg = (ms) => (ms < 100 ? 'menos de 0.1 s' : (ms / 1000).toLocaleString('es-MX', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s');
+
+
+
+
+const CM = {
+  LEER: ['app.init', 'dash', 'pagos.pendientes', 'pagos.resumen', 'gastos.list', 'sol.list', 'rec.list', 'porpagar.list', 'cobrar.list'],
+  
+  NO_ESCRIBE: ['ping', 'lote', 'huella.reto', 'huella.lista', 'gastos.get', 'sol.get', 'rec.get', 'cobrar.get', 'files.get', 'recados.get', 'users.list',
+    'config.get', 'bitacora', 'datos.resumen', 'avisos.list', 'auth.verComo'],
+  FRESCO: 3000, VIEJO: 7 * 86400000,
+  mem: new Map(), vuelo: new Map(), n: 0, rehacer: false, db: null, llave: null, abierta: null, gen: 0, deGuardado: new WeakSet(),
+  activo() { return !IS_GAS && !S.vista && !!window.indexedDB && !!(window.crypto && crypto.subtle) && window.isSecureContext && !!LS.get('cg_uid') && LS.get('cg_cache') !== 'no'; },
+  clave(a, p) { return LS.get('cg_uid') + '|' + a + '|' + JSON.stringify(p || {}); },
+  abrir() {
+    if (this.abierta) return this.abierta;
+    this.abierta = new Promise((res) => {
+      let rq;
+      try { rq = indexedDB.open('arcapay', 1); } catch (e) { return res(null); }
+      rq.onupgradeneeded = () => { const d = rq.result; if (!d.objectStoreNames.contains('k')) d.createObjectStore('k'); if (!d.objectStoreNames.contains('c')) d.createObjectStore('c'); };
+      rq.onsuccess = async () => {
+        this.db = rq.result;
+        try {
+          this.llave = await this.op('k', 'readonly', (s) => s.get('aes'));
+          if (!this.llave) {
+            this.llave = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+            await this.op('k', 'readwrite', (s) => s.put(this.llave, 'aes'));
+          }
+          res(this.db);
+        } catch (e) { this.db = null; res(null); }
+      };
+      rq.onerror = () => res(null);
+      rq.onblocked = () => res(null);
+    });
+    return this.abierta;
+  },
+  op(store, modo, fn) {
+    return new Promise((res, rej) => {
+      try {
+        const tx = this.db.transaction(store, modo), r = fn(tx.objectStore(store));
+        tx.oncomplete = () => res(r && 'result' in r ? r.result : undefined);
+        tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+      } catch (e) { rej(e); }
+    });
+  },
+  async leer(a, p) {
+    if (!this.activo()) return null;
+    const k = this.clave(a, p);
+    if (this.mem.has(k)) return this.mem.get(k);
+    try {
+      if (!(await this.abrir()) || !this.llave) return null;
+      const e = await this.op('c', 'readonly', (s) => s.get(k));
+      if (!e || Date.now() - e.t > this.VIEJO) return null;
+      const txt = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: e.iv }, this.llave, e.ct));
+      const ent = { data: JSON.parse(txt), t: e.t };
+      if (!this.mem.has(k)) this.mem.set(k, ent);
+      return this.mem.get(k);
+    } catch (e) { return null; }
+  },
+  guardar(a, p, data) {
+    if (!this.activo()) return;
+    const k = this.clave(a, p), t = Date.now(), gen = this.gen;
+    this.mem.set(k, { data, t });
+    (async () => {
+      try {
+        if (!(await this.abrir()) || !this.llave) return;
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.llave, new TextEncoder().encode(JSON.stringify(data)));
+        if (gen === this.gen) await this.op('c', 'readwrite', (s) => s.put({ iv, ct, t }, k));
+      } catch (e) {  }
+    })();
+  },
+  olvidar(a, p) {
+    const k = this.clave(a, p);
+    this.mem.delete(k);
+    if (this.db) this.op('c', 'readwrite', (s) => s.delete(k)).catch(() => {});
+  },
+  invalidar() {
+    this.gen++; this.mem.clear();
+    if (this.db) this.op('c', 'readwrite', (s) => s.clear()).catch(() => {});
+    else if (window.indexedDB && !IS_GAS) this.abrir().then((d) => { if (d) this.op('c', 'readwrite', (s) => s.clear()).catch(() => {}); });
+  },
+  forzar(a, p) { const e = this.mem.get(this.clave(a, p)); if (e) this.refrescar(a, p, e); },
+  
+  refrescar(a, p, viejo) {
+    const k = this.clave(a, p);
+    if (this.vuelo.has(k)) return;
+    const nav = S.nav, token = S.token, t0 = performance.now();
+    this.n++; indicadorRefresco();
+    const pr = apiRaw({ action: a, payload: p || {}, token }).then((r) => {
+      anotarTiempo(a, performance.now() - t0, r && r.ms);
+      if (token !== S.token) return;
+      if (!r || !r.ok) {
+        if (r && r.code === 401) { logoutLocal(); toast(r.error || 'Tu sesión terminó. Vuelve a entrar.', 'err'); }
+        return;
+      }
+      this.guardar(a, p, r.data);
+      if (a === 'app.init') this.confirmado = true;
+      if (a === 'app.init' && S.catGuardado) {
+        
+        S.catGuardado = false;
+        if (verCmp(APP_VERSION, (r.data && r.data.version) || '0') !== 0) this.rehacer = true;
+      }
+      if (JSON.stringify(r.data) === JSON.stringify(viejo.data)) return;
+      
+      if (a === 'app.init') { ponerCat(r.data); this.rehacer = true; } else if (nav === S.nav) this.rehacer = true;
+    }).catch(() => {}).finally(() => {
+      this.vuelo.delete(k); this.n--; indicadorRefresco();
+      if (!this.n && this.rehacer) {
+        this.rehacer = false;
+        if (!S.token || !S.cat || enUso() || $('.bloqueo')) return;
+        const y = window.scrollY; S.recs = null;
+        router().then(() => window.scrollTo(0, y));
+      }
+    });
+    this.vuelo.set(k, pr);
+  },
+};
+function indicadorRefresco() {
+  let el = $('#refresco');
+  if (!el) { el = document.createElement('div'); el.id = 'refresco'; el.className = 'refresco'; el.setAttribute('role', 'status'); el.innerHTML = '<span class="spin"></span><span>Actualizando…</span>'; document.body.appendChild(el); }
+  el.classList.toggle('on', CM.n > 0);
+}
+
+let despertado = 0;
+function despertar() {
+  if (IS_GAS || !apiUrl() || Date.now() - despertado < 60000) return;
+  despertado = Date.now();
+  apiRaw({ action: 'ping' }).catch(() => {});
+}
+
+async function precargar() {
+  if (!CM.activo() || await CM.leer('app.init', {})) return;
+  const rol = LS.get('cg_rol'), acc = [{ action: 'app.init', payload: {} }];
+  if (rol === 'solicitante') acc.push({ action: 'sol.list', payload: {} });
+  else if (rol) acc.push({ action: 'dash', payload: { mes: today().slice(0, 7) } });
+  try {
+    const t0 = performance.now(), r = await apiRaw({ action: 'lote', payload: { acciones: acc }, token: S.token });
+    anotarTiempo('lote', performance.now() - t0, r && r.ms);
+    if (!r || !r.ok || !r.data || !Array.isArray(r.data.res)) return; 
+    r.data.res.forEach((x, i) => { if (x && x.ok) CM.guardar(acc[i].action, acc[i].payload, x.data); });
+    if (r.data.res[0] && r.data.res[0].ok) CM.confirmado = true; 
+  } catch (e) {  }
+}
+
+
+const b64u = (buf) => { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\x2F/g, '_').replace(/=+$/, ''); };
+const deB64u = (s) => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const t = atob(s), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return b; };
+const HUELLA = {
+  disp: null,
+  async disponible() {
+    if (this.disp !== null) return this.disp;
+    let ok = false;
+    try { ok = !IS_GAS && window.isSecureContext && !!window.PublicKeyCredential && typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function' && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); }
+    catch (e) { ok = false; }
+    this.disp = !!ok;
+    return this.disp;
+  },
+  local() { try { const l = JSON.parse(LS.get('cg_huella') || 'null'); return l && l.id ? l : null; } catch (e) { return null; } },
+  mia() { const l = this.local(); return !!(l && S.user && l.uid === S.user.id); },
+};
+const BLOQUEO_MIN = 5;
+function equipoTxt() {
+  const u = navigator.userAgent;
+  const so = /Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone' : /Windows/.test(u) ? 'Windows' : /Mac OS/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Dispositivo';
+  const nav = /Edg\x2F/.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung' : /Chrome\x2F/.test(u) ? 'Chrome' : /Firefox\x2F/.test(u) ? 'Firefox' : /Safari\x2F/.test(u) ? 'Safari' : '';
+  return nav ? so + ' · ' + nav : so;
+}
+function errHuella(e) {
+  if (e && (e.name === 'NotAllowedError' || e.name === 'AbortError')) return new Error('No se leyó la huella. Vuelve a intentarlo.');
+  if (e && e.name === 'InvalidStateError') return new Error('Este dispositivo ya tenía la huella activada.');
+  if (e && e.name === 'SecurityError') return new Error('La huella solo funciona en la app instalada.');
+  return e instanceof Error ? e : new Error('No se pudo usar la huella.');
+}
+async function activarHuella() {
+  const { reto } = await api('huella.reto');
+  let cred;
+  try {
+    cred = await navigator.credentials.create({ publicKey: {
+      challenge: deB64u(reto), rp: { name: 'ARCAPAY', id: location.hostname },
+      user: { id: new TextEncoder().encode(S.user.id), name: S.user.usuario, displayName: S.user.nombre || S.user.usuario },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+      timeout: 60000, attestation: 'none' } });
+  } catch (e) { throw errHuella(e); }
+  const rs = cred.response, pk = rs.getPublicKey ? rs.getPublicKey() : null, ad = rs.getAuthenticatorData ? rs.getAuthenticatorData() : null;
+  if (!pk || !ad) throw new Error('Este navegador no permite usar la huella aquí. Actualiza Chrome.');
+  const r = await api('huella.alta', { id: cred.id, clientData: b64u(rs.clientDataJSON), authData: b64u(ad), llave: b64u(pk), alg: rs.getPublicKeyAlgorithm(), equipo: equipoTxt() });
+  LS.set('cg_huella', JSON.stringify({ id: cred.id, kid: r.id, uid: S.user.id, usuario: S.user.usuario, nombre: primerNom(S.user.nombre) }));
+  marcarActividad();
+  return r;
+}
+async function firmarHuella() {
+  const loc = HUELLA.local();
+  if (!loc) throw new Error('Este dispositivo no tiene la huella activada.');
+  const { reto } = await api('huella.reto');
+  let a;
+  try {
+    a = await navigator.credentials.get({ publicKey: { challenge: deB64u(reto), rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: deB64u(loc.id) }], userVerification: 'required', timeout: 60000 } });
+  } catch (e) { throw errHuella(e); }
+  return { id: a.id, clientData: b64u(a.response.clientDataJSON), authData: b64u(a.response.authenticatorData), firma: b64u(a.response.signature), agente: navigator.userAgent.slice(0, 100) };
+}
+async function entrarHuella(reemplaza) {
+  const d = await firmarHuella();
+  if (reemplaza) d.reemplaza = reemplaza;
+  const r = await api('huella.entrar', d);
+  S.token = r.token; LS.set('cg_token', r.token); LS.set('cg_user', r.user.usuario);
+  if (LS.get('cg_uid') !== r.user.id) { CM.invalidar(); LS.set('cg_uid', r.user.id); }
+  marcarActividad();
+  sonar('listo');
+  return r;
+}
+function marcarActividad() { LS.set('cg_act', String(Date.now())); }
+const tocaBloquear = () => {
+  const l = HUELLA.local(), act = +LS.get('cg_act') || 0;
+  return !!(S.token && l && l.uid === LS.get('cg_uid') && !S.vista && Date.now() - act > BLOQUEO_MIN * 60000);
+};
+setInterval(() => { if (document.visibilityState === 'visible' && S.token && !$('.bloqueo')) marcarActividad(); }, 30000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { if (S.token && !$('.bloqueo')) marcarActividad(); return; }
+  despertar();
+  if (S.cat && tocaBloquear() && !$('.bloqueo')) HUELLA.disponible().then((ok) => { if (ok) mostrarBloqueo(); });
+});
+
+function mostrarBloqueo(alSalir) {
+  if ($('.bloqueo')) return;
+  const loc = HUELLA.local() || {};
+  const w = document.createElement('div');
+  w.className = 'bloqueo'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'blT');
+  w.innerHTML = `<div class="bl-c">${LOGO.replace('class="logo"', 'class="logo" style="width:56px;height:56px"')}
+    <h1 id="blT">Hola${loc.nombre ? ', ' + esc(loc.nombre) : ''}</h1><p class="muted">ARCAPAY está bloqueada.</p>
+    <button type="button" class="btn primary block hb" id="bDesb">${ic('huella')}Desbloquear con huella</button>
+    <p class="err" role="alert"></p>
+    <button type="button" class="link bl-pw" id="bBlPw">Entrar con contraseña</button></div>`;
+  document.body.appendChild(w);
+  document.body.classList.add('bloqueada');
+  const b = $('#bDesb', w), er = $('.err', w);
+  const intentar = async () => {
+    b.disabled = true; er.textContent = '';
+    try {
+      await entrarHuella(S.token);
+      w.remove(); document.body.classList.remove('bloqueada');
+      if (alSalir) await alSalir(); else { CM.mem.clear(); loadInit().then(router).catch(() => {}); }
+    } catch (e) { er.textContent = e.message; b.disabled = false; b.focus(); }
+  };
+  b.addEventListener('click', intentar);
+  $('#bBlPw', w).addEventListener('click', () => { w.remove(); document.body.classList.remove('bloqueada'); logoutLocal(); });
+  b.focus();
+  despertar();
+  intentar();
+}
+
+async function invitarHuella() {
+  const box = $('#invHuella');
+  if (!box || !S.user || !v190() || !S.cat.huella || S.vista || HUELLA.local() || LS.get('cg_huella_no_' + S.user.id) || !(await HUELLA.disponible())) return;
+  if (!box.isConnected) return;
+  box.innerHTML = `<div class="banner inv-h">${ic('huella')}<span><b>Entra más rápido con tu huella</b><small>La próxima vez, sin escribir tu contraseña.</small></span>
+    <button class="btn sm primary" id="bInvH">Activar</button><button class="icon-btn" id="bInvNo" aria-label="Ahora no">${ic('x')}</button></div>`;
+  $('#bInvNo').addEventListener('click', () => { LS.set('cg_huella_no_' + S.user.id, '1'); box.innerHTML = ''; });
+  $('#bInvH').addEventListener('click', async (ev) => {
+    const b = ev.currentTarget; b.disabled = true;
+    try { await activarHuella(); box.innerHTML = ''; toastS('listo', 'Listo: la próxima vez entra con tu huella'); }
+    catch (e) { b.disabled = false; toast(e.message, 'err'); }
+  });
+}
+
+async function seccionHuella() {
+  const box = $('#masHuella');
+  if (!box || !v190() || !S.cat.huella || S.vista || !(await HUELLA.disponible())) return;
+  let items = [];
+  try { items = (await api('huella.lista')).items || []; } catch (e) { items = []; }
+  if (!box.isConnected) return;
+  const loc = HUELLA.local(), aqui = HUELLA.mia() && items.some((k) => k.id === loc.kid);
+  if (HUELLA.local() && !aqui && HUELLA.mia()) LS.del('cg_huella'); 
+  const otros = items.filter((k) => !(aqui && k.id === loc.kid));
+  box.innerHTML = `<section class="card" style="padding:4px 12px">
+    <label class="li" for="swHuella">${ic('huella')}<div class="li-main"><b>Entrar con huella</b><small>En este dispositivo. Si la app se queda abierta sin usar, se bloquea sola a los ${BLOQUEO_MIN} minutos.</small></div><input type="checkbox" id="swHuella" class="switch" role="switch" ${aqui ? 'checked' : ''}></label>
+    ${otros.length ? `<div class="hu-otros"><p class="hint">Otros dispositivos con tu huella</p>${otros.map((k) => `<div class="hu-k"><span>${esc(k.equipo)}<small>${k.usado ? 'Usada el ' + esc(fdate(String(k.usado).slice(0, 10))) : 'Activada el ' + esc(fdate(String(k.creado).slice(0, 10)))}</small></span><button type="button" class="btn sm" data-hu-quitar="${esc(k.id)}" aria-label="Quitar la huella de ${esc(k.equipo)}">Quitar</button></div>`).join('')}</div>` : ''}
+  </section>`;
+  const sw = $('#swHuella', box);
+  sw.addEventListener('change', async () => {
+    sw.disabled = true;
+    try {
+      if (sw.checked) { await activarHuella(); toastS('listo', 'Listo: la próxima vez entra con tu huella'); }
+      else { const l = HUELLA.local(); if (l && l.kid) await api('huella.quitar', { id: l.kid }).catch(() => {}); LS.del('cg_huella'); toast('Huella quitada de este dispositivo'); }
+    } catch (e) { sw.checked = !sw.checked; toast(e.message, 'err'); }
+    finally { sw.disabled = false; seccionHuella(); }
+  });
+  $$('[data-hu-quitar]', box).forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try { await api('huella.quitar', { id: b.dataset.huQuitar }); toast('Huella quitada de ese dispositivo'); seccionHuella(); }
+    catch (e) { b.disabled = false; toast(e.message, 'err'); }
+  }));
+}
+
+function seccionVelocidad() {
+  const box = $('#masVel');
+  if (!box || !can('admin')) return;
+  const red = TIEMPOS.api.filter((x) => !x.cache && x.srv !== null && x.a !== 'ping');
+  const prom = (arr, k) => (arr.length ? arr.reduce((s, x) => s + x[k], 0) / arr.length : 0);
+  const pant = TIEMPOS.pantallas.filter((x) => x.ruta !== '/mas'), alInstante = pant.filter((x) => x.cache).length;
+  const ap = TIEMPOS.apertura;
+  box.innerHTML = `<section class="card vel"><div class="card-h"><h3>${ic('clock')}Velocidad de la app</h3></div>
+    <div class="vel-g">
+      <div><small>Al abrir, la primera pantalla apareció en</small><b>${ap ? seg(ap.ms) : '—'}</b><small>${ap ? (ap.cache ? 'con lo guardado en este dispositivo' : 'esperando al servidor') : ''}</small></div>
+      <div><small>Cada consulta al servidor tarda</small><b>${red.length ? seg(prom(red, 'ms')) : '—'}</b><small>${red.length ? `Google ${seg(prom(red, 'srv'))} + internet ${seg(Math.max(0, prom(red, 'ms') - prom(red, 'srv')))}` : 'aún no hay mediciones'}</small></div>
+      <div><small>Pantallas que aparecieron sin esperar</small><b>${pant.length ? `${alInstante} de ${pant.length}` : '—'}</b><small>se actualizan solas en segundo plano</small></div>
+    </div><p class="hint" style="margin:8px 0 4px">Mediciones de este dispositivo desde que se abrió la app.</p></section>`;
+}
+
+
+const vibrar = (p) => { try { if (navigator.vibrate && !matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate(p); } catch (e) {  } };
+
+function momentoPago(info) {
+  const w = document.createElement('div');
+  w.className = 'momento'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'moT');
+  const sello = info.sobre ? 'Entregado' : 'Pagado';
+  w.innerHTML = `<div class="mo-c">
+    <div class="mo-sello" aria-hidden="true"><span>${sello}</span></div>
+    <p class="mo-monto" id="moT">${info.sobre ? 'Sobre cerrado' : esc(money(info.monto, info.moneda))}</p>
+    <p class="mo-con">${esc(info.concepto)}</p>
+    <p class="mo-meta">${esc([nomArea(info.area_id), info.proveedor].filter(Boolean).join(' · '))}</p>
+    <p class="mo-est" aria-live="polite"><span class="spin"></span><span>${info.sobre ? 'Registrando la entrega…' : 'Registrando el pago…'}</span></p>
+    <div class="mo-acc" hidden><button type="button" class="btn" data-mo-recibo>${ic('share')}Enviar recibo</button><button type="button" class="btn primary" data-mo-listo>Listo</button></div>
+  </div>`;
+  document.body.appendChild(w);
+  let alCerrar = null, gasto = null;
+  const cerrar = () => { w.remove(); document.removeEventListener('keydown', esc_); if (alCerrar) alCerrar(); };
+  const esc_ = (ev) => { if (ev.key === 'Escape' && w.classList.contains('ok')) { ev.preventDefault(); cerrar(); } };
+  document.addEventListener('keydown', esc_);
+  $('[data-mo-listo]', w).addEventListener('click', cerrar);
+  $('[data-mo-recibo]', w).addEventListener('click', async (ev) => {
+    const b = ev.currentTarget; b.disabled = true;
+    try { await compartirRecibo(Object.assign({}, info, { gasto })); } catch (e) { if (e && e.name !== 'AbortError') toast(e.message || 'No se pudo armar el recibo', 'err'); }
+    finally { b.disabled = false; }
+  });
+  return {
+    ok(r, nota) {
+      gasto = r && r.gasto ? r.gasto : null;
+      w.classList.add('ok');
+      $('.mo-est', w).innerHTML = `${ic('check')}<span></span>`;
+      $('.mo-est span', w).textContent = nota || (info.sobre ? 'Listo, quedó registrada la entrega' : 'Listo, quedó registrado');
+      $('.mo-acc', w).hidden = false;
+      sonar('pago');
+      vibrar([18, 50, 26]); 
+      $('[data-mo-listo]', w).focus();
+    },
+    fallo() { w.remove(); document.removeEventListener('keydown', esc_); },
+    alCerrar(fn) { alCerrar = fn; },
+    el: w,
+  };
+}
+
+async function reciboPng(info) {
+  try { await Promise.all(['400', '500', '700'].map((p) => document.fonts.load(`${p} 20px Montserrat`))); } catch (e) {  }
+  const W = 1080, P = 72, firmaImg = info.firma ? await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = info.firma.url; }) : null;
+  const area = S.M.area[info.area_id] || {}, logoImg = area.logo ? await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = area.logo; }) : null;
+  const g = info.gasto || {}, cuando = new Date();
+  const filas = [
+    ['Fecha', `${fdate(g.fecha || today())} · ${cuando.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`],
+    info.proveedor ? ['Para', info.proveedor] : null,
+    info.tipo_pago ? [info.sobre ? 'Forma de entrega' : 'Forma de pago', info.tipo_pago] : null,
+    [info.sobre ? 'Entregó' : 'Pagó', primerNom(S.user.nombre) || S.user.usuario],
+    g.id ? ['Folio', String(g.id)] : null,
+  ].filter(Boolean);
+  const c = document.createElement('canvas'); c.width = W; c.height = 10;
+  let x = c.getContext('2d');
+  const F = (p, t) => `${p} ${t}px Montserrat, system-ui, sans-serif`;
+  
+  x.font = F('500', 36);
+  const palabras = String(info.concepto || '').split(/\s+/); let lin = '', lineas = [];
+  palabras.forEach((p) => { const t = lin ? lin + ' ' + p : p; if (x.measureText(t).width > W - 2 * P - 16 && lin) { lineas.push(lin); lin = p; } else lin = t; });
+  if (lin) lineas.push(lin);
+  const nLin = Math.min(2, lineas.length);
+  const H = Math.max(1120, 130 + 190 + 70 + nLin * 48 + 40 + 70 + filas.length * 70 + (firmaImg ? 310 : 0) + 160);
+  c.height = H; x = c.getContext('2d');
+  const VERDE = '#1f5546', TINTA = '#1d2622', SUAVE = '#5d6b65';
+  x.fillStyle = '#f4f1ea'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect ? x.roundRect(40, 40, W - 80, H - 80, 36) : x.rect(40, 40, W - 80, H - 80); x.fill();
+  let y = 130;
+  if (logoImg) { const s = 96 / Math.max(logoImg.width, logoImg.height); x.drawImage(logoImg, P + 8, y - 70, logoImg.width * s, logoImg.height * s); }
+  x.fillStyle = TINTA; x.font = F('700', 34); x.textAlign = 'left';
+  x.fillText(String(area.nombre || 'ARCAPAY'), P + 8 + (logoImg ? 120 : 0), y);
+  x.fillStyle = SUAVE; x.font = F('500', 26); x.fillText('Comprobante de pago', P + 8 + (logoImg ? 120 : 0), y + 40);
+  
+  const sello = info.sobre ? 'ENTREGADO' : 'PAGADO';
+  x.font = F('700', 46);
+  const sw = Math.ceil(x.measureText(sello).width) + 76; 
+  x.save(); x.translate(W - P - 14 - sw / 2, y + 10); x.rotate(-0.14);
+  x.strokeStyle = VERDE; x.lineWidth = 7; x.beginPath(); x.roundRect ? x.roundRect(-sw / 2, -52, sw, 104, 16) : x.rect(-sw / 2, -52, sw, 104); x.stroke();
+  x.fillStyle = VERDE; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(sello, 0, 2);
+  x.restore(); x.textBaseline = 'alphabetic';
+  y += 190;
+  x.textAlign = 'left'; x.fillStyle = TINTA;
+  if (info.sobre) { x.font = F('700', 64); x.fillText('Sobre cerrado', P + 8, y); }
+  else { x.font = F('700', 96); x.fillText(money(info.monto, info.moneda), P + 8, y); }
+  y += 70;
+  x.font = F('500', 36); x.fillStyle = TINTA;
+  lineas.slice(0, 2).forEach((l, i) => { x.fillText(i === 1 && lineas.length > 2 ? l + '…' : l, P + 8, y + i * 48); });
+  y += nLin * 48 + 40;
+  x.strokeStyle = '#e4e0d6'; x.lineWidth = 2; x.beginPath(); x.moveTo(P + 8, y); x.lineTo(W - P - 8, y); x.stroke();
+  y += 70;
+  filas.forEach(([k, v]) => {
+    x.font = F('500', 28); x.fillStyle = SUAVE; x.fillText(k, P + 8, y);
+    x.font = F('500', 32); x.fillStyle = TINTA; x.textAlign = 'right'; x.fillText(String(v).slice(0, 44), W - P - 8, y); x.textAlign = 'left';
+    y += 70;
+  });
+  if (firmaImg) {
+    y += 10;
+    x.font = F('500', 28); x.fillStyle = SUAVE; x.fillText('Recibió' + (info.firma.firma ? ': ' + info.firma.firma : ''), P + 8, y);
+    const s = Math.min((W - 2 * P - 16) / firmaImg.width, 240 / firmaImg.height);
+    x.drawImage(firmaImg, P + 8, y + 24, firmaImg.width * s, firmaImg.height * s);
+    y += 300;
+  }
+  x.font = F('400', 24); x.fillStyle = SUAVE; x.textAlign = 'center';
+  x.fillText('Generado con ARCAPAY', W / 2, H - 92);
+  const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+  return new File([blob], `Recibo ${today()}.png`, { type: 'image/png' });
+}
+async function compartirRecibo(info) {
+  const f = await reciboPng(info);
+  if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Recibo de pago' }); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  toast('Recibo descargado');
+}
+
+
+
 const verTotales = () => !['registrador', 'solicitante'].includes(S.user.rol);
 
 const sinHistorial = () => S.user.rol === 'registrador';
@@ -5836,7 +6352,8 @@ async function router() {
     setNav(key);
     $$('.modal-wrap').forEach((x) => x.remove());
     window.scrollTo(0, 0);
-    try { await fn(m.slice(1), q); }
+    const t0 = performance.now(); CM.usada = false;
+    try { await fn(m.slice(1), q); anotarPantalla(path, performance.now() - t0, CM.usada); }
     catch (e) {
       if (e.code === 401) return;
       view(`<section class="card">${empty(e.message || 'Ocurrió un error', 'alert')}<div style="text-align:center"><button class="btn" id="bRe">Reintentar</button></div></section>`);
@@ -5861,12 +6378,15 @@ document.addEventListener('visibilitychange', () => {
 });
 function logoutLocal() {
   S.token = null; S.cat = null; S.user = null; LS.del('cg_token');
+  CM.invalidar(); CM.confirmado = false; LS.del('cg_uid');
+  const bl = $('.bloqueo'); if (bl) { bl.remove(); document.body.classList.remove('bloqueada'); }
   $$('.modal-wrap').forEach((x) => x.remove());
   renderLogin();
 }
-function renderLogin(msg) {
+function renderLogin(msg, auto) {
   $('#app').innerHTML = `<div class="auth"><form class="auth-card" id="fl">${LOGO}
     <h1 class="wm">ARCA<span>PAY</span></h1><p class="muted">Entra con el usuario que te asignaron.</p>
+    <div id="hbox"></div>
     <label class="fld"><span>Usuario</span><input name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(LS.get('cg_user') || '')}"></label>
     <label class="fld"><span>Contraseña</span><input name="password" type="password" autocomplete="current-password"></label>
     <label class="chk"><input type="checkbox" name="recordar" checked><span>Mantener sesión iniciada en este dispositivo</span></label>
@@ -5888,13 +6408,42 @@ function renderLogin(msg) {
     if (falta) { er.textContent = falta === f.usuario ? 'Escribe tu usuario' : 'Escribe tu contraseña'; falta.setAttribute('aria-invalid', 'true'); falta.focus(); return; }
     b.disabled = true; b.innerHTML = '<span class="spin"></span>'; er.textContent = '';
     try {
-      const r = await api('auth.login', { usuario: f.usuario.value.trim(), password: f.password.value, recordar: f.recordar.checked, agente: navigator.userAgent.slice(0, 100) });
+      const r = await api('auth.login', { usuario: f.usuario.value.trim(), password: f.password.value, recordar: f.recordar.checked, agente: navigator.userAgent.slice(0, 100), llave: (HUELLA.local() || {}).id });
       S.token = r.token; LS.set('cg_token', r.token); LS.set('cg_user', f.usuario.value.trim().toLowerCase());
+      alEntrar(r);
       await entrar();
     } catch (e) { er.textContent = e.message; b.disabled = false; b.textContent = 'Entrar'; f.password.setAttribute('aria-invalid', 'true'); f.password.focus(); f.password.select(); }
   });
   const lc = $('#lCon'); if (lc) lc.addEventListener('click', (e) => { e.preventDefault(); renderConectar(); });
   montarGoogle();
+  montarHuellaLogin(!!auto && !msg);
+}
+
+function alEntrar(r) {
+  if (!r || !r.user) return;
+  if (LS.get('cg_uid') !== r.user.id) CM.invalidar();
+  LS.set('cg_uid', r.user.id); LS.set('cg_rol', r.user.rol);
+  marcarActividad();
+}
+
+async function montarHuellaLogin(auto) {
+  const loc = HUELLA.local(), box = $('#hbox');
+  if (!loc || !box || !(await HUELLA.disponible()) || !box.isConnected) return;
+  box.innerHTML = `<p class="hola">Hola, ${esc(loc.nombre || loc.usuario || '')}</p><button type="button" class="btn primary block hb" id="bHuella">${ic('huella')}Entrar con huella</button>
+    <p class="err" id="hErr" role="alert"></p><p class="o-pw">o con tu contraseña</p>`;
+  const f = $('#fl'), sub = $('button[type=submit]', f);
+  if (sub) sub.classList.remove('primary');
+  if (f && !f.usuario.value) f.usuario.value = loc.usuario || '';
+  const b = $('#bHuella'), er = $('#hErr');
+  const ir = async () => {
+    b.disabled = true; er.textContent = '';
+    try { const r = await entrarHuella(); alEntrar(r); await entrar(); }
+    catch (e) { if (!b.isConnected) return; er.textContent = e.message; b.disabled = false; b.focus(); }
+  };
+  b.addEventListener('click', ir);
+  b.focus();
+  despertar();
+  if (auto) ir();
 }
 function cargarGis() {
   return new Promise((res, rej) => {
@@ -5917,8 +6466,9 @@ async function montarGoogle() {
       const er = $('#fl .err'); if (er) er.textContent = '';
       const b = busy('Entrando…');
       try {
-        const r = await api('auth.google', { credential: resp.credential, recordar: true, agente: navigator.userAgent.slice(0, 100) });
+        const r = await api('auth.google', { credential: resp.credential, recordar: true, agente: navigator.userAgent.slice(0, 100), llave: (HUELLA.local() || {}).id });
         S.token = r.token; LS.set('cg_token', r.token);
+        alEntrar(r);
         await entrar();
       } catch (e) { const er2 = $('#fl .err'); if (er2) er2.textContent = e.message; else toast(e.message, 'err'); }
       finally { b.close(); }
@@ -5941,7 +6491,9 @@ function renderConectar() {
   });
 }
 async function entrar() {
+  await precargar();
   await loadInit();
+  marcarActividad();
   renderShell();
   if (S.pend.length) { go('#/gasto/nuevo', true); return; }
   if (!location.hash || location.hash === '#' || location.hash === '#/') history.replaceState(null, '', '#/inicio');
@@ -5980,12 +6532,15 @@ async function boot() {
   }
   await leerCompartidos();
   if (!IS_GAS && !apiUrl()) return renderConectar();
-  if (!S.token) return renderLogin();
+  despertar();
+  if (!S.token) return renderLogin(undefined, true);
   $('#app').innerHTML = `<div class="auth"><div style="text-align:center">${LOGO.replace('class="logo"', 'class="logo" style="width:48px;height:48px"')}<p class="muted"><span class="spin"></span></p></div></div>`;
-  try { await entrar(); }
-  catch (e) { if (e.code === 401) renderLogin(); else renderLogin(e.message); }
+  const arrancar = async () => { try { await entrar(); } catch (e) { if (e.code === 401) renderLogin(); else renderLogin(e.message); } };
+  
+  if (tocaBloquear() && await HUELLA.disponible()) { precargar(); mostrarBloqueo(arrancar); return; }
+  await arrancar();
 }
-window.__cg = { S, jpegsToPdf, leerCfdi, Scanner, archivoDeApp };
+window.__cg = { S, jpegsToPdf, leerCfdi, Scanner, archivoDeApp, CM, TIEMPOS };
 boot();
 })();
 </script>

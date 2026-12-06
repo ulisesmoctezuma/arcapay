@@ -1,5 +1,5 @@
 /* ARCAPAY — service worker: abre rápido, funciona como app y recibe archivos de "Compartir". */
-const CACHE = 'cg-shell-v20';
+const CACHE = 'cg-shell-v21';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon-avisos-192.png'];
 
 self.addEventListener('install', (e) => {

@@ -650,6 +650,29 @@ input[data-may]::placeholder{text-transform:none}
 .ed-acts [data-del]{margin-left:auto}
 .av-ed-f{justify-content:flex-end;margin-top:8px}
 @media (max-width:420px){.ed-top{grid-template-columns:1fr}}
+/* (1.8.1) Avisos para varias personas */
+.av-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.av-bar .btn.on{border-color:var(--accent);color:var(--accent)}
+.av-ed-h{margin:-4px 0 14px}
+.av-sec{padding:14px}
+.av-sec .av-to{margin-bottom:12px;flex-wrap:wrap}
+.av-sec .av-to .btn{flex:none}
+.av-sec .plate{margin-bottom:0}
+.av-falta{color:var(--warn);font-weight:600}
+.av-sec [data-av-num] .nw{white-space:nowrap}
+.av-sec .av-to .li-main{flex:1 1 150px}
+#avPersona{margin-bottom:16px}
+.av-para1{margin:0 0 12px;font-size:14px}
+.av-g{display:grid;grid-template-columns:130px 1fr;gap:0 10px}
+@media (max-width:420px){.av-g{grid-template-columns:1fr}}
+.key.ed{padding:0;gap:0;flex-direction:column!important;align-items:stretch}
+.key.ed .k-main{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px;background:none;border:0;border-radius:16px;text-align:left;color:inherit;cursor:pointer;flex:1;position:relative;font:inherit}
+.key.wide.ed .k-main{flex-direction:row;align-items:center;gap:14px}
+.key.ed .k-pen{position:absolute;top:10px;right:10px;color:var(--accent)}
+.key.ed .k-pen .ic{width:18px;height:18px}
+.key.ed .k-ord{display:flex;justify-content:flex-end;gap:4px;padding:0 8px 8px}
+.key.ed .k-ord .icon-btn{width:44px;height:36px}
+.key.ed:active{transform:none}
 /* Firma de recibido */
 .fr-res{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:0 0 6px}
 .fr-res span{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -666,7 +689,7 @@ input[data-may]::placeholder{text-transform:none}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -5220,7 +5243,7 @@ function vMas() {
       ${cobrarOn() && verTotales() ? `<a class="li" href="#/cobrar">${ic('cobrar')}<div class="li-main"><b>Por cobrar</b><small>Lo que te van a reembolsar</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${v160() && verTotales() ? `<a class="li" href="#/porpagar">${ic('parcial')}<div class="li-main"><b>Por pagar</b><small>${v170() ? 'Anticipos, saldos y lo que te prestaron' : 'Anticipos y saldos de lo que se paga en partes'}</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${verTotales() ? `<a class="li" href="#/reportes">${ic('chart')}<div class="li-main"><b>Reportes</b><small>Totales por área, tipo de pago y proveedor</small></div>${ic('chevR', 'muted')}</a>` : ''}
-      ${avisosOn() ? `<a class="li" href="#/avisos" id="lAvisos">${ic('chat')}<div class="li-main"><b>Avisos por WhatsApp</b><small>Mensajes rápidos${avisosPara() ? ' a ' + esc(avisosPara()) : ''}, ya escritos</small></div>${ic('chevR', 'muted')}</a>` : ''}
+      ${avisosOn() ? `<a class="li" href="#/avisos" id="lAvisos">${ic('chat')}<div class="li-main"><b>Avisos por WhatsApp</b><small>Mensajes rápidos, ya escritos</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${can('asistente') ? `<a class="li" href="#/admin">${ic('sliders')}<div class="li-main"><b>${can('admin') ? 'Administración' : 'Proveedores'}</b><small>${can('admin') ? 'Usuarios, áreas, cuentas y configuración' : 'Catálogo de proveedores'}</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${S.installEvt ? `<a class="li" href="#" id="lInst">${ic('phone')}<div class="li-main"><b>Instalar app</b><small>Ícono en tu pantalla de inicio</small></div></a>` : ''}
       <label class="li" for="swSon">${ic('sonido')}<div class="li-main"><b>Sonidos</b><small>Uno discreto al registrar un pago o guardar</small></div><input type="checkbox" id="swSon" class="switch" role="switch" ${sonidosOn() ? 'checked' : ''}></label>
@@ -5451,21 +5474,40 @@ async function reciboFirmado(o, nombre, trazos, w0, h0) {
 
 
 
+
 const RECADO_IC = [['down', 'Bajando'], ['office', 'Oficina'], ['phone', 'Llamada'], ['receipt', 'Pago'], ['car', 'Auto'], ['clock', 'Hora'], ['chat', 'Mensaje']];
 const icRecado = (k) => ic({ phone: 'llamada' }[k] || (RECADO_IC.some((x) => x[0] === k) ? k : 'chat'));
 const avisosOn = () => can('admin') && v180() && !S.vista;
+const v181 = () => !!S.cat && verCmp(S.cat.version || '0', '1.8.1') >= 0;
 const primerNom = (n) => { const w = String(n || '').trim().split(/\s+/)[0] || ''; return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : ''; };
-
-function avisosPara() {
-  const g = LS.get('cg_av_para');
-  if (g) return g;
-  const r = (S.cat.usuarios || []).find((u) => u.activo && u.rol === 'registrador' && u.id !== S.user.id);
-  return r ? primerNom(r.nombre) : '';
-}
+const AVISOS_POR_PERSONA = 12;
 function atajoAvisos() {
   if (!avisosOn()) return '';
-  const n = avisosPara();
-  return `<a class="atajo" href="#/avisos" id="aAvisosWa"><span class="k-ic">${ic('chat')}</span><span class="t2"><b>Avisos${n ? ' a ' + esc(n) : ''}</b><small>Mensajes rápidos por WhatsApp</small></span>${ic('chevR', 'muted')}</a>`;
+  return `<a class="atajo" href="#/avisos" id="aAvisosWa"><span class="k-ic">${ic('chat')}</span><span class="t2"><b>Avisos</b><small>Mensajes rápidos por WhatsApp</small></span>${ic('chevR', 'muted')}</a>`;
+}
+
+async function cargarAvisos() {
+  if (v181()) return api('recados.get', { v: 2 });
+  const r = await api('recados.get'), p = r.para;
+  return { v: 1, destinos: p ? [{ id: p.id, tipo: 'usuario', nombre: p.nombre, rol: p.rol, celular_wa: p.celular_wa || '' }] : [],
+    botones: r.botones.map((b) => Object.assign({}, b, { para: p ? p.id : '' })), personas: r.personas || [] };
+}
+
+async function guardarAvisos(R, extra) {
+  const cel = (extra && extra.celulares) || {};
+  if (v181()) {
+    return api('recados.save', { v: 2,
+      destinos: R.destinos.map((d) => (d.tipo === 'usuario' ? Object.assign({ id: d.id }, cel[d.id] !== undefined ? { celular: cel[d.id] } : {})
+        : { id: d.id || '', ref: d.ref || '', nombre: d.nombre, celular: d.celular_wa || '' })),
+      botones: R.botones.map((b) => ({ icono: b.icono, texto: b.texto, mensaje: b.mensaje, para: b.para })) });
+  }
+  
+  const d = R.destinos[0], pl = {};
+  if (d && (!extra || !extra.soloCelular)) pl.botones = R.botones.filter((b) => b.para === d.id).map((b) => ({ icono: b.icono, texto: b.texto, mensaje: b.mensaje }));
+  if (extra && extra.para_id) pl.para_id = extra.para_id;
+  if (d && cel[d.id] !== undefined) pl.celular = cel[d.id];
+  await api('recados.save', pl);
+  return cargarAvisos();
 }
 async function vAvisos() {
   if (!avisosOn()) {
@@ -5476,171 +5518,180 @@ async function vAvisos() {
     return go('#/inicio', true);
   }
   const ok = guard();
-  view(`<header class="ph"><div><h1 id="avTit">Avisos${avisosPara() ? ' a ' + esc(avisosPara()) : ''}</h1><p class="sub">Toca un botón y WhatsApp se abre con el mensaje listo; tú das Enviar.</p></div></header>
+  view(`<header class="ph"><div><h1>Avisos</h1><p class="sub">Toca un aviso y WhatsApp se abre con el mensaje listo; tú das Enviar.</p></div></header>
     <div id="avs"><div class="skel h60"></div><div class="skel h200"></div></div>`);
-  const R = await api('recados.get');
+  const R0 = await cargarAvisos();
   if (!ok()) return;
-  const A = { R, botones: R.botones.slice(), editando: false, borrador: null };
+  const A = { R: R0, editar: false, det: '' };
   const raiz = $('#avs');
-  const numero = () => (A.R.para && A.R.para.celular_wa) || '';
-  const nombre = () => (A.R.para ? primerNom(A.R.para.nombre) : '');
-  if (nombre()) LS.set('cg_av_para', nombre()); else LS.del('cg_av_para');
-  const lista = () => (A.editando ? A.borrador : A.R.botones);
-  const enlace = (b, det) => (numero() ? 'https:\u002F/wa.me/' + numero() + '?text=' + encodeURIComponent(b.mensaje + (det ? '\n' + det : '')) : '#');
-  const det = () => { const d = $('#avDet'); return d ? d.value.trim() : ''; };
-  const teclas = () => {
-    const bs = lista();
-    if (!bs.length) return `<div class="plate vacio" id="avPlate"><p>No hay botones todavía.</p><button type="button" class="btn sm primary" data-av-agregar>${ic('plus')}Agregar botón</button></div>`;
-    return `<div class="plate${det() ? ' plus' : ''}" id="avPlate" role="group" aria-label="Botones de aviso">${bs.map((b, i) => {
-      const cls = i === 0 ? ' wide' : (i === bs.length - 1 && (bs.length - 1) % 2 === 1 ? ' span' : '');
-      return `<a class="key${cls}" data-k="${i}" href="${esc(enlace(b, det()))}" target="_blank" rel="noopener" aria-label="${esc(b.texto)}: ${esc(b.mensaje)}">
-        <span class="k-ic">${icRecado(b.icono)}</span><span class="k-tx"><b>${esc(b.texto)}</b><small><span class="k-plus">+ detalle · </span>${esc(b.mensaje)}</small></span><i class="lamp" aria-hidden="true"></i></a>`;
-    }).join('')}</div>`;
+  const dest = (id) => A.R.destinos.find((d) => d.id === id);
+  const deQuien = (id) => A.R.botones.filter((b) => b.para === id).length;
+  const enlace = (b, d, det) => (d && d.celular_wa ? 'https:\u002F/wa.me/' + d.celular_wa + '?text=' + encodeURIComponent(b.mensaje + (det ? '\n' + det : '')) : '#');
+  const det = () => { const x = $('#avDet'); return x ? x.value.trim() : ''; };
+  const copia = () => ({ destinos: A.R.destinos.map((d) => Object.assign({}, d)), botones: A.R.botones.map((b) => Object.assign({}, b)) });
+  const usuariosLibres = () => (A.R.personas || []).filter((p) => !A.R.destinos.some((d) => d.id === p.id));
+  const puedeAgregarPersona = () => v181() ? A.R.destinos.length < 8 : !A.R.destinos.length;
+  const tecla = (b, i, k, n, d) => {
+    const cls = k === 0 ? ' wide' : (k === n - 1 && (n - 1) % 2 === 1 ? ' span' : '');
+    const cuerpo = `<span class="k-ic">${icRecado(b.icono)}</span><span class="k-tx"><b>${esc(b.texto)}</b><small><span class="k-plus">+ detalle · </span>${esc(b.mensaje)}</small></span>`;
+    if (!A.editar) return `<a class="key${cls}" data-k="${i}" href="${esc(enlace(b, d, A.det))}" target="_blank" rel="noopener" aria-label="${esc(b.texto)}, para ${esc(d.nombre)}: ${esc(b.mensaje)}">${cuerpo}<i class="lamp" aria-hidden="true"></i></a>`;
+    return `<div class="key ed${cls}" data-k="${i}"><button type="button" class="k-main" data-av-editar="${i}" aria-label="Cambiar el aviso ${esc(b.texto)}">${cuerpo}<span class="k-pen">${ic('edit')}</span></button>
+      <span class="k-ord"><button type="button" class="icon-btn" data-av-mv="-1" data-i="${i}" aria-label="Subir ${esc(b.texto)}"${k === 0 ? ' disabled' : ''}>${ic('chevU')}</button><button type="button" class="icon-btn" data-av-mv="1" data-i="${i}" aria-label="Bajar ${esc(b.texto)}"${k === n - 1 ? ' disabled' : ''}>${ic('chevD')}</button></span></div>`;
   };
-  const editor = () => `<div class="av-ed" id="fa" data-ruta="#/avisos">
-    <div class="card-h"><h3>Editar botones</h3></div>
-    <p class="hint" style="margin:0 0 12px">El primero sale en grande: pon arriba el que más uses.</p>
-    ${A.borrador.map((b, i) => `<div class="ed-row" data-i="${i}">
-      <div class="ed-top"><label class="fld"><span>Ícono</span><select data-ed="icono" data-i="${i}">${RECADO_IC.map(([k, l]) => `<option value="${k}"${b.icono === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
-        <label class="fld"><span>Texto del botón</span><input data-ed="texto" data-i="${i}" maxlength="28" value="${esc(b.texto)}" autocomplete="off"><p class="ferr" data-err-texto="${i}" role="alert"></p></label></div>
-      <label class="fld"><span>Mensaje</span><textarea data-ed="mensaje" data-i="${i}" rows="2" maxlength="600">${esc(b.mensaje)}</textarea><p class="ferr" data-err-mensaje="${i}" role="alert"></p></label>
-      <div class="ed-acts"><button type="button" class="btn sm" data-mv="-1" data-i="${i}"${i === 0 ? ' disabled' : ''}>${ic('chevU')}Subir</button><button type="button" class="btn sm" data-mv="1" data-i="${i}"${i === A.borrador.length - 1 ? ' disabled' : ''}>${ic('chevD')}Bajar</button>
-        <span class="spacer"></span><button type="button" class="btn sm ghost danger" data-del="${i}" aria-label="Eliminar el botón ${esc(b.texto || i + 1)}">${ic('trash')}Eliminar</button></div></div>`).join('')}
-    ${A.borrador.length < 12 ? `<button type="button" class="btn sm" data-av-agregar>${ic('plus')}Agregar botón</button>` : '<p class="hint">Caben hasta 12 botones.</p>'}
-    <p class="err"></p>
-    <div class="row-btns av-ed-f"><button type="button" class="btn ghost" id="avCancelar">Cancelar</button><button type="button" class="btn primary" id="avGuardar">Guardar botones</button></div></div>`;
+  const seccion = (d) => {
+    const bs = A.R.botones.map((b, i) => [b, i]).filter(([b]) => b.para === d.id);
+    return `<section class="card av-sec" data-dest="${esc(d.id)}">
+      <div class="av-to"><span class="k-ic">${ic('user')}</span><div class="li-main"><small>Para</small><b>${esc(d.nombre)}</b><small data-av-num>${d.celular_wa ? `<span class="nw">${esc(telBonito(d.celular_wa))}</span>` : '<span class="av-falta">Sin celular registrado</span>'}${d.tipo === 'contacto' ? ' · no usa la app' : ''}</small></div>
+        <button type="button" class="btn sm${d.celular_wa ? '' : ' primary'}" data-av-persona="${esc(d.id)}" aria-label="${d.celular_wa ? 'Editar a ' + esc(d.nombre) : 'Agregar el celular de ' + esc(d.nombre)}">${ic(d.celular_wa ? 'edit' : 'phone')}<span>${d.celular_wa ? 'Editar' : 'Agregar celular'}</span></button></div>
+      ${bs.length ? `<div class="plate${A.det && !A.editar ? ' plus' : ''}" role="group" aria-label="Avisos para ${esc(d.nombre)}">${bs.map(([b, i], k) => tecla(b, i, k, bs.length, d)).join('')}</div>`
+        : `<div class="plate vacio"><p>Aún no hay avisos para ${esc(primerNom(d.nombre))}.</p><button type="button" class="btn sm primary" data-av-nuevo="${esc(d.id)}">${ic('plus')}Agregar aviso</button></div>`}
+    </section>`;
+  };
   const pintar = (foco) => {
-    const p = A.R.para, n = numero();
-    $('#avTit').textContent = 'Avisos' + (nombre() ? ' a ' + nombre() : '');
-    raiz.innerHTML = `<section class="card av-para">
-        <div class="av-to"><span class="k-ic">${ic('user')}</span><div class="li-main"><small>Para</small><b>${p ? esc(p.nombre) : 'Nadie todavía'}</b><small data-av-num>${p ? (n ? esc(telBonito(n)) : 'Sin celular registrado') : 'Elige a quién van los avisos'}</small></div></div>
-        <div class="av-acts"><button type="button" class="btn sm" id="avCambiar">${ic('user')}${p ? 'Cambiar' : 'Elegir'}</button>
-          <button type="button" class="btn sm${A.editando ? ' primary' : ''}" id="avEditar" aria-expanded="${A.editando}" aria-controls="fa">${ic('edit')}Editar botones</button></div></section>
-      ${p && !n ? `<div class="alert warn" id="avSinCel">${ic('alert')}<span>Falta el celular de ${esc(nombre())}: sin él los botones no pueden abrir su chat.</span><button type="button" class="btn sm" id="avCel">Agregar celular</button></div>` : ''}
-      <label class="fld av-det"><span>Agregar detalle (opcional)</span><input id="avDet" maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="Ej. trae los oficios firmados" value="${esc(A.det || '')}">
-        <p class="hint">Se suma al mensaje del botón que toques y luego se borra.</p></label>
-      ${teclas()}
-      ${A.editando ? editor() : ''}`;
-    if (A.editando) sucio(A.sucio);
+    const ds = A.R.destinos;
+    raiz.innerHTML = `<div class="av-bar"><button type="button" class="btn primary" id="avNuevo">${ic('plus')}Agregar aviso</button>
+        ${ds.length ? `<button type="button" class="btn${A.editar ? ' on' : ''}" id="avEditar" aria-pressed="${A.editar}">${ic(A.editar ? 'check' : 'edit')}${A.editar ? 'Listo' : 'Editar avisos'}</button>` : ''}</div>
+      ${A.editar ? '<p class="hint av-ed-h">Toca un aviso para cambiarlo o eliminarlo; con las flechas cambias el orden. El primero de cada persona sale en grande.</p>'
+        : ds.length ? `<label class="fld av-det"><span>Agregar detalle (opcional)</span><input id="avDet" maxlength="300" autocomplete="off" enterkeyhint="done" placeholder="Ej. trae los oficios firmados" value="${esc(A.det)}">
+        <p class="hint">Se suma al mensaje del aviso que toques y luego se borra.</p></label>` : ''}
+      ${ds.length ? ds.map(seccion).join('') : `<section class="card plate vacio" id="avVacio"><p>Agrega a la persona a quien le mandas avisos: alguien que usa la app o cualquier otra (con su celular).</p></section>`}
+      ${puedeAgregarPersona() ? `<button type="button" class="btn" id="avPersona">${ic('user')}Agregar persona</button>` : ''}`;
     enlazar();
-    if (foco) { const f = $(foco, raiz); if (f) f.focus(); }
+    if (foco) { const f = $(foco, raiz); if (f && !f.disabled) f.focus(); }
   };
-  const repintarTeclas = () => {
-    const pl = $('#avPlate');
-    if (!pl) return;
-    const tmp = document.createElement('div'); tmp.innerHTML = teclas();
-    pl.replaceWith(tmp.firstElementChild);
-    enlazarTeclas();
+  
+  const aplicar = async (nuevo, extra, msg, deshacer, foco) => {
+    const previo = A.R;
+    A.R = Object.assign({}, A.R, nuevo);
+    pintar(foco);
+    try {
+      A.R = await guardarAvisos(A.R, extra);
+      pintar(foco);
+      if (msg) { sonar('listo'); toast(msg, '', deshacer ? { label: 'Deshacer', ms: 6000, fn: deshacer } : null); }
+    } catch (e) { A.R = previo; pintar(foco); toast(e.message, 'err'); }
   };
-  const sucio = (v) => { A.sucio = !!v; const f = $('#fa'); if (f) { f.dataset.sucio = v ? '1' : '0'; f.dataset.guardado = v ? '0' : '1'; } };
-  const enlazarTeclas = () => {
-    $$('[data-av-agregar]', raiz).forEach((b) => b.addEventListener('click', () => {
-      if (!A.editando) { A.editando = true; A.borrador = A.R.botones.map((x) => Object.assign({}, x)); }
-      A.borrador.push({ icono: 'chat', texto: '', mensaje: nombre() ? nombre() + ', ' : '' });
-      A.det = det(); pintar(`[data-ed=texto][data-i="${A.borrador.length - 1}"]`); sucio(true);
+  const enlazar = () => {
+    $('#avNuevo').addEventListener('click', () => (A.R.destinos.length ? formAviso(null) : formPersona(null)));
+    const be = $('#avEditar'); if (be) be.addEventListener('click', () => { A.editar = !A.editar; A.det = det() || A.det; pintar('#avEditar'); });
+    const bp = $('#avPersona'); if (bp) bp.addEventListener('click', () => formPersona(null));
+    $$('[data-av-persona]', raiz).forEach((b) => b.addEventListener('click', () => formPersona(dest(b.dataset.avPersona))));
+    $$('[data-av-nuevo]', raiz).forEach((b) => b.addEventListener('click', () => formAviso(null, b.dataset.avNuevo)));
+    $$('[data-av-editar]', raiz).forEach((b) => b.addEventListener('click', () => formAviso(+b.dataset.avEditar)));
+    $$('[data-av-mv]', raiz).forEach((b) => b.addEventListener('click', () => {
+      const i = +b.dataset.i, paso = +b.dataset.avMv, bs = A.R.botones, para = bs[i].para;
+      let j = i + paso;
+      while (j >= 0 && j < bs.length && bs[j].para !== para) j += paso;
+      if (j < 0 || j >= bs.length) return;
+      const n = copia();
+      [n.botones[i], n.botones[j]] = [n.botones[j], n.botones[i]];
+      aplicar(n, null, '', null, `[data-av-mv="${paso}"][data-i="${j}"]`);
     }));
-    $$('#avPlate .key', raiz).forEach((a) => a.addEventListener('click', (ev) => {
-      if (A.editando) { ev.preventDefault(); toast('Primero guarda o cancela los cambios de los botones.'); return; }
-      if (!numero()) { ev.preventDefault(); modalPara(true); return; }
+    const dt = $('#avDet');
+    if (dt) dt.addEventListener('input', () => {
+      A.det = det();
+      $$('.plate', raiz).forEach((p) => { if (!p.classList.contains('vacio')) p.classList.toggle('plus', !!A.det); });
+      $$('a.key', raiz).forEach((a) => { const b = A.R.botones[+a.dataset.k]; a.href = enlace(b, dest(b.para), A.det); });
+    });
+    $$('a.key', raiz).forEach((a) => a.addEventListener('click', (ev) => {
+      const b = A.R.botones[+a.dataset.k], d = dest(b.para);
+      if (!d.celular_wa) { ev.preventDefault(); formPersona(d); return; }
       
       a.classList.add('on');
       setTimeout(() => a.classList.remove('on'), 1600);
       toast('Abriendo WhatsApp: revisa y toca Enviar.', 'wa');
-      setTimeout(() => { const d = $('#avDet'); if (d && d.value) { d.value = ''; A.det = ''; repintarTeclas(); } }, 1500);
+      setTimeout(() => { const x = $('#avDet'); if (x && x.value) { x.value = ''; A.det = ''; $$('.plate', raiz).forEach((p) => p.classList.remove('plus')); $$('a.key', raiz).forEach((y) => { const c = A.R.botones[+y.dataset.k]; y.href = enlace(c, dest(c.para), ''); }); } }, 1500);
     }));
   };
-  const enlazar = () => {
-    $('#avCambiar').addEventListener('click', () => modalPara(false));
-    const bc = $('#avCel'); if (bc) bc.addEventListener('click', () => modalPara(true));
-    $('#avEditar').addEventListener('click', () => {
-      if (A.editando) { $('#fa').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
-      A.editando = true; A.borrador = A.R.botones.map((x) => Object.assign({}, x)); A.det = det();
-      pintar('#fa select'); $('#fa').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-    $('#avDet').addEventListener('input', () => {
-      A.det = det();
-      const pl = $('#avPlate'); if (pl) pl.classList.toggle('plus', !!A.det);
-      $$('#avPlate .key', raiz).forEach((a) => { a.href = enlace(lista()[+a.dataset.k], A.det); });
-    });
-    enlazarTeclas();
-    if (!A.editando) return;
-    const fa = $('#fa');
-    fa.addEventListener('input', (ev) => {
-      const t = ev.target, i = +t.dataset.i;
-      if (!t.dataset.ed || !A.borrador[i]) return;
-      A.borrador[i][t.dataset.ed] = t.value;
-      const e = $(`[data-err-${t.dataset.ed}="${i}"]`, fa); if (e) e.textContent = '';
-      sucio(true); repintarTeclas();
-    });
-    fa.addEventListener('change', (ev) => { if (ev.target.dataset.ed === 'icono') { A.borrador[+ev.target.dataset.i].icono = ev.target.value; sucio(true); repintarTeclas(); } });
-    $$('[data-mv]', fa).forEach((b) => b.addEventListener('click', () => {
-      const i = +b.dataset.i, j = i + +b.dataset.mv;
-      if (j < 0 || j >= A.borrador.length) return;
-      [A.borrador[i], A.borrador[j]] = [A.borrador[j], A.borrador[i]];
-      A.det = det(); pintar(`[data-mv="${b.dataset.mv}"][data-i="${j}"]`); sucio(true);
-      if ($(`[data-mv="${b.dataset.mv}"][data-i="${j}"]`)?.disabled) { const otro = $(`[data-mv="${-b.dataset.mv}"][data-i="${j}"]`); if (otro) otro.focus(); }
-    }));
-    $$('[data-del]', fa).forEach((b) => b.addEventListener('click', () => {
-      const i = +b.dataset.del, quitado = A.borrador.splice(i, 1)[0];
-      A.det = det(); pintar(A.borrador.length ? `[data-del="${Math.min(i, A.borrador.length - 1)}"]` : '[data-av-agregar]'); sucio(true);
-      toast(`Botón «${quitado.texto || 'sin texto'}» eliminado.`, '', { label: 'Deshacer', ms: 6000, fn: () => {
-        if (!A.editando) return;
-        A.borrador.splice(Math.min(i, A.borrador.length), 0, quitado);
-        A.det = det(); pintar(`[data-ed=texto][data-i="${i}"]`); toast('Botón restaurado.');
-      } });
-    }));
-    $('#avCancelar').addEventListener('click', () => { A.editando = false; A.borrador = null; A.sucio = false; A.det = det(); pintar('#avEditar'); });
-    $('#avGuardar').addEventListener('click', async (ev) => {
-      const bt = ev.currentTarget, er = $('.err', fa);
-      er.textContent = '';
-      let primero = null;
-      A.borrador.forEach((b, i) => {
-        b.texto = String(b.texto || '').trim(); b.mensaje = String(b.mensaje || '').trim();
-        const et = $(`[data-err-texto="${i}"]`, fa), em = $(`[data-err-mensaje="${i}"]`, fa);
-        et.textContent = b.texto ? '' : 'Escribe el texto del botón.';
-        em.textContent = b.mensaje ? '' : 'Escribe el mensaje que se va a mandar.';
-        if (!primero && !b.texto) primero = `[data-ed=texto][data-i="${i}"]`;
-        if (!primero && !b.mensaje) primero = `[data-ed=mensaje][data-i="${i}"]`;
-      });
-      if (primero) { $(primero, fa).focus(); return; }
-      bt.disabled = true; const old = bt.innerHTML; bt.innerHTML = '<span class="spin"></span>';
-      try {
-        A.R = await api('recados.save', { botones: A.borrador });
-        sucio(false); A.editando = false; A.borrador = null; A.det = det();
-        pintar('#avEditar'); toastS('listo', 'Botones guardados.');
-      } catch (e) { er.textContent = e.message; } finally { if (bt.isConnected) { bt.disabled = false; bt.innerHTML = old; } }
+  
+  const formAviso = (i, paraId) => {
+    const ds = A.R.destinos, nuevo = i === null;
+    const b = nuevo ? { icono: 'chat', texto: '', mensaje: '', para: paraId || ds[0].id } : Object.assign({}, A.R.botones[i]);
+    const saludo = (id) => { const d = dest(id); return d ? primerNom(d.nombre) + ', ' : ''; };
+    if (nuevo) b.mensaje = saludo(b.para);
+    modal({
+      title: nuevo ? 'Nuevo aviso' : 'Cambiar aviso',
+      body: `${ds.length > 1 ? `<label class="fld"><span>Para</span><select name="para">${ds.map((d) => `<option value="${esc(d.id)}"${d.id === b.para ? ' selected' : ''}>${esc(d.nombre)}</option>`).join('')}</select></label>`
+          : `<p class="av-para1">Para <b>${esc(ds[0].nombre)}</b></p><input type="hidden" name="para" value="${esc(ds[0].id)}">`}
+        <div class="av-g"><label class="fld"><span>Ícono</span><select name="icono">${RECADO_IC.map(([k, l]) => `<option value="${k}"${b.icono === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+          <label class="fld"><span>Texto del botón *</span><input name="texto" maxlength="28" autocomplete="off" value="${esc(b.texto)}" placeholder="Ej. Trae los oficios"><p class="ferr" data-e="texto" role="alert"></p></label></div>
+        <label class="fld"><span>Mensaje *</span><textarea name="mensaje" rows="3" maxlength="600">${esc(b.mensaje)}</textarea><p class="ferr" data-e="mensaje" role="alert"></p>
+          <p class="hint">Así se escribe en WhatsApp; ahí todavía lo puedes cambiar antes de enviarlo.</p></label>
+        <p class="err"></p>`,
+      actions: [nuevo ? null : { label: 'Eliminar', cls: 'ghost danger', onClick: () => {
+        const quitado = A.R.botones[i], n = copia();
+        n.botones.splice(i, 1);
+        setTimeout(() => aplicar(n, null, `Aviso «${quitado.texto}» eliminado.`, () => { const m = copia(); m.botones.splice(Math.min(i, m.botones.length), 0, quitado); aplicar(m, null, 'Aviso restaurado.'); }), 0);
+      } }, '|', { label: 'Cancelar', cls: 'ghost' }, { label: 'Guardar aviso', cls: 'primary', onClick: async (el) => {
+        const v = (k) => $(`[name=${k}]`, el).value.trim();
+        const x = { icono: v('icono'), texto: v('texto'), mensaje: v('mensaje'), para: v('para') };
+        $('[data-e=texto]', el).textContent = x.texto ? '' : 'Escribe el texto del botón.';
+        $('[data-e=mensaje]', el).textContent = x.mensaje && x.mensaje !== saludo(x.para).trim() ? '' : 'Escribe el mensaje que se va a mandar.';
+        if (!x.texto) { $('[name=texto]', el).focus(); return false; }
+        if ($('[data-e=mensaje]', el).textContent) { $('[name=mensaje]', el).focus(); return false; }
+        if ((nuevo || x.para !== b.para) && deQuien(x.para) >= AVISOS_POR_PERSONA) throw new Error(`Caben hasta ${AVISOS_POR_PERSONA} avisos por persona.`);
+        const n = copia();
+        if (nuevo) n.botones.push(x);
+        else if (x.para === b.para) n.botones[i] = x;
+        else { n.botones.splice(i, 1); n.botones.push(x); }
+        A.R = await guardarAvisos(Object.assign({}, A.R, n));
+        pintar(nuevo ? '#avNuevo' : null);
+        toastS('listo', nuevo ? `Aviso agregado para ${primerNom(dest(x.para).nombre)}.` : 'Aviso guardado.');
+      } }].filter(Boolean),
+      onMount: (el) => {
+        const sp = $('select[name=para]', el), tm = $('[name=mensaje]', el);
+        if (sp && nuevo) sp.addEventListener('change', () => { const ant = Object.values(A.R.destinos).map((d) => primerNom(d.nombre) + ', ').find((s) => tm.value.startsWith(s)); if (ant !== undefined || !tm.value) tm.value = saludo(sp.value) + tm.value.slice(ant ? ant.length : 0); });
+        $$('[name=texto],[name=mensaje]', el).forEach((f) => f.addEventListener('input', () => { $(`[data-e=${f.name}]`, el).textContent = ''; }));
+        setTimeout(() => { const f = $('[name=texto]', el); if (f && nuevo) f.focus(); }, 80);
+      }
     });
   };
   
-  const modalPara = (soloCel) => {
-    const ps = A.R.personas || [], actual = A.R.para ? A.R.para.id : (ps.find((x) => x.rol === 'registrador') || ps[0] || {}).id;
-    if (!ps.length) { toast('Primero da de alta a la persona en Administración › Usuarios.', 'err'); return; }
-    const celDe = (id) => { const x = ps.find((y) => y.id === id) || (A.R.para && A.R.para.id === id ? A.R.para : null); return x ? x.celular_wa || '' : ''; };
+  const formPersona = (d) => {
+    const nuevo = !d, libres = usuariosLibres();
+    const soloUsuarios = !v181();
+    if (nuevo && !puedeAgregarPersona()) return;
+    const celDe = (id) => { const p = (A.R.personas || []).find((x) => x.id === id); return p ? p.celular_wa || '' : ''; };
     modal({
-      title: soloCel ? `Celular de ${nombre() || 'quien recibe'}` : 'A quién van los avisos',
-      body: `${soloCel ? `<input type="hidden" name="para" value="${esc(actual || '')}">` : `<label class="fld"><span>Persona</span><select name="para">${ps.map((x) => `<option value="${esc(x.id)}"${x.id === actual ? ' selected' : ''}>${esc(x.nombre)} · ${esc(ROL[x.rol] ? ROL[x.rol][0] : x.rol)}</option>`).join('')}</select></label>`}
-        <label class="fld"><span>Celular WhatsApp</span><input name="cel" type="tel" inputmode="tel" autocomplete="off" maxlength="25" placeholder="998 123 4567" value="${esc(telBonito(celDe(actual)))}" aria-describedby="avCelH">
-          <p class="hint" id="avCelH">10 dígitos o el número con lada de país. Se guarda en su registro de usuario, no en este dispositivo.</p><p class="ferr" data-cel-err role="alert"></p></label>
+      title: nuevo ? 'Agregar persona' : d.tipo === 'usuario' ? `Celular de ${primerNom(d.nombre)}` : `Editar a ${primerNom(d.nombre)}`,
+      body: `${nuevo ? `<label class="fld"><span>¿Quién?</span><select name="quien">${libres.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre)} · ${esc(ROL[p.rol] ? ROL[p.rol][0] : p.rol)}</option>`).join('')}${soloUsuarios ? '' : '<option value="__otra">Otra persona (no usa la app)</option>'}</select></label>` : ''}
+        ${nuevo || d.tipo === 'contacto' ? `<label class="fld" data-nom${nuevo && libres.length ? ' hidden' : ''}><span>Nombre *</span><input name="nombre" maxlength="60" autocomplete="off" placeholder="Ej. Laura (asistente)" value="${esc(d ? d.nombre : '')}"><p class="ferr" data-e="nombre" role="alert"></p></label>` : ''}
+        <label class="fld"><span>Celular WhatsApp${!nuevo && d.tipo === 'contacto' ? ' *' : ''}</span><input name="cel" type="tel" inputmode="tel" autocomplete="off" maxlength="25" placeholder="998 123 4567" value="${esc(telBonito(d ? d.celular_wa : libres[0] ? libres[0].celular_wa : ''))}" aria-describedby="avCelH">
+          <p class="hint" id="avCelH">10 dígitos o el número con lada de país. ${d && d.tipo === 'contacto' ? 'Se guarda en Avisos, no en este dispositivo.' : '<span data-cel-u>Se guarda en su registro de usuario, no en este dispositivo.</span>'}</p><p class="ferr" data-cel-err role="alert"></p></label>
         <p class="err"></p>`,
-      actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Guardar', cls: 'primary', onClick: async (el) => {
-        const inp = $('[name=cel]', el), num = revisarCel(inp, $('[data-cel-err]', el)), para = $('[name=para]', el).value;
+      actions: [!nuevo && v181() ? { label: 'Quitar de Avisos', cls: 'ghost danger', onClick: () => {
+        const antes = copia(), n = copia(), cuantos = deQuien(d.id);
+        n.destinos = n.destinos.filter((x) => x.id !== d.id); n.botones = n.botones.filter((x) => x.para !== d.id);
+        setTimeout(() => aplicar(n, null, `${primerNom(d.nombre)} ya no está en Avisos${cuantos ? ` (con ${plural(cuantos, 'aviso')})` : ''}.`, () => aplicar(antes, null, `${primerNom(d.nombre)} regresó a Avisos.`)), 0);
+      } } : null, '|', { label: 'Cancelar', cls: 'ghost' }, { label: 'Guardar', cls: 'primary', onClick: async (el) => {
+        const sel = $('[name=quien]', el), otra = !d && (!sel || sel.value === '__otra'), esContacto = otra || (d && d.tipo === 'contacto');
+        const fn = $('[name=nombre]', el), nombre = fn ? fn.value.trim().replace(/\s+/g, ' ') : '';
+        if (esContacto && !nombre) { $('[data-e=nombre]', el).textContent = 'Escribe su nombre.'; fn.focus(); return false; }
+        const inp = $('[name=cel]', el), num = revisarCel(inp, $('[data-cel-err]', el));
         if (num === null) { inp.focus(); return false; }
-        const d = {};
-        if (!A.R.para || para !== A.R.para.id) d.para_id = para;
-        if (num !== celDe(para)) d.celular = num;
-        if (Object.keys(d).length) {
-          A.R = await api('recados.save', d); 
-          toastS('listo', 'Listo, quedó guardado.');
-        }
-        if (nombre()) LS.set('cg_av_para', nombre());
-        A.det = det(); pintar('#avCambiar');
-      } }],
+        if (esContacto && !num) { $('[data-cel-err]', el).textContent = 'Escribe su celular: sin él no se le pueden mandar avisos.'; inp.focus(); return false; }
+        const n = copia(), extra = { celulares: {} };
+        let quien = '';
+        if (otra) { n.destinos.push({ id: '', ref: 'n' + Date.now(), tipo: 'contacto', nombre, celular_wa: num }); quien = nombre; }
+        else if (!d) {
+          const p = libres.find((x) => x.id === sel.value);
+          n.destinos.push({ id: p.id, tipo: 'usuario', nombre: p.nombre, rol: p.rol, celular_wa: num });
+          if (num !== (p.celular_wa || '')) extra.celulares[p.id] = num;
+          if (!v181()) extra.para_id = p.id;
+          quien = p.nombre;
+        } else if (d.tipo === 'contacto') { const x = n.destinos.find((y) => y.id === d.id); x.nombre = nombre; x.celular_wa = num; quien = nombre; }
+        else { if (num !== (d.celular_wa || '')) extra.celulares[d.id] = num; extra.soloCelular = true; quien = d.nombre; }
+        A.R = await guardarAvisos(Object.assign({}, A.R, n), extra);
+        pintar(nuevo ? '#avNuevo' : `[data-av-persona="${d.id}"]`);
+        toastS('listo', nuevo ? `${primerNom(quien)} quedó en Avisos.` : 'Listo, quedó guardado.');
+      } }].filter(Boolean),
       onMount: (el) => {
-        const sel = $('select[name=para]', el), inp = $('[name=cel]', el);
-        if (sel) sel.addEventListener('change', () => { inp.value = telBonito(celDe(sel.value)); $('[data-cel-err]', el).textContent = ''; });
+        const sel = $('[name=quien]', el), inp = $('[name=cel]', el), boxN = $('[data-nom]', el), cu = $('[data-cel-u]', el);
+        const ver = () => { if (!sel) return; const otra = sel.value === '__otra'; if (boxN) boxN.hidden = !otra; if (cu) cu.textContent = otra ? 'Se guarda en Avisos, no en este dispositivo.' : 'Se guarda en su registro de usuario, no en este dispositivo.'; if (!otra) inp.value = telBonito(celDe(sel.value)); else inp.value = ''; $('[data-cel-err]', el).textContent = ''; };
+        if (sel) { sel.addEventListener('change', ver); ver(); }
         inp.addEventListener('blur', () => { if (inp.value.trim()) revisarCel(inp, $('[data-cel-err]', el)); });
         inp.addEventListener('input', () => { $('[data-cel-err]', el).textContent = ''; });
-        if (soloCel) setTimeout(() => inp.focus(), 80);
+        const fn = $('[name=nombre]', el); if (fn) fn.addEventListener('input', () => { $('[data-e=nombre]', el).textContent = ''; });
+        setTimeout(() => { if (!d || d.tipo === 'usuario' || !d.celular_wa) inp.focus(); }, 80);
       }
     });
   };

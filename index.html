@@ -835,7 +835,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.14.0';
+const APP_VERSION = '1.14.1';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -2436,8 +2436,8 @@ async function vInicio(_, q) {
   
   const hechosHoy = v160() && verTotales() ? (d.hechos || []) : [];
   const hechoLnk = hechosHoy.length ? `<a class="hecho-lnk" href="#/pagos" id="lHechoHoy">${ic('check')}${hechosHoy.length === 1 ? '1 cosa ya quedó hoy' : hechosHoy.length + ' cosas ya quedaron hoy'}</a>` : '';
-  const hacer = unido ? `<div id="porHacer"><div id="plist">${gruposPend(porHacer, 'No tienes pagos pendientes')}</div></div>` : `<section class="card" id="porHacer"><div class="card-h"><h3>${esReg ? 'Tus pagos por hacer' : 'Pagos por hacer'}</h3><a class="link" href="#/pagos">Ver todos${total > porHacer.length ? ` (${total})` : ''}</a></div>
-      ${hechoLnk}${porHacer.length ? porHacer.map((x) => pendItem(x)).join('') : empty(esReg ? 'No tienes pagos pendientes' : 'Nada por pagar en los próximos días', 'check')}</section>`;
+  const hacer = unido ? `<div id="porHacer"><div id="plist">${gruposPend(porHacer, 'No tienes pendientes')}</div></div>` : `<section class="card" id="porHacer"><div class="card-h"><h3>${esReg ? 'Tus pendientes' : 'Pendientes'}</h3><a class="link" href="#/pagos">Ver todos${total > porHacer.length ? ` (${total})` : ''}</a></div>
+      ${hechoLnk}${porHacer.length ? porHacer.map((x) => pendItem(x)).join('') : empty(esReg ? 'No tienes pendientes' : 'Nada pendiente en los próximos días', 'check')}</section>`;
   
   const soloHoy = esReg && v151();
   
@@ -3282,10 +3282,10 @@ async function vPagos(_, q) {
   const ok = guard();
   const gestiona = can('asistente'), conTabs = gestiona || verTotales();
   const ver = q.ver === 'programados' && conTabs ? 'programados' : 'pendientes';
-  view(`<header class="ph nw"><div><h1>Pagos por hacer</h1><p class="sub">${conTabs ? 'Lo que hay que pagar y quién lo hace' : 'Lo que te toca pagar'}</p></div>
+  view(`<header class="ph nw"><div><h1>Pendientes</h1><p class="sub">${conTabs ? 'Pagos y tareas por hacer, y quién los hace' : 'Lo que te toca hacer'}</p></div>
       <div class="ph-actions">${gestiona ? `<button class="btn sm primary" id="bNuevoPago" aria-label="${v160() ? 'Encargar un pago o una tarea' : 'Encargar pago'}">${ic('plus')}<span class="hide-m">${v160() ? 'Encargar' : 'Encargar pago'}</span><span class="hide-d">Encargar</span></button>` : ''}</div></header>
     ${swPagos('rec')}
-    ${conTabs ? `<nav class="tabs"><a href="#/pagos" class="${ver === 'pendientes' ? 'on' : ''}">Pendientes</a><a href="#/pagos?ver=programados" class="${ver === 'programados' ? 'on' : ''}">Programados</a></nav>` : ''}
+    ${conTabs ? `<nav class="tabs"><a href="#/pagos" class="${ver === 'pendientes' ? 'on' : ''}">Por hacer</a><a href="#/pagos?ver=programados" class="${ver === 'programados' ? 'on' : ''}">Programados</a></nav>` : ''}
     <div id="plist"><div class="skel h200"></div></div>`);
   const bn = $('#bNuevoPago'); if (bn) bn.addEventListener('click', () => formPago());
   PEND.clear();
@@ -3866,29 +3866,36 @@ function modalLista(x) {
   const ul = $('[data-ver]', m.el);
   cargarFotos(lista.filter((i) => i.foto).map((i) => i.p)).then(() => pintarFotos(ul));
   pintarFotos(ul);
-  const marcar = (it, nuevo) => {
+  
+  
+  let enVuelo = 0;
+  const repintar = (pid) => { const it = lista.find((i) => i.p === pid), vivo = $(`[data-p="${CSS.escape(pid)}"]`, ul); if (it && vivo) { vivo.outerHTML = fila(it); pintarFotos(ul); } $('[data-prog]', m.el).textContent = prog(); };
+  const marcar = (pid, nuevo) => {
+    const it = lista.find((i) => i.p === pid);
+    if (!it) return;
     const antes = it.estado;
     it.estado = nuevo;
-    const repintar = () => { const vivo = $(`[data-p="${CSS.escape(it.p)}"]`, ul); if (vivo) { vivo.outerHTML = fila(it); pintarFotos(ul); } $('[data-prog]', m.el).textContent = prog(); };
-    repintar();
+    repintar(pid);
     if (nuevo === 'ok' && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {  } }
-    cola = cola.then(() => api('lista.marcar', { id: x.id, p: it.p, estado: nuevo }).then((r) => {
-      if (r && Array.isArray(r.lista)) { lista = r.lista.map((i) => Object.assign({}, i)); ul.innerHTML = lista.map(fila).join(''); pintarFotos(ul); $('[data-prog]', m.el).textContent = prog(); }
-    }).catch((e) => { it.estado = antes; repintar(); toast(e.message, 'err'); }));
+    enVuelo++;
+    cola = cola.then(() => api('lista.marcar', { id: x.id, p: pid, estado: nuevo }).then((r) => {
+      enVuelo--;
+      if (!enVuelo && r && Array.isArray(r.lista)) { lista = r.lista.map((i) => Object.assign({}, i)); ul.innerHTML = lista.map(fila).join(''); pintarFotos(ul); $('[data-prog]', m.el).textContent = prog(); }
+    }).catch((e) => { enVuelo--; const v = lista.find((i) => i.p === pid); if (v && v.estado === nuevo) { v.estado = antes; repintar(pid); } toast(e.message, 'err'); }));
   };
   ul.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-m]');
     if (!b) return;
-    const li = b.closest('[data-p]'), it = lista.find((i) => i.p === li.dataset.p);
+    const li = b.closest('[data-p]'), it = li && lista.find((i) => i.p === li.dataset.p);
     if (!it) return;
-    marcar(it, it.estado === b.dataset.m ? '' : b.dataset.m);
+    marcar(it.p, it.estado === b.dataset.m ? '' : b.dataset.m);
   });
   
   ul.addEventListener('change', (ev) => {
     const c = ev.target.closest('[data-va]');
     if (!c) return;
-    const it = lista.find((i) => i.p === c.closest('[data-p]').dataset.p);
-    if (it) marcar(it, c.checked ? '' : 'fuera');
+    const li = c.closest('[data-p]');
+    if (li) marcar(li.dataset.p, c.checked ? '' : 'fuera');
   });
 }
 async function formPago(r, pre) {
@@ -3971,7 +3978,7 @@ async function formPago(r, pre) {
       </details>
       <p class="err"></p>`,
     actions: [!nuevo ? { label: 'Eliminar', cls: 'danger', onClick: async () => {
-      if (!(await confirmar('Eliminar pago', `Se eliminará "${r.nombre}" de los pagos por hacer. Los pagos ya registrados se conservan.`, 'Eliminar', true))) return false;
+      if (!(await confirmar('Eliminar pago', `Se eliminará "${r.nombre}" de los pendientes. Los pagos ya registrados se conservan.`, 'Eliminar', true))) return false;
       await api('rec.delete', { id: r.id }); S.recs = null; toast('Eliminado'); router();
     } } : null, '|', { label: 'Cancelar', cls: 'ghost' }, { label: nuevo ? 'Encargar pago' : 'Guardar pago', cls: 'primary', onClick: async (el) => {
       const q = (k) => $(`[name=${k}]`, el), v = (k) => (q(k) ? q(k).value.trim() : '');
@@ -5235,7 +5242,7 @@ const SOL_E = { Solicitada: ['Por autorizar', 'warn'], Autorizada: ['Por pagar',
 function swPagos(on) {
   
   if (esSolicitante() || sinPestanaSol()) return '';
-  return `<nav class="sw hide-d"><a href="#/pagos" class="${on === 'rec' ? 'on' : ''}">Por hacer</a><a href="#/solicitudes" class="${on === 'sol' ? 'on' : ''}">Solicitudes</a>${cobrarOn() && verTotales() ? `<a href="#/cobrar" class="${on === 'cob' ? 'on' : ''}">Por cobrar</a>` : ''}</nav>`;
+  return `<nav class="sw hide-d"><a href="#/pagos" class="${on === 'rec' ? 'on' : ''}">Pendientes</a><a href="#/solicitudes" class="${on === 'sol' ? 'on' : ''}">Solicitudes</a>${cobrarOn() && verTotales() ? `<a href="#/cobrar" class="${on === 'cob' ? 'on' : ''}">Por cobrar</a>` : ''}</nav>`;
 }
 
 async function catalogoAlDia(list) {
@@ -5960,7 +5967,7 @@ async function vAdmin(params) {
       { k: 'email_admin', label: 'Correo para recordatorios (administrador)', type: 'email' },
       { k: 'url_app', label: 'Dirección de la app (se incluye en correos e invitaciones)', ph: 'https:\u002F/…' },
       { k: 'google_client_id', label: 'ID de cliente de Google (activa "Iniciar sesión con Google")', ph: '…apps.googleusercontent.com', hint: 'Déjalo vacío para usar solo usuario y contraseña. Cada persona entra con el correo registrado en su usuario; la guía explica cómo obtener el ID.' },
-      { k: 'calendario', label: 'Agendar los pagos por hacer en mi Google Calendar', type: 'check' },
+      { k: 'calendario', label: 'Agendar los pendientes en mi Google Calendar', type: 'check' },
       { k: 'invitar_responsable', label: 'Invitar a quien paga al evento del calendario', type: 'check' },
       { k: 'correo_pagos', label: 'Avisarme por correo cuando alguien registre un pago que encargué', type: 'check' },
       { k: 'hora_recordatorio', label: 'Hora del correo diario de recordatorios', type: 'select', options: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map((h) => ({ value: String(h), label: `${h}:00` })) },
@@ -6873,16 +6880,40 @@ async function activarHuella() {
   const r = await api('huella.alta', { id: cred.id, clientData: b64u(rs.clientDataJSON), authData: b64u(ad), llave: b64u(pk), alg: rs.getPublicKeyAlgorithm(), equipo: equipoTxt() });
   LS.set('cg_huella', JSON.stringify({ id: cred.id, kid: r.id, uid: S.user.id, usuario: S.user.usuario, nombre: primerNom(S.user.nombre) }));
   marcarActividad();
+  setTimeout(() => RETO.guardar(), 2000);
   return r;
 }
+
+const RETO = {
+  k: 'cg_reto',
+  tomar() {
+    let o = null;
+    try { o = JSON.parse(LS.get(this.k) || 'null'); } catch (e) { o = null; }
+    LS.del(this.k);
+    return o && o.r && +o.hasta > Date.now() ? o : null;
+  },
+  
+  devolver(o) { if (o && +o.hasta > Date.now() && !LS.get(this.k)) LS.set(this.k, JSON.stringify(o)); },
+  pidiendo: false,
+  async guardar() {
+    if (this.pidiendo || IS_GAS || !HUELLA.local()) return;
+    try { const o = JSON.parse(LS.get(this.k) || 'null'); if (o && +o.hasta - Date.now() > 30 * 60000) return; } catch (e) {  }
+    this.pidiendo = true;
+    try {
+      const r = await api('huella.reto', { largo: true });
+      
+      if (r && r.reto) LS.set(this.k, JSON.stringify({ r: r.reto, hasta: Date.now() + Math.max(0, (+r.seg || 300) - 120) * 1000 }));
+    } catch (e) {  } finally { this.pidiendo = false; }
+  }
+};
 async function firmarHuella() {
   const loc = HUELLA.local();
   if (!loc) throw new Error('Este dispositivo no tiene la huella activada.');
-  const { reto } = await api('huella.reto');
+  const guardado = RETO.tomar(), reto = guardado ? guardado.r : (await api('huella.reto')).reto;
   let a;
   try {
     a = await navigator.credentials.get({ publicKey: { challenge: deB64u(reto), rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: deB64u(loc.id) }], userVerification: 'required', timeout: 60000 } });
-  } catch (e) { throw errHuella(e); }
+  } catch (e) { RETO.devolver(guardado); throw errHuella(e); }
   return { id: a.id, clientData: b64u(a.response.clientDataJSON), authData: b64u(a.response.authenticatorData), firma: b64u(a.response.signature), agente: navigator.userAgent.slice(0, 100) };
 }
 async function entrarHuella(reemplaza) {
@@ -6893,6 +6924,7 @@ async function entrarHuella(reemplaza) {
   if (LS.get('cg_uid') !== r.user.id) { CM.invalidar(); LS.set('cg_uid', r.user.id); }
   marcarActividad();
   sonar('listo');
+  setTimeout(() => RETO.guardar(), 4000); 
   return r;
 }
 function marcarActividad() { LS.set('cg_act', String(Date.now())); }
@@ -6902,7 +6934,7 @@ const tocaBloquear = () => {
 };
 setInterval(() => { if (document.visibilityState === 'visible' && S.token && !$('.bloqueo')) marcarActividad(); }, 30000);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') { if (S.token && !$('.bloqueo')) marcarActividad(); return; }
+  if (document.visibilityState === 'hidden') { if (S.token && !$('.bloqueo')) { marcarActividad(); RETO.guardar(); } return; }
   despertar();
   if (S.cat && tocaBloquear() && !$('.bloqueo')) HUELLA.disponible().then((ok) => { if (ok) mostrarBloqueo(); });
 });
@@ -7121,7 +7153,7 @@ const listaGastos = () => (sinHistorial() ? ['#/inicio', 'Inicio'] : ['#/gastos'
 const esSolicitante = () => S.user.rol === 'solicitante';
 function navItems() {
   if (esSolicitante()) return [['inicio', '#/inicio', 'home', 'Inicio'], ['solicitudes', '#/solicitudes', 'inbox', 'Mis solicitudes']];
-  const n = [['inicio', '#/inicio', 'home', 'Inicio'], ['gastos', '#/gastos', 'list', 'Gastos'], ['pagos', '#/pagos', 'repeat', 'Pagos por hacer'], ['solicitudes', '#/solicitudes', 'inbox', sinPestanaSol() ? 'Mis solicitudes' : 'Solicitudes']];
+  const n = [['inicio', '#/inicio', 'home', 'Inicio'], ['gastos', '#/gastos', 'list', 'Gastos'], ['pagos', '#/pagos', 'repeat', 'Pendientes'], ['solicitudes', '#/solicitudes', 'inbox', sinPestanaSol() ? 'Mis solicitudes' : 'Solicitudes']];
   if (sinHistorial()) n.splice(1, 1); 
   if (sinPestanaSol()) n.splice(1, 1); 
   if (cobrarOn() && verTotales()) n.push(['cobrar', '#/cobrar', 'cobrar', 'Por cobrar']);
@@ -7146,12 +7178,12 @@ function renderShell() {
       <a href="#/inicio" data-nav="inicio">${ic('home')}<span>Inicio</span></a>
       ${esSolicitante() ? `<a href="#/solicitudes" data-nav="solicitudes">${ic('inbox')}<span>Solicitudes</span></a><a class="fab" href="#/solicitud/nueva" aria-label="Solicitar pago">${ic('plus')}</a>`
         : sinPestanaSol() ? `<button class="fab" id="fab" aria-label="Registrar">${ic('plus')}</button>`
-        : sinHistorial() ? `<a href="#/pagos" data-nav="pagos">${ic('repeat')}<span>Pagos</span></a>
+        : sinHistorial() ? `<a href="#/pagos" data-nav="pagos">${ic('repeat')}<span>Pendientes</span></a>
       <button class="fab" id="fab" aria-label="Registrar">${ic('plus')}</button>
       <a href="#/solicitudes" data-nav="solicitudes">${ic('inbox')}<span>Solicitudes</span></a>`
         : `<a href="#/gastos" data-nav="gastos">${ic('list')}<span>Gastos</span></a>
       ${can('registrador') ? `<button class="fab" id="fab" aria-label="Registrar">${ic('plus')}</button>` : ''}
-      <a href="#/pagos" data-nav="pagos">${ic('repeat')}<span>Pagos</span></a>`}
+      <a href="#/pagos" data-nav="pagos">${ic('repeat')}<span>Pendientes</span></a>`}
       <a href="#/mas" data-nav="mas">${ic('more')}<span>Más</span></a>
     </nav></div>`;
   const fab = $('#fab'); if (fab) fab.addEventListener('click', hojaCaptura);
@@ -7437,6 +7469,7 @@ async function boot() {
   
   if (tocaBloquear() && await HUELLA.disponible()) { precargar(); mostrarBloqueo(arrancar); return; }
   await arrancar();
+  setTimeout(() => RETO.guardar(), 8000); 
 }
 window.__cg = { S, jpegsToPdf, leerCfdi, Scanner, archivoDeApp, CM, TIEMPOS };
 boot();

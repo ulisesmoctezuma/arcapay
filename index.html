@@ -411,11 +411,16 @@ a.cx-p{color:inherit;text-decoration:none}
 .lst-v>.lst-b{grid-area:b;display:flex;flex-wrap:wrap;gap:6px}
 .lst-v.e-ok>.lst-n b{text-decoration:line-through;text-decoration-color:var(--ok);color:var(--muted)}
 .lst-v.e-no>.lst-n small{color:var(--warn);font-weight:600}
+.lst-v.con-va{grid-template-columns:auto 52px 1fr;grid-template-areas:"v f n" "v f b"}
+.lst-v>.lst-va{grid-area:v;align-self:start;display:grid;justify-items:center;gap:2px;font-size:11px;color:var(--muted);cursor:pointer;padding-top:2px}
+.lst-v>.lst-va input{width:22px;height:22px;margin:0;accent-color:var(--accent)}
+.lst-v.e-fuera>.lst-f,.lst-v.e-fuera>.lst-n{opacity:.45}
+.lst-v.e-fuera>.lst-n small{font-weight:600}
 .lst-ok[aria-pressed=true]{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
 .lst-no[aria-pressed=true]{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
 .lst-sum{display:flex;gap:8px;align-items:flex-start}
 .lst-sum>.ic{flex:none;width:16px;height:16px;margin-top:2px}
-@media (min-width:700px){.lst-v{grid-template-columns:52px 1fr auto;grid-template-areas:"f n b"}.lst-v>.lst-b{flex-wrap:nowrap}}
+@media (min-width:700px){.lst-v{grid-template-columns:52px 1fr auto;grid-template-areas:"f n b"}.lst-v>.lst-b{flex-wrap:nowrap}.lst-v.con-va{grid-template-columns:auto 52px 1fr auto;grid-template-areas:"v f n b"}}
 .tk-auto{background-color:var(--accent-soft)!important;transition:background-color .6s}
 @media (prefers-reduced-motion:reduce){.tk-auto{transition:none}}
 /* (1.9.1) Periodo del inicio: carrusel de meses (como los estados de cuenta del banco) y «Elegir varios» para sumar meses */
@@ -830,7 +835,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.13.0';
+const APP_VERSION = '1.14.0';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -1245,6 +1250,9 @@ const v1110 = () => !!S.cat && verCmp(S.cat.version || '0', '1.11.0') >= 0;
 const v1120 = () => !!S.cat && verCmp(S.cat.version || '0', '1.12.0') >= 0;
 
 const v1130 = () => !!S.cat && verCmp(S.cat.version || '0', '1.13.0') >= 0;
+const v1140 = () => !!S.cat && verCmp(S.cat.version || '0', '1.14.0') >= 0;
+
+const vaLista = (l) => (l || []).filter((i) => i.estado !== 'fuera');
 const esPrest = (c) => !!c && c.tipo === 'prestamo';
 const r2 = (n) => Math.round((+n || 0) * 100) / 100;
 
@@ -2155,7 +2163,8 @@ function pendItem(x, ordenando) {
   const parcial = !tarea && x.cxp_id && verTotales() ? `<span class="mini">${ic('parcial')}${truthy(x.prestamo) ? 'abono a préstamo' : 'pago parcial'}</span>` : '';
   
   const lst = v1110() && Array.isArray(x.lista) && x.lista.length && x.tipo === 'rec' ? x.lista : null;
-  const lstBtn = lst ? `<button class="btn sm" data-compras="${esc(k)}" aria-label="Lista de compras: ${lst.filter((i) => i.estado).length} de ${lst.length} marcados">${ic('carrito')}${lst.filter((i) => i.estado).length}/${lst.length}</button>` : '';
+  const lstVa = lst ? vaLista(lst) : [];
+  const lstBtn = lst ? `<button class="btn sm" data-compras="${esc(k)}" aria-label="Lista de compras: ${lstVa.filter((i) => i.estado).length} de ${lstVa.length} marcados">${ic('carrito')}${lstVa.filter((i) => i.estado).length}/${lstVa.length}</button>` : '';
   
   const acciones = ordenando ? `<span class="ord-b"><button type="button" class="icon-btn" data-mover="-1" aria-label="Subir ${esc(x.concepto)}">${ic('chevU')}</button><button type="button" class="icon-btn" data-mover="1" aria-label="Bajar ${esc(x.concepto)}">${ic('chevD')}</button></span>`
     : tarea ? `${ver}${vueloBtn}${lstBtn}${x.puede_pagar ? `<button class="btn sm primary" data-hecha="${esc(k)}">Marcar hecha</button>` : ''}`
@@ -3813,7 +3822,7 @@ function listaEditor(el, inicial) {
 }
 
 function listaResumen(x) {
-  const l = v1110() && Array.isArray(x.lista) ? x.lista : [];
+  const l = v1110() && Array.isArray(x.lista) ? vaLista(x.lista) : [];
   if (!l.length) return '';
   const ok = l.filter((i) => i.estado === 'ok').length, no = l.filter((i) => i.estado === 'no'), sin = l.length - ok - no.length;
   return `<p class="hint lst-sum" style="margin:0 0 12px">${ic('carrito')}<span>Lista: ${ok} de ${l.length} comprados${no.length ? `. No había: ${esc(no.map((i) => i.nombre).join(', '))}; se anota solo` : ''}${sin ? `. <b>${plural(sin, 'producto')} sin marcar</b>` : ''}.</span></p>`;
@@ -3821,15 +3830,22 @@ function listaResumen(x) {
 
 function modalLista(x) {
   const tarea = esTarea(x), puede = !!x.puede_pagar || can('asistente');
+  
+  
+  const encarga = v1140() && can('asistente');
   let lista = (x.lista || []).map((i) => Object.assign({}, i)), cola = Promise.resolve();
   const prog = () => {
-    const ok = lista.filter((i) => i.estado === 'ok').length, no = lista.filter((i) => i.estado === 'no').length;
-    return ok + no === lista.length ? `Lista completa: ${ok} de ${lista.length} comprados${no ? ` · ${no} no había` : ''}` : `${ok} de ${lista.length} comprados${no ? ` · ${no} no había` : ''}`;
+    const va = vaLista(lista), ok = va.filter((i) => i.estado === 'ok').length, no = va.filter((i) => i.estado === 'no').length, fuera = lista.length - va.length;
+    const extra = encarga && fuera ? ` · ${fuera} no ${fuera === 1 ? 'va' : 'van'} esta vez` : '';
+    return (ok + no === va.length ? `Lista completa: ${ok} de ${va.length} comprados` : `${ok} de ${va.length} comprados`) + (no ? ` · ${no} no había` : '') + extra;
   };
-  const fila = (it) => `<li class="lst-v ${it.estado ? 'e-' + it.estado : ''}" data-p="${esc(it.p)}">${fotoProd(it, 'big')}
-    <span class="lst-n"><b>${esc(it.nombre)}</b><small>${esc(cantTxt(it.c, it.u))}${it.estado === 'no' ? ' · No había' : ''}</small></span>
-    ${puede ? `<span class="lst-b"><button type="button" class="btn sm lst-ok" data-m="ok" aria-pressed="${it.estado === 'ok'}">${ic('check')}Comprado</button>
+  const fila = (it) => {
+    const fuera = it.estado === 'fuera';
+    return `<li class="lst-v ${it.estado ? 'e-' + it.estado : ''}${encarga ? ' con-va' : ''}" data-p="${esc(it.p)}">${encarga ? `<label class="lst-va" title="Esta vez"><input type="checkbox" data-va ${fuera ? '' : 'checked'} aria-label="${esc(it.nombre)}: va esta vez"><span>Esta vez</span></label>` : ''}${fotoProd(it, 'big')}
+    <span class="lst-n"><b>${esc(it.nombre)}</b><small>${esc(cantTxt(it.c, it.u))}${it.estado === 'no' ? ' · No había' : fuera ? ' · No va esta vez' : ''}</small></span>
+    ${puede && !fuera ? `<span class="lst-b"><button type="button" class="btn sm lst-ok" data-m="ok" aria-pressed="${it.estado === 'ok'}">${ic('check')}Comprado</button>
       <button type="button" class="btn sm lst-no" data-m="no" aria-pressed="${it.estado === 'no'}">No había</button></span>` : ''}</li>`;
+  };
   const acciones = [{ label: 'Cerrar', cls: 'ghost' }];
   if (x.puede_pagar && tarea) acciones.push({ label: 'Marcar hecha', cls: 'primary', onClick: async () => { await cola; setTimeout(() => modalHecha(x), 0); } });
   else if (x.puede_pagar && !esperaMonto(x)) acciones.push({ label: sobreOculto(x) ? 'Registrar entrega' : 'Registrar pago', cls: 'primary', onClick: async () => { await cola; setTimeout(() => modalPagar(x), 0); } });
@@ -3837,24 +3853,21 @@ function modalLista(x) {
     title: x.concepto || 'Lista de compras',
     body: `<p class="lst-prog" data-prog role="status">${esc(prog())}</p>
       <ul class="lst-ver" data-ver>${lista.map(fila).join('')}</ul>
+      ${encarga ? `<p class="hint">Quita la palomita de <b>Esta vez</b> a lo que no se necesita: a quien compra ya no le aparece. La próxima vez la lista vuelve completa.</p>` : ''}
       ${puede ? `<p class="hint">Toca <b>Comprado</b> al echarlo al carrito. Lo que marques <b>No había</b> se anota solo al terminar, para que se sepa.</p>` : ''}`,
     actions: acciones,
     
     onClose: () => {
       x.lista = lista;
-      const n = lista.filter((i) => i.estado).length;
-      $$('[data-compras]').forEach((b) => { if (PEND.get(b.dataset.compras) === x) { b.innerHTML = `${ic('carrito')}${n}/${lista.length}`; b.setAttribute('aria-label', `Lista de compras: ${n} de ${lista.length} marcados`); } });
+      const va = vaLista(lista), n = va.filter((i) => i.estado).length;
+      $$('[data-compras]').forEach((b) => { if (PEND.get(b.dataset.compras) === x) { b.innerHTML = `${ic('carrito')}${n}/${va.length}`; b.setAttribute('aria-label', `Lista de compras: ${n} de ${va.length} marcados`); } });
     }
   });
   const ul = $('[data-ver]', m.el);
   cargarFotos(lista.filter((i) => i.foto).map((i) => i.p)).then(() => pintarFotos(ul));
   pintarFotos(ul);
-  ul.addEventListener('click', (ev) => {
-    const b = ev.target.closest('[data-m]');
-    if (!b) return;
-    const li = b.closest('[data-p]'), it = lista.find((i) => i.p === li.dataset.p);
-    if (!it) return;
-    const antes = it.estado, nuevo = antes === b.dataset.m ? '' : b.dataset.m;
+  const marcar = (it, nuevo) => {
+    const antes = it.estado;
     it.estado = nuevo;
     const repintar = () => { const vivo = $(`[data-p="${CSS.escape(it.p)}"]`, ul); if (vivo) { vivo.outerHTML = fila(it); pintarFotos(ul); } $('[data-prog]', m.el).textContent = prog(); };
     repintar();
@@ -3862,6 +3875,20 @@ function modalLista(x) {
     cola = cola.then(() => api('lista.marcar', { id: x.id, p: it.p, estado: nuevo }).then((r) => {
       if (r && Array.isArray(r.lista)) { lista = r.lista.map((i) => Object.assign({}, i)); ul.innerHTML = lista.map(fila).join(''); pintarFotos(ul); $('[data-prog]', m.el).textContent = prog(); }
     }).catch((e) => { it.estado = antes; repintar(); toast(e.message, 'err'); }));
+  };
+  ul.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-m]');
+    if (!b) return;
+    const li = b.closest('[data-p]'), it = lista.find((i) => i.p === li.dataset.p);
+    if (!it) return;
+    marcar(it, it.estado === b.dataset.m ? '' : b.dataset.m);
+  });
+  
+  ul.addEventListener('change', (ev) => {
+    const c = ev.target.closest('[data-va]');
+    if (!c) return;
+    const it = lista.find((i) => i.p === c.closest('[data-p]').dataset.p);
+    if (it) marcar(it, c.checked ? '' : 'fuera');
   });
 }
 async function formPago(r, pre) {

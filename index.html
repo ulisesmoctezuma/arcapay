@@ -42,8 +42,8 @@ h1{font-size:24px}h3{font-size:15px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 /* En pantallas táctiles (y en el formato de teléfono), los controles chicos conservan su tamaño a la vista pero se pueden tocar en 44 px de alto */
 @media (pointer:coarse),(max-width:899px){
-  .btn.sm,.icon-btn,.back,.link,.fchip{position:relative}
-  .btn.sm::after,.icon-btn::after,.back::after,.link::after,.fchip::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+  .btn.sm,.icon-btn,.back,.link,.fchip,.cob-ch{position:relative}
+  .btn.sm::after,.icon-btn::after,.back::after,.link::after,.fchip::after,.cob-ch::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
   .tabs a{padding-top:11px;padding-bottom:11px}
 }
 /* Shell */
@@ -574,6 +574,57 @@ dl.kv dd{margin:0;word-break:break-word}
 .pc-main small.warn{color:var(--warn)}.pc-main small.danger{color:var(--danger)}
 .pc-amt{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;flex:none}
 .pc-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.cob-fijo{position:sticky;top:0;z-index:20;background:var(--bg);margin:0 -16px 6px;padding:6px 16px 8px}
+.en-vista .cob-fijo{top:44px}
+.cob-res{margin:0;padding:12px 14px 10px}
+.cob-tot{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.cob-tot .lbl{font-size:13px;color:var(--muted)}
+.cob-big{font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;text-align:right}
+.cob-big small{display:block;font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0}
+.cob-res .kpi-foot{margin-top:2px}
+.cob-chips{margin:10px 0 0;padding:0 0 2px}
+.cob-ch{display:inline-flex;align-items:center;gap:6px;flex:none;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap}
+.cob-ch b{font-variant-numeric:tabular-nums;font-weight:700}
+.cob-ch:hover{border-color:var(--field)}
+.cob-ch.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.acc{display:flex;flex-direction:column;gap:10px}
+.acc-i{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);scroll-margin-top:calc(var(--cob-fijo, 0px) + 4px)}
+.acc-hh{margin:0;font-size:inherit;font-weight:inherit;letter-spacing:0}
+.acc-h{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px;background:var(--surface);border:0;border-radius:var(--r);text-align:left;cursor:pointer;color:inherit}
+.acc-h:hover{background:var(--surface2)}
+.acc-h .dot{width:12px;height:12px}
+.acc-n{flex:1;min-width:0}
+.acc-n b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc-n small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc-m{flex:none;text-align:right;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.acc-m span{display:block}
+.acc-h>.ic{color:var(--muted);transition:transform .2s}
+.acc-i.on .acc-h>.ic{transform:rotate(180deg)}
+.acc-i.on .acc-hh{position:sticky;top:var(--cob-fijo, 0px);z-index:5}
+.acc-i.on .acc-h{border-radius:var(--r) var(--r) 0 0;border-bottom:1px solid var(--line)}
+.acc-p{padding:0 10px 12px 14px}
+.acc-tool{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0 6px}
+.acc-cnt{font-size:12px;font-weight:600;color:var(--muted)}
+.acc-ord{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.acc-ord select{height:32px;font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--line);border-radius:9px;background-color:var(--surface);padding:0 28px 0 10px;background-position:right 10px center;cursor:pointer}
+.acc-sc{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.acc-list{overflow-y:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;outline-offset:-2px}
+.acc-list::-webkit-scrollbar{display:none}
+.acc-list .gi:last-child{border-bottom:0}
+.riel{position:relative;touch-action:none;cursor:pointer;margin:6px 0}
+.acc-sc.con-riel{grid-template-columns:minmax(0,1fr) 16px}
+.riel::before{content:"";position:absolute;left:7px;top:0;bottom:0;width:2px;border-radius:2px;background:var(--line)}
+.riel i{position:absolute;left:4px;top:0;width:8px;border-radius:8px;background:var(--muted);transition:background .15s}
+.riel:hover i,.riel.arr i{background:var(--ink)}
+.acc-who{padding:12px 0 0}
+.acc-who+.acc-who{border-top:1px solid var(--line);margin-top:12px}
+.acc-who .pc-amt{font-size:16px}
+.acc-who .pc-act{margin-top:10px}
+.acc-who-n{display:flex;align-items:center;gap:2px;min-width:0}
+.acc-who-n b{min-width:0}
+.acc-who-n .icon-btn{width:30px;height:30px;flex:none}
+.acc-who-n .icon-btn .ic{width:17px;height:17px}
+@media (min-width:900px){.cob-fijo{margin:0 -40px 6px;padding:8px 40px 10px}}
 .ap{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
 label.ap{cursor:pointer}
 .ap:last-child{border-bottom:0}
@@ -835,7 +886,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.14.1';
+const APP_VERSION = '1.15.0';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -5565,7 +5616,10 @@ function modalCobro(ctx) {
   const mons = Object.keys(porMon).sort((a, b) => (a === 'MXN' ? -1 : b === 'MXN' ? 1 : a.localeCompare(b)));
   const c100 = (n) => Math.round((+n || 0) * 100);
   const files = [];
-  let mon = mons[0], auto = true, calc = () => ({ sel: [], total: 0, monto: 0 });
+  
+  const marca = (x) => !ctx.marcar || ctx.marcar.has(x.id), variasAreas = new Set(ctx.items.map((x) => String(x.area_id))).size > 1;
+  let mon = ((ctx.marcar && ctx.items.find(marca)) || {}).moneda || mons[0], auto = true, calc = () => ({ sel: [], total: 0, monto: 0 });
+  if (!porMon[mon]) mon = mons[0];
   modal({
     title: 'Registrar cobro',
     body: `<p style="margin:0 0 12px">Lo que te pagó <b>${esc(ctx.deudor.nombre)}</b></p>
@@ -5614,11 +5668,11 @@ function modalCobro(ctx) {
         return { sel, total, monto };
       };
       const todo = () => { fm.value = fmtMonto(marcados().reduce((a, x) => a + c100(x.saldo_cobrar), 0) / 100); };
-      const fila = (x) => `<span>${esc(x.concepto)}<small>${esc(fdateS(x.fecha))} · falta ${money(x.saldo_cobrar, mon)}</small></span>`;
+      const fila = (x) => `<span>${esc(x.concepto)}<small>${esc([fdateS(x.fecha), variasAreas ? nomArea(x.area_id) : ''].filter(Boolean).join(' · '))} · falta ${money(x.saldo_cobrar, mon)}</small></span>`;
       const pintarItems = () => {
         const its = porMon[mon];
         $('#mcItems', el).innerHTML = `<div class="fld"><span>${its.length > 1 ? 'Se abona a (del más antiguo al más reciente)' : 'Se abona a'}</span>${its.length > 1
-          ? its.map((x) => `<label class="ap"><input type="checkbox" data-g="${esc(x.id)}" checked>${fila(x)}<b data-ap="${esc(x.id)}"></b></label>`).join('')
+          ? its.map((x) => `<label class="ap"><input type="checkbox" data-g="${esc(x.id)}" ${marca(x) ? 'checked' : ''}>${fila(x)}<b data-ap="${esc(x.id)}"></b></label>`).join('')
           : `<div class="ap">${fila(its[0])}</div>`}</div>`;
         $$('[data-g]', el).forEach((cb) => cb.addEventListener('change', () => { if (auto) todo(); calc(); }));
       };
@@ -5729,6 +5783,43 @@ function formDeudor(d) {
     } }]
   });
 }
+
+const COB = { area: '', top: 0, orden: 'fecha-desc' };
+const COB_ORDEN = [['fecha-desc', 'Más recientes primero'], ['fecha-asc', 'Más antiguos primero'], ['monto-desc', 'Monto mayor primero'], ['monto-asc', 'Monto menor primero']];
+function ordenarCob(items, orden) {
+  const [k, dir] = String(orden || 'fecha-desc').split('-'), s = dir === 'asc' ? 1 : -1;
+  const porFecha = (a, b) => String(a.fecha).localeCompare(String(b.fecha)) || String(a.creado || '').localeCompare(String(b.creado || ''));
+  return items.slice().sort((a, b) => (k === 'monto' ? (Math.round(+a.saldo_cobrar * 100) - Math.round(+b.saldo_cobrar * 100)) * s || -porFecha(a, b) : porFecha(a, b) * s));
+}
+const diasDesde = (f) => Math.max(0, Math.round((Date.parse(today() + 'T12:00:00') - Date.parse(String(f || today()).slice(0, 10) + 'T12:00:00')) / 864e5) || 0);
+
+function rielScroll(box, riel) {
+  const th = riel.firstElementChild;
+  const pinta = () => {
+    const sh = box.scrollHeight, ch = box.clientHeight, hay = sh > ch + 2;
+    riel.hidden = !hay;
+    box.parentElement.classList.toggle('con-riel', hay);
+    if (!hay) return;
+    const tr = riel.clientHeight, h = Math.max(32, Math.round(tr * ch / sh));
+    th.style.height = h + 'px';
+    th.style.transform = `translateY(${Math.round((tr - h) * box.scrollTop / Math.max(1, sh - ch))}px)`;
+  };
+  box.addEventListener('scroll', pinta, { passive: true });
+  riel.addEventListener('pointerdown', (ev) => {
+    ev.preventDefault();
+    const r = riel.getBoundingClientRect(), h = th.offsetHeight, k = (box.scrollHeight - box.clientHeight) / Math.max(1, r.height - h);
+    if (ev.target !== th) box.scrollTop = (ev.clientY - r.top - h / 2) * k; 
+    const y0 = ev.clientY, s0 = box.scrollTop;
+    try { riel.setPointerCapture(ev.pointerId); } catch (e) {  }
+    riel.classList.add('arr');
+    const mv = (e) => { box.scrollTop = s0 + (e.clientY - y0) * k; };
+    const fin = () => { riel.classList.remove('arr'); riel.removeEventListener('pointermove', mv); riel.removeEventListener('pointerup', fin); riel.removeEventListener('pointercancel', fin); };
+    riel.addEventListener('pointermove', mv); riel.addEventListener('pointerup', fin); riel.addEventListener('pointercancel', fin);
+  });
+  pinta();
+  return pinta;
+}
+window.addEventListener('resize', () => { const s = $('.acc-i.on'); if (s && s._medir) s._medir(); });
 async function vCobrar(_, q) {
   const ok = guard();
   if (!cobrarOn() || !verTotales()) return go('#/inicio', true);
@@ -5739,25 +5830,62 @@ async function vCobrar(_, q) {
     <div id="cob"><div class="skel h120"></div><div class="skel h200"></div></div>`);
   const r = await api('cobrar.list');
   if (!ok()) return;
-  const nPagos = r.personas.reduce((a, p) => a + p.items.length, 0), otras = Object.keys(r.total).filter((k) => k !== 'MXN' && r.total[k]);
+  const c100 = (n) => Math.round((+n || 0) * 100), pesosDe = (o) => Object.fromEntries(Object.entries(o).map(([m, c]) => [m, c / 100]));
+  
+  const areas = {}, nomP = {};
+  r.personas.forEach((p) => {
+    nomP[p.deudor.id] = p.deudor.nombre;
+    p.items.forEach((g) => {
+      const k = String(g.area_id || ''), mon = g.moneda || 'MXN';
+      const A = areas[k] || (areas[k] = { id: k, items: [], saldos: {}, per: {} });
+      A.items.push(g);
+      A.saldos[mon] = (A.saldos[mon] || 0) + c100(g.saldo_cobrar);
+      const P = A.per[p.deudor.id] || (A.per[p.deudor.id] = { p, items: [], saldos: {}, desde: g.fecha });
+      P.items.push(g);
+      P.saldos[mon] = (P.saldos[mon] || 0) + c100(g.saldo_cobrar);
+      if (String(g.fecha) < String(P.desde)) P.desde = g.fecha;
+    });
+  });
+  const ordenCat = S.cat.areas.map((a) => String(a.id));
+  const pos = (id) => { const i = ordenCat.indexOf(id); return i < 0 ? 1e9 : i; };
+  const lista = Object.values(areas).sort((a, b) => pos(a.id) - pos(b.id) || nomArea(a.id).localeCompare(nomArea(b.id)));
+  const nGastos = r.personas.reduce((a, p) => a + p.items.length, 0), otras = Object.keys(r.total).filter((k) => k !== 'MXN' && r.total[k]);
   const delMes = sumaTxt(r.cobradoMes);
-  const ini = (n) => String(n || '').replace(/^(lic|ing|arq|dr|dra|mtro|mtra|sr|sra|c\.p)\.?\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
-  const item = (g) => `<a class="gi" href="#/gasto/${esc(g.id)}"><i class="dot" style="background:${esc(colArea(g.area_id))}"></i>
-      <div class="gi-main"><div class="gi-t">${esc(g.concepto)}</div><div class="gi-s">${esc(nomArea(g.area_id))} · ${esc(fdateS(g.fecha))}</div>${g.cobrado > 0 ? `<div class="gi-s">Ya pagó ${money(g.cobrado, g.moneda)} de ${money(g.por_cobrar, g.moneda)}</div>` : ''}</div>
+  const resumen = `<div class="cob-fijo" id="cobFijo"><section class="card cob-res" aria-label="Resumen de lo que te deben">
+      <div class="cob-tot"><span class="lbl">Te deben</span><span class="cob-big">${money(r.total.MXN || 0)}${otras.map((k) => `<small>+ ${money(r.total[k], k)}</small>`).join('')}</span></div>
+      <div class="kpi-foot">${nGastos ? `${plural(nGastos, 'gasto')} de ${plural(r.personas.length, 'persona')}` : 'Sin pendientes'}${delMes ? ` · cobrado en ${MES[+today().slice(5, 7) - 1]}: ${delMes}` : ''}</div>
+      ${lista.length ? `<div class="tabs cob-chips" role="group" aria-label="Áreas con algo por cobrar">${lista.map((A) => `<button type="button" class="cob-ch" data-ir="${esc(A.id)}" aria-pressed="false"><i class="dot" style="background:${esc(colArea(A.id))}"></i><span>${esc(nomArea(A.id))}</span><b>${esc(sumaTxt(pesosDe(A.saldos)))}</b></button>`).join('')}</div>` : ''}
+    </section></div>`;
+  const fila = (g, muchos) => `<a class="gi" href="#/gasto/${esc(g.id)}">
+      <div class="gi-main"><div class="gi-t">${esc(g.concepto)}</div><div class="gi-s">${esc([fdateS(g.fecha), muchos ? nomP[g.cobrar_a] : ''].filter(Boolean).join(' · '))}</div>${g.cobrado > 0 ? `<div class="gi-s">Ya pagó ${money(g.cobrado, g.moneda)} de ${money(g.por_cobrar, g.moneda)}</div>` : ''}</div>
       <div class="gi-r"><div class="gi-m">${money(g.saldo_cobrar, g.moneda)}</div>${g.archivos ? `<div class="gi-f"><span class="mini">${ic('clip')}${g.archivos}</span></div>` : ''}</div></a>`;
-  const persona = (p, i) => `<section class="card" data-persona="${esc(p.deudor.id)}">
-      <div class="pc-h"><div class="avatar">${esc(ini(p.deudor.nombre))}</div>
-        <div class="pc-main"><b>${esc(p.deudor.nombre)}</b><small class="${p.dias >= 30 ? 'danger' : p.dias >= 7 ? 'warn' : ''}">${plural(p.items.length, 'pago')} · ${p.dias ? `desde hace ${plural(p.dias, 'día')}` : 'desde hoy'}</small></div>
-        <div class="pc-amt">${Object.keys(p.saldos).map((k) => `<div>${money(p.saldos[k], k)}</div>`).join('')}</div></div>
-      <div class="list">${p.items.map(item).join('')}</div>
-      ${r.puede_cobrar ? `<div class="pc-act"><button class="btn sm primary" data-cobrar="${i}">${ic('check')}Registrar cobro</button><button class="btn sm" data-recordar="${i}">${ic('send')}Recordarle</button>${can('asistente') ? `<button class="btn sm ghost" data-editar="${i}" aria-label="Editar los datos de esta persona">${ic('edit')}Editar</button>` : ''}</div>` : ''}
-    </section>`;
+  const quien = (A, P) => {
+    const d = P.p.deudor, dias = diasDesde(P.desde);
+    return `<div class="acc-who" data-persona="${esc(d.id)}">
+      <div class="pc-h"><div class="pc-main"><div class="acc-who-n"><b>${esc(d.nombre)}</b>${r.puede_cobrar && can('asistente') ? `<button type="button" class="icon-btn" data-editar="${esc(d.id)}" title="Editar los datos de ${esc(d.nombre)}" aria-label="Editar los datos de ${esc(d.nombre)}">${ic('edit')}</button>` : ''}</div><small class="${dias >= 30 ? 'danger' : dias >= 7 ? 'warn' : ''}">${plural(P.items.length, 'gasto')} · ${dias ? `desde hace ${plural(dias, 'día')}` : 'desde hoy'}</small></div>
+        <div class="pc-amt">${Object.keys(P.saldos).map((k) => `<div>${money(P.saldos[k] / 100, k)}</div>`).join('')}</div></div>
+      ${r.puede_cobrar ? `<div class="pc-act"><button type="button" class="btn sm primary" data-cobrar="${esc(d.id)}">${ic('check')}Registrar cobro</button><button type="button" class="btn sm" data-recordar="${esc(d.id)}">${ic('send')}Recordarle</button></div>` : ''}
+    </div>`;
+  };
+  const seccion = (A, i) => {
+    const pers = Object.values(A.per), nom = nomArea(A.id);
+    return `<section class="acc-i" data-area="${esc(A.id)}">
+      <h2 class="acc-hh"><button type="button" class="acc-h" aria-expanded="false" aria-controls="accp${i}"><i class="dot" style="background:${esc(colArea(A.id))}"></i>
+        <span class="acc-n"><b>${esc(nom)}</b><small>${plural(A.items.length, 'gasto')} · ${pers.length === 1 ? esc(pers[0].p.deudor.nombre) : plural(pers.length, 'persona')}</small></span>
+        <span class="acc-m">${Object.keys(A.saldos).map((k) => `<span>${money(A.saldos[k] / 100, k)}</span>`).join('')}</span>${ic('chevD')}</button></h2>
+      <div class="acc-p" id="accp${i}" role="region" aria-label="Gastos de ${esc(nom)}" hidden>
+        <div class="acc-tool"><span class="acc-cnt">${plural(A.items.length, 'gasto')}</span><label class="acc-ord"><span>Ordenar</span><select data-orden aria-label="Ordenar los gastos de ${esc(nom)}">${COB_ORDEN.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label></div>
+        <div class="acc-sc"><div class="list acc-list" tabindex="0" aria-label="Gastos por cobrar de ${esc(nom)}"></div><div class="riel" aria-hidden="true" hidden><i></i></div></div>
+        ${pers.map((P) => quien(A, P)).join('')}
+      </div></section>`;
+  };
   const cobro = (c) => `<a class="gi" href="#" data-cobro="${esc(c.id)}">${ic('cobrar')}
       <div class="gi-main"><div class="gi-t">${esc(c.deudor_nombre || 'Cobro')}</div><div class="gi-s">${esc([fdateS(c.fecha), c.tipo_pago, c.aplicado.map((a) => a.concepto).join(', ')].filter(Boolean).join(' · '))}</div></div>
       <div class="gi-r"><div class="gi-m">${money(c.monto, c.moneda)}</div>${c.archivos ? `<div class="gi-f"><span class="mini">${ic('clip')}${c.archivos}</span></div>` : ''}</div></a>`;
   let cuerpo = '';
   if (ver === 'pendientes') {
-    cuerpo = r.personas.map(persona).join('') || `<section class="card">${empty('Nadie te debe nada. Cuando pagues algo por alguien, marca «Me lo reembolsan» al registrarlo o al encargar el pago.', 'cobrar')}</section>`;
+    cuerpo = lista.length ? `<div class="acc">${lista.map(seccion).join('')}</div>`
+      : `<section class="card">${empty('Nadie te debe nada. Cuando pagues algo por alguien, marca «Me lo reembolsan» al registrarlo o al encargar el pago.', 'cobrar')}</section>`;
   } else {
     let ultimo = '';
     cuerpo = `<section class="card" style="padding:4px 12px">${r.historial.map((c) => {
@@ -5766,13 +5894,80 @@ async function vCobrar(_, q) {
       return cab + cobro(c);
     }).join('') || empty('Aún no registras cobros', 'cobrar')}</section>`;
   }
-  $('#cob').innerHTML = `<section class="card kpi"><span class="lbl">Te deben</span><div class="big">${money(r.total.MXN || 0)}</div>${otras.map((k) => `<div class="sub">+ ${money(r.total[k], k)}</div>`).join('')}
-      <div class="kpi-foot">${nPagos ? `${plural(nPagos, 'pago')} de ${plural(r.personas.length, 'persona')}` : 'Sin pendientes'}${delMes ? ` · cobrado en ${MES[+today().slice(5, 7) - 1]}: ${delMes}` : ''}</div></section>
-    <nav class="tabs"><a href="#/cobrar" class="${ver === 'pendientes' ? 'on' : ''}">Pendientes${r.personas.length ? ' · ' + r.personas.length : ''}</a><a href="#/cobrar?ver=cobrados" class="${ver === 'cobrados' ? 'on' : ''}">Cobrados</a></nav>
+  const cont = $('#cob');
+  cont.innerHTML = `${resumen}
+    <nav class="tabs"><a href="#/cobrar" class="${ver === 'pendientes' ? 'on' : ''}">Pendientes${nGastos ? ' · ' + nGastos : ''}</a><a href="#/cobrar?ver=cobrados" class="${ver === 'cobrados' ? 'on' : ''}">Cobrados</a></nav>
     ${cuerpo}`;
-  $$('[data-cobrar]').forEach((b) => b.addEventListener('click', () => { const p = r.personas[+b.dataset.cobrar]; modalCobro({ deudor: p.deudor, items: p.items }); }));
-  $$('[data-recordar]').forEach((b) => b.addEventListener('click', () => modalRecordar(r.personas[+b.dataset.recordar])));
-  $$('[data-editar]').forEach((b) => b.addEventListener('click', () => formDeudor(r.personas[+b.dataset.editar].deudor)));
+  
+  const fijo = $('#cobFijo', cont);
+  const arriba = () => (document.body.classList.contains('en-vista') ? 44 : 0) + (fijo ? fijo.offsetHeight : 0);
+  const marcarAlto = () => cont.style.setProperty('--cob-fijo', arriba() + 'px');
+  marcarAlto();
+  const persona = (id) => r.personas.find((p) => String(p.deudor.id) === String(id));
+  const sec = (id) => $$('.acc-i', cont).find((s) => s.dataset.area === id);
+  const pintarLista = (s) => {
+    const A = areas[s.dataset.area], box = $('.acc-list', s);
+    box.innerHTML = ordenarCob(A.items, COB.orden).map((g) => fila(g, Object.keys(A.per).length > 1)).join('');
+    $('[data-orden]', s).value = COB.orden;
+  };
+  const abrir = (id, o) => {
+    o = o || {};
+    if (ver !== 'pendientes') return go('#/cobrar?area=' + encodeURIComponent(id));
+    if (id && !areas[id]) id = '';
+    $$('.acc-i', cont).forEach((s) => {
+      const on = s.dataset.area === id;
+      s.classList.toggle('on', on);
+      $('.acc-h', s).setAttribute('aria-expanded', on ? 'true' : 'false');
+      $('.acc-p', s).hidden = !on;
+      if (!on) $('.acc-list', s).innerHTML = '';
+    });
+    $$('.cob-ch', cont).forEach((b) => { const on = b.dataset.ir === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    const ch = $('.cob-ch.on', cont), fila0 = $('.cob-chips', cont);
+    if (ch && fila0) fila0.scrollLeft = Math.max(0, ch.offsetLeft - (fila0.clientWidth - ch.offsetWidth) / 2);
+    if (COB.area !== id) { COB.area = id; COB.top = 0; }
+    history.replaceState(null, '', '#/cobrar' + (id ? '?area=' + encodeURIComponent(id) : ''));
+    if (!id) return;
+    const s = sec(id), box = $('.acc-list', s);
+    pintarLista(s);
+    if (!s._riel) {
+      s._riel = rielScroll(box, $('.riel', s));
+      box.addEventListener('scroll', () => { if (COB.area === s.dataset.area) COB.top = box.scrollTop; }, { passive: true });
+    }
+    s._medir = () => {
+      marcarAlto();
+      const tb = $('.tabbar'), abajo = tb && getComputedStyle(tb).display !== 'none' ? tb.offsetHeight : 0;
+      const otros = $('.acc-h', s).offsetHeight + $('.acc-tool', s).offsetHeight + $$('.acc-who', s).reduce((a, x) => a + x.offsetHeight, 0);
+      box.style.maxHeight = Math.max(220, window.innerHeight - arriba() - abajo - otros - 32) + 'px';
+      s._riel();
+    };
+    s._medir();
+    box.scrollTop = o.restaurar ? COB.top : 0;
+    s._riel();
+    if (o.desplazar) s.scrollIntoView({ block: 'start', behavior: o.suave && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+  };
+  cont.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button');
+    if (!b || !cont.contains(b)) return;
+    if (b.dataset.ir !== undefined) return abrir(b.dataset.ir, { desplazar: true, suave: true });
+    if (b.classList.contains('acc-h')) { const s = b.closest('.acc-i'); return abrir(s.classList.contains('on') ? '' : s.dataset.area, { desplazar: !s.classList.contains('on'), suave: true }); }
+    const s = b.closest('.acc-i'), A = s ? areas[s.dataset.area] : null;
+    if (b.dataset.cobrar !== undefined) { const p = persona(b.dataset.cobrar); if (p && A) modalCobro({ deudor: p.deudor, items: p.items, marcar: new Set(A.per[p.deudor.id].items.map((g) => g.id)) }); }
+    else if (b.dataset.recordar !== undefined) { const p = persona(b.dataset.recordar); if (p) modalRecordar(p); }
+    else if (b.dataset.editar !== undefined) { const p = persona(b.dataset.editar); if (p) formDeudor(p.deudor); }
+  });
+  cont.addEventListener('change', (ev) => {
+    if (!ev.target.matches('[data-orden]')) return;
+    COB.orden = ev.target.value;
+    const s = ev.target.closest('.acc-i');
+    pintarLista(s);
+    $('.acc-list', s).scrollTop = 0; COB.top = 0;
+    s._riel();
+  });
+  if (ver === 'pendientes' && lista.length) {
+    const pedida = q.area && areas[q.area] ? q.area : lista.length === 1 ? lista[0].id : '';
+    if (pedida) abrir(pedida, { restaurar: pedida === COB.area, desplazar: !!q.area && lista.length > 1 });
+    else if (COB.area) { COB.area = ''; COB.top = 0; }
+  }
 }
 
 

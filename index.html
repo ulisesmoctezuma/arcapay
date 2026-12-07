@@ -322,6 +322,31 @@ a.cx-p{color:inherit;text-decoration:none}
 .tk-est.ok{color:var(--ink)}
 .tk-est.ok>.ic{color:var(--accent)}
 .tk-est .link{font:inherit;font-weight:600;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+/* (1.13.0) Presupuesto y fondo de efectivo */
+.seg.seg-sm{margin-bottom:12px}
+#cFondo .card-h .link,.efe-p .card-h .link{background:none;border:0;cursor:pointer;padding:6px 0;white-space:nowrap;flex:none}
+.con-tope [data-sin-tope]{display:none!important}
+.mto-tope{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.15}
+.mto-tope small{font-size:11px;font-weight:500;color:var(--muted)}
+.tope-n{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;font-size:14px;line-height:1.4}
+.tope-n>.ic{flex:none;width:18px;height:18px;margin-top:1px;color:var(--accent)}
+.tope-mas{margin:-8px 0 12px}
+.tope-mas.pasa{color:var(--warn);font-weight:600}
+.fondo-big{margin:2px 0;font-size:26px;font-weight:700;letter-spacing:-.01em}
+.fondo-big.neg{color:var(--warn)}
+.movs{display:block}
+.mov{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.mov:first-of-type{border-top:0}
+.mov>div{flex:1;min-width:0}
+.mov b{display:block;font-size:14px}
+.mov small{display:block;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.mov-m{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mov-m.pos{color:var(--ok)}
+.efe-grid{display:grid;gap:16px;margin-bottom:16px}
+.efe-grid>.card{margin:0}
+.efe-otro{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.efe-otro>.fld{flex:1;min-width:200px}
+@media (min-width:900px){.efe-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* (1.12.0) Horario y vuelo de las tareas */
 .mini.tarde{color:var(--warn);border-color:var(--warn)}
 .add-vuelo{justify-self:start;margin:-4px 0 12px}
@@ -805,7 +830,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.13.0';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -832,6 +857,7 @@ const ICONS = {
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
   avion: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+  billete: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.600"/><path d="M6 9.500v.01M18 14.500v.01"/>',
   carrito: '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h2.4l2.4 11.1a1.6 1.6 0 0 0 1.6 1.3h8.5a1.6 1.6 0 0 0 1.5-1.2L21 7H6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
@@ -1217,6 +1243,8 @@ const v1100 = () => !!S.cat && verCmp(S.cat.version || '0', '1.10.0') >= 0;
 const v1110 = () => !!S.cat && verCmp(S.cat.version || '0', '1.11.0') >= 0;
 
 const v1120 = () => !!S.cat && verCmp(S.cat.version || '0', '1.12.0') >= 0;
+
+const v1130 = () => !!S.cat && verCmp(S.cat.version || '0', '1.13.0') >= 0;
 const esPrest = (c) => !!c && c.tipo === 'prestamo';
 const r2 = (n) => Math.round((+n || 0) * 100) / 100;
 
@@ -2100,6 +2128,8 @@ const yaPasoHora = (x) => {
   const lim = x.hora_fin || x.hora, d = new Date();
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` > lim;
 };
+
+const fondoTxt = (saldo) => (+saldo >= 0 ? `Te quedan ${money(+saldo, 'MXN')} de efectivo` : `Pusiste ${money(-saldo, 'MXN')} de tu bolsa`);
 const vueloBonito = (v) => { const m = /^([A-Z0-9]{2,3}?)(\d+[A-Z]?)$/.exec(String(v || '')); return m ? `${m[1]} ${m[2]}` : String(v || ''); };
 
 const horaDe = (s) => horaTxt(String(s || '').slice(11, 16));
@@ -2119,7 +2149,7 @@ function pendItem(x, ordenando) {
   
   const comp = tarea ? '' : x.comprobante_previo ? `<span class="mini ok">${ic('check')}comprobante ya adjunto</span>` : x.pide_comprobante ? `<span class="mini">${ic('clip')}con comprobante</span>` : '';
   const sobre = !tarea && truthy(x.oculto) && verTotales() ? `<span class="mini">${ic('eyeoff')}sobre cerrado</span>` : '';
-  const hora = tarea && x.hora ? `<span class="mini${yaPasoHora(x) ? ' tarde' : ''}">${ic('clock')}${esc(horario(x))}${yaPasoHora(x) ? ' · ya pasó' : ''}</span>` : '';
+  const hora = (tarea || v1130()) && x.hora ? `<span class="mini${yaPasoHora(x) ? ' tarde' : ''}">${ic('clock')}${esc(horario(x))}${yaPasoHora(x) ? ' · ya pasó' : ''}</span>` : '';
   
   const vueloBtn = tarea && x.vuelo && v1120() ? `<button class="btn sm" data-vuelo="${esc(k)}" aria-label="Estado del vuelo ${esc(vueloBonito(x.vuelo))}">${ic('avion')}${esc(vueloBonito(x.vuelo))}</button>` : '';
   const parcial = !tarea && x.cxp_id && verTotales() ? `<span class="mini">${ic('parcial')}${truthy(x.prestamo) ? 'abono a préstamo' : 'pago parcial'}</span>` : '';
@@ -2148,7 +2178,7 @@ function recItem(r) {
     <div class="ri-date ${esc(r.estado)}">${cajaFecha(r.proxima || today())}</div>
     <div class="ri-main"><div class="ri-t">${esc(r.nombre)}</div>
       <div class="ri-s">${esc([nomArea(r.area_id), FREQ[r.frecuencia] || '', r.responsable_id ? (esTarea(r) ? 'La hace ' : 'Lo paga ') + nomUser(r.responsable_id) : 'Sin encargado'].filter(Boolean).join(' · '))}</div>
-      <div class="ri-tags"><span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span>${esTarea(r) && r.hora ? `<span class="mini">${ic('clock')}${esc(horario(r))}</span>` : ''}${esTarea(r) && r.vuelo && v1120() ? `<span class="mini">${ic('avion')}${esc(vueloBonito(r.vuelo))}</span>` : ''}${!esTarea(r) && truthy(r.oculto) && verTotales() ? `<span class="mini">${ic('eyeoff')}sobre cerrado</span>` : ''}${rbEncMini(r)}${r.activo ? pedidoMini(recComoPend(r)) : ''}</div></div>
+      <div class="ri-tags"><span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span>${(esTarea(r) || v1130()) && r.hora ? `<span class="mini">${ic('clock')}${esc(horario(r))}</span>` : ''}${esTarea(r) && r.vuelo && v1120() ? `<span class="mini">${ic('avion')}${esc(vueloBonito(r.vuelo))}</span>` : ''}${!esTarea(r) && truthy(r.oculto) && verTotales() ? `<span class="mini">${ic('eyeoff')}sobre cerrado</span>` : ''}${rbEncMini(r)}${r.activo ? pedidoMini(recComoPend(r)) : ''}</div></div>
     <div class="ri-r">${montoFila(r)}</div>
     <div class="ri-act">${can('asistente') ? `<button class="btn sm ghost" data-edit-rec="${esc(r.id)}" aria-label="Editar">${ic('edit')}</button>` : ''}${esTarea(r) ? (can('registrador') && r.activo ? `<button class="btn sm" data-hecha="rec:${esc(r.id)}">Marcar hecha</button>` : '')
       : r.activo && puedePonerMonto(recComoPend(r)) ? `<button class="btn sm primary" data-poner-monto="rec:${esc(r.id)}">Poner monto</button>`
@@ -2417,9 +2447,13 @@ async function vInicio(_, q) {
   
   
   const atender = alVer.join('') + (al.length ? `<section class="card al-card"><div class="card-h"><h3>Por atender</h3></div>${al.join('')}</section>` : '');
-  $('#dash').innerHTML = esReg ? `<div class="dash-grid"><div>${hacer}${atender}</div><div>${quickActions()}${rec}</div></div>`
+  
+  const fondo = esReg && v1130() && S.cat.efectivo && S.cat.efectivo.tiene ? `<section class="card" id="cFondo"><div class="card-h"><h3>Tu efectivo</h3><button type="button" class="link" id="bFondoVer">Ver movimientos</button></div>
+      <p class="fondo-big" data-fondo-saldo><span class="spin"></span></p><p class="hint" data-fondo-sub style="margin:0"></p></section>` : '';
+  $('#dash').innerHTML = esReg ? `<div class="dash-grid"><div>${hacer}${atender}</div><div>${quickActions()}${fondo}${rec}</div></div>`
     : `<div class="dash-grid"><div>${izq}${atender}</div><div class="dg-b">${hacer}</div><div class="dg-c">${rec}</div></div>`;
   if (esReg) bindQuick();
+  if (fondo) pintarFondoMio();
   const be = $('#bAvisarHoy'); if (be) be.addEventListener('click', modalAvisarHoy);
   const aa = $('#aAvisos'); if (aa) aa.addEventListener('click', (ev) => { ev.preventDefault(); modalAvisos(); });
 }
@@ -2711,6 +2745,7 @@ async function vGastoForm(params, q) {
         <datalist id="dlProv">${S.cat.proveedores.filter((p) => p.activo !== false).map((p) => `<option value="${esc(p.nombre)}">${esc(p.rfc || '')}</option>`).join('')}</datalist>
         <input type="hidden" name="proveedor_rfc" value="">
         <label class="fld"><span>Forma de pago</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), g.tipo_pago, '—')}</select></label>
+        ${!id && v1130() && S.cat.efectivo && S.cat.efectivo.tiene && !truthy(g.oculto) ? '<label class="chk" id="chkFondo" hidden><input type="checkbox" name="del_fondo" checked><span><b>Con el efectivo que me dieron</b><small>Se descuenta de tu efectivo</small></span></label>' : ''}
         ${rbOn ? `<div class="rb-box" id="rbBox">
           <label class="chk"><input type="checkbox" name="reembolsable" ${rbCheck ? 'checked' : ''} ${rbFijo ? 'disabled' : ''}><span><b>Me lo reembolsan</b><small>Lo pagué por alguien más y me lo van a pagar</small></span></label>
           <div id="rbCampos" ${rbCheck ? '' : 'hidden'}>
@@ -2873,6 +2908,9 @@ async function vGastoForm(params, q) {
   
   const verFirmaG = () => { $('#bFirma').hidden = !esEfectivo(fv('tipo_pago').value); };
   fv('tipo_pago').addEventListener('change', verFirmaG); verFirmaG();
+  
+  const chF = $('#chkFondo');
+  if (chF) { const verF = () => { chF.hidden = !esEfectivo(fv('tipo_pago').value); }; fv('tipo_pago').addEventListener('change', verF); verF(); }
   $('#bFirma').addEventListener('click', async () => { const p = await firmaRecibido({ concepto: fv('concepto').value.trim(), monto: parseMonto(fv('monto').value), moneda: fv('moneda').value }); if (p) agregar([p]); });
   const dz = $('#drop');
   dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('over'); });
@@ -2917,6 +2955,7 @@ async function vGastoForm(params, q) {
         d.por_cobrar = pc > 0 ? pc : '';
       }
     }
+    if (chF && !chF.hidden && fv('del_fondo').checked && d.estatus === 'Pagado') d.del_fondo = true;
     const btn = $('#bSave'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Guardando…';
     
     const enLinea = v15() && !id && files.length ? 1 : 0;
@@ -2939,6 +2978,7 @@ async function vGastoForm(params, q) {
     else toastS('listo', fallos ? 'Guardado, pero faltaron comprobantes' : (!id && rbOn && res.gasto.cobrar_a ? `Guardado. Queda por cobrar a ${nomDeu(res.gasto.cobrar_a) || 'quien te lo reembolsa'}` : 'Guardado'));
     if (rbEncOn() && res.heredado && !d.cobrar_a && !d.cobrar_nombre) toast(`Queda por cobrar a ${res.heredado.nombre}`);
     if (res.aviso) toast(res.aviso, 'err');
+    if (res.efectivo) toast(fondoTxt(res.efectivo.saldo));
     go('#/gasto/' + gid, true);
     if (res.avisar && can('admin')) avisarGasto(gid);
   });
@@ -3283,7 +3323,7 @@ async function modalVerPago(x) {
   }
   const tarea = esTarea(x);
   const quien = x.encargado_id ? (x.encargado_id === S.user.id ? (tarea ? 'La haces tú' : 'Lo pagas tú') : (tarea ? 'La hace ' : 'Lo paga ') + nomUser(x.encargado_id)) : '';
-  const cuando = [x.fecha ? fdate(x.fecha) : '', tarea && x.hora ? horario(x) : '', quien, x.frecuencia && x.frecuencia !== 'unica' ? FREQ[x.frecuencia] || '' : ''].filter(Boolean);
+  const cuando = [x.fecha ? fdate(x.fecha) : '', (tarea || v1130()) && x.hora ? horario(x) : '', quien, x.frecuencia && x.frecuencia !== 'unica' ? FREQ[x.frecuencia] || '' : ''].filter(Boolean);
   
   const yaComp = !tarea && v160() && (x.tipo === 'sol' || x.frecuencia === 'unica') && docs.some((a) => TIPOS_COMPROBANTE.includes(a.tipo_doc) && !esXml(a.mime));
   modal({
@@ -3352,30 +3392,39 @@ async function modalPagar(x) {
   const sobre = sobreOculto(x);
   const previos = v160() && (x.tipo === 'sol' || x.frecuencia === 'unica') ? docs.filter((a) => TIPOS_COMPROBANTE.includes(a.tipo_doc) && !esXml(a.mime)) : [];
   const yaComp = previos.length > 0, pideYa = !!x.pide_comprobante && !yaComp;
+  
+  
+  const tope = v1130() && +x.presupuesto > 0 ? +x.presupuesto : 0;
+  const conFondo = v1130() && !sobre && !!(S.cat.efectivo && S.cat.efectivo.tiene);
   modal({
     title: sobre ? 'Registrar entrega' : 'Registrar pago',
     body: `<p class="pg-t"><b>${esc(x.concepto)}</b><br><small class="muted">${esc([nomArea(x.area_id), nomCat(x.categoria_id), nomProv(x.proveedor_id)].filter(Boolean).join(' · '))}</small></p>
       ${x.notas ? `<p class="hint" style="margin:0 0 12px">Indicaciones: ${esc(x.notas)}</p>` : ''}
       ${listaResumen(x)}
+      ${tope ? `<p class="tope-n" data-tope>${ic('billete')}<span>Presupuesto: hasta <b>${esc(money(tope, 'MXN'))}</b>. Anota cuánto fue o toma la foto del ticket y se llena solo.</span></p>` : ''}
       ${montoPend(x) ? '<p class="hint" data-pc-nota style="margin:0 0 12px;color:var(--warn)">El monto de esta vez no está puesto: lo que escribas aquí queda como el monto de este pago.</p>' : ''}
       ${rbEncTxt(x) ? `<p class="hint" data-rb-nota style="margin:0 0 12px">${esc(rbEncTxt(x))}: al registrarlo queda en «Por cobrar».</p>` : ''}
       ${pago ? `<details class="more pay-mas"><summary>${ic('copy')}<span>Datos para pagar${resumenCorto(pago) ? ' · ' + esc(resumenCorto(pago)) : ''}</span></summary>${bloquePago(pago, x, true)}</details>` : ''}
       ${docs.length ? `<div class="chips-row" style="margin-bottom:12px">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div>` : ''}
       ${sobre ? `<p class="sobre-n" data-sobre-nota>${ic('eyeoff')}Sobre cerrado</p><p class="hint" style="margin:0 0 14px">No hay que escribir el monto: solo confirma que ya lo entregaste.</p>`
-        : `<label class="fld"><span>¿Cuánto pagaste? *</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${esc(fmtMonto(x.monto))}"><select name="moneda" disabled><option>${esc(x.moneda || 'MXN')}</option></select></div></label>`}
+        : `<label class="fld"><span>¿Cuánto pagaste? *</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${tope ? '' : esc(fmtMonto(x.monto))}"><select name="moneda" disabled><option>${esc(x.moneda || 'MXN')}</option></select></div></label>
+          <p class="hint" data-tk-monto role="status" hidden></p><p class="hint tope-mas" data-tope-mas role="status" hidden></p>`}
       <div class="grid2 stack"><label class="fld"><span>${sobre ? '¿Cómo lo entregaste?' : '¿Cómo lo pagaste?'}</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((t) => ({ value: t, label: t })), x.tipo_pago, '—')}</select></label>
         <label class="fld"><span>Fecha</span><input type="date" name="fecha" value="${today()}"></label></div>
+      ${conFondo ? `<label class="chk" data-fondo hidden><input type="checkbox" name="del_fondo" checked><span><b>Con el efectivo que me dieron</b><small>Se descuenta de tu efectivo</small></span></label>` : ''}
       <div class="fld"><span>Comprobante ${yaComp ? '(ya viene adjunto)' : pideYa ? '(obligatorio)' : '(si lo tienes)'}</span>
         ${yaComp ? `<p class="ya-comp" data-ya-comp>${ic('check')}<span>Ya está adjunto: ${esc(previos.map((a) => a.tipo_doc).join(', '))}. No hace falta subirlo otra vez; si tienes otro, puedes agregarlo.</span></p>` : ''}
         <div id="pgFiles"></div>
         <div class="row-btns"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Tomar foto</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button><button type="button" class="btn sm" data-f="firma" hidden>${ic('firma')}Firma de recibido</button></div>
         <p class="hint" data-firma-hint hidden>En efectivo, pide a quien recibe que firme en tu celular: queda como comprobante.</p></div>
-      <label class="fld"><span>Nota (opcional)</span><input name="notas" maxlength="300" placeholder="Algo que deba saberse de este pago"></label>
+      <label class="fld"><span data-nota-lbl>Nota (opcional)</span><input name="notas" maxlength="300" placeholder="Algo que deba saberse de este pago"></label>
       <p class="err"></p>`,
     actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: sobre ? 'Ya lo entregué' : 'Ya lo pagué', cls: 'primary', onClick: async (el) => {
       const v = (k) => { const c = $(`[name=${k}]`, el); return c ? c.value.trim() : ''; };
       const monto = sobre ? 0 : parseMonto(v('monto'));
       if (!sobre && !(monto > 0)) throw new Error('Escribe cuánto pagaste');
+      if (tope && monto > tope && !v('notas')) { $('[name=notas]', el).focus(); throw new Error(`Fueron ${money(monto - tope, 'MXN')} más del presupuesto: agrega una nota para ajustarlo la próxima vez.`); }
+      const delFondo = conFondo && esEfectivo(v('tipo_pago')) && !!$('[name=del_fondo]', el) && $('[name=del_fondo]', el).checked;
       if (pideYa && !files.length) throw new Error('Este pago pide comprobante: toma la foto del ticket o sube la captura.');
       
       const firma = files.find((f) => f.firma) || null;
@@ -3384,10 +3433,13 @@ async function modalPagar(x) {
       try {
         const archivos = [];
         for (const f of files.slice(0, 5)) archivos.push({ tipo_doc: f.tipo_doc, mime: f.mime, nombre: f.name, data: await fileB64(f.file) });
-        r = await api('pagos.pagar', { tipo: x.tipo, id: x.id, monto, fecha: v('fecha'), tipo_pago: v('tipo_pago'), notas: v('notas'), archivos });
+        const pp = { tipo: x.tipo, id: x.id, monto, fecha: v('fecha'), tipo_pago: v('tipo_pago'), notas: v('notas'), archivos };
+        if (delFondo) pp.del_fondo = true;
+        r = await api('pagos.pagar', pp);
       } catch (e) { mo.fallo(); throw e; }
       S.recs = null;
-      mo.ok(r, (r.recurrente && r.recurrente.proxima ? `Listo. El siguiente es el ${fdate(r.recurrente.proxima)}${r.recurrente.por_confirmar ? ', con monto por confirmar' : ''}` : (sobre ? 'Listo, quedó registrada la entrega' : 'Listo, quedó registrado')) + (rbEncOn() && r.heredado ? `. Queda por cobrar a ${r.heredado.nombre}` : ''));
+      mo.ok(r, (r.recurrente && r.recurrente.proxima ? `Listo. El siguiente es el ${fdate(r.recurrente.proxima)}${r.recurrente.por_confirmar ? ', con monto por confirmar' : ''}` : (sobre ? 'Listo, quedó registrada la entrega' : 'Listo, quedó registrado')) + (rbEncOn() && r.heredado ? `. Queda por cobrar a ${r.heredado.nombre}` : '')
+        + (r.efectivo ? `. ${fondoTxt(r.efectivo.saldo)}` : ''));
       mo.alCerrar(() => {
         files.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
         if (r.avisar && can('admin')) avisarGasto(r.gasto.id);
@@ -3410,13 +3462,139 @@ async function modalPagar(x) {
         (Array.isArray(r) ? r : r ? [r] : []).forEach((f) => files.push(f));
         $('.err', el).textContent = '';
         pintar();
+        
+        const fmL = $('[name=monto]', el), nuevo = (Array.isArray(r) ? r : r ? [r] : []).find((f) => f && (f.mime === 'application/pdf' || /^image\x2F/.test(f.mime || '')));
+        if (v1130() && v1100() && !sobre && fmL && !parseMonto(fmL.value) && nuevo && b.dataset.f !== 'firma') {
+          const tkm = $('[data-tk-monto]', el);
+          tkm.hidden = false; tkm.innerHTML = '<span class="spin"></span> Leyendo el ticket…';
+          try {
+            const lt = await tkLeer(nuevo, x.area_id);
+            if (lt && lt.monto > 0 && !parseMonto(fmL.value)) {
+              fmL.value = fmtMonto(lt.monto); fmL.dispatchEvent(new Event('ticket'));
+              tkm.textContent = `Leí ${money(lt.monto, 'MXN')} del ticket. Revísalo antes de guardar.`;
+            } else tkm.textContent = 'No pude leer el total del ticket: escríbelo.';
+          } catch (e) { tkm.textContent = 'No pude leer el ticket: escribe el total.'; }
+        }
       }));
       
       const tpSel = $('[name=tipo_pago]', el), verFirma = () => { const ef = esEfectivo(tpSel.value); $('[data-f=firma]', el).hidden = !ef; $('[data-firma-hint]', el).hidden = !ef; };
       tpSel.addEventListener('change', verFirma); verFirma();
+      
+      const cf = $('[data-fondo]', el);
+      if (cf) { const verFondo = () => { cf.hidden = !esEfectivo(tpSel.value); }; tpSel.addEventListener('change', verFondo); verFondo(); }
+      
+      const fmT = $('[name=monto]', el), mas = $('[data-tope-mas]', el);
+      if (tope && fmT && mas) {
+        const verTope = () => {
+          const m = parseMonto(fmT.value), sobra = m - tope;
+          mas.hidden = !(m > 0);
+          mas.classList.toggle('pasa', sobra > 0);
+          mas.textContent = sobra > 0 ? `Fueron ${money(sobra, 'MXN')} más del presupuesto: agrega una nota para ajustarlo la próxima vez.` : m > 0 ? `Quedan ${money(-sobra, 'MXN')} del presupuesto.` : '';
+          $('[data-nota-lbl]', el).textContent = sobra > 0 ? 'Nota (para ajustar el presupuesto) *' : 'Nota (opcional)';
+        };
+        fmT.addEventListener('input', verTope); fmT.addEventListener('blur', verTope); fmT.addEventListener('ticket', verTope);
+      }
       $$('[data-doc]', el).forEach((b) => b.addEventListener('click', () => verArchivo(docs.find((a) => a.id === b.dataset.doc), null)));
     }
   });
+}
+
+
+
+
+const MOV_TXT = { entrega: ['Te dieron', 'Le diste'], devolucion: ['Regresaste', 'Te regresó'], gasto: ['Pagaste', 'Pagó'], ajuste: ['Ajuste', 'Ajuste'] };
+const movSigno = (m) => (m.tipo === 'entrega' ? 1 : m.tipo === 'ajuste' ? Math.sign(+m.monto) || 1 : -1);
+function movFila(m, admin) {
+  const sg = movSigno(m), n = Math.abs(+m.monto);
+  const det = [m.fecha ? fdate(m.fecha) : '', m.nota, admin && m.por ? `anotó ${m.por}` : ''].filter(Boolean).join(' · ');
+  const quitar = admin && m.tipo !== 'gasto' ? `<button type="button" class="icon-btn" data-mov-quitar="${esc(m.id)}" aria-label="Quitar este movimiento">${ic('x')}</button>` : '';
+  const ver = admin && m.tipo === 'gasto' && m.gasto_id ? `<a class="icon-btn" href="#/gasto/${esc(m.gasto_id)}" aria-label="Ver el pago">${ic('chevR')}</a>` : '';
+  return `<div class="mov"><div><b>${esc(MOV_TXT[m.tipo] ? MOV_TXT[m.tipo][admin ? 1 : 0] : m.tipo)}</b><small>${esc(det)}</small></div>
+    <span class="mov-m ${sg > 0 ? 'pos' : ''}">${sg > 0 ? '+' : '−'}${esc(money(n, 'MXN'))}</span>${quitar}${ver}</div>`;
+}
+const fondoSub = (saldo, admin, nombre) => (+saldo >= 0 ? (admin ? `${nombre} tiene esto de tu efectivo` : 'Lo que te queda del efectivo que te dieron')
+  : (admin ? `${nombre} puso ${money(-saldo, 'MXN')} de su bolsa` : `Pusiste ${money(-saldo, 'MXN')} de tu bolsa`));
+
+async function pintarFondoMio() {
+  const c = $('#cFondo');
+  if (!c) return;
+  let r;
+  try { r = await api('efectivo.mio', {}); } catch (e) { $('[data-fondo-saldo]', c).textContent = '—'; $('[data-fondo-sub]', c).textContent = e.message; return; }
+  if (!c.isConnected) return;
+  const sal = $('[data-fondo-saldo]', c);
+  sal.textContent = money(Math.max(0, r.saldo), 'MXN'); sal.classList.toggle('neg', r.saldo < 0);
+  $('[data-fondo-sub]', c).textContent = fondoSub(r.saldo, false);
+  $('#bFondoVer', c).onclick = () => modal({
+    title: 'Tu efectivo',
+    body: `<p class="fondo-big${r.saldo < 0 ? ' neg' : ''}" style="margin-top:0">${esc(money(Math.max(0, r.saldo), 'MXN'))}</p><p class="hint" style="margin:0 0 10px">${esc(fondoSub(r.saldo, false))}</p>
+      <div class="movs">${r.movimientos.map((m) => movFila(m, false)).join('') || empty('Aún no hay movimientos', 'billete')}</div>`,
+    actions: [{ label: 'Cerrar', cls: 'primary' }]
+  });
+}
+
+async function vEfectivo() {
+  if (!can('admin') || !v1130()) return go('#/inicio', true);
+  const ok = guard();
+  view(`<header class="ph"><div><h1>Efectivo</h1><p class="sub">El efectivo que le das a tu equipo para pagar. Lo que pagan en efectivo se descuenta solo.</p></div></header>
+    <div id="efe"><div class="skel h200"></div></div>`);
+  let R;
+  try { R = await api('efectivo.list', {}); } catch (e) { if (ok()) $('#efe').innerHTML = `<section class="card">${empty(e.message, 'alert')}</section>`; return; }
+  if (!ok()) return;
+  const con = R.personas.filter((p) => p.tiene), otros = R.personas.filter((p) => !p.tiene && p.activo);
+  $('#efe').innerHTML = `${con.length ? `<div class="efe-grid">${con.map((p) => `<section class="card efe-p">
+      <div class="card-h"><h3>${esc(p.nombre)}</h3><button type="button" class="link" data-efe-ver="${esc(p.id)}">Movimientos</button></div>
+      <p class="fondo-big${p.saldo < 0 ? ' neg' : ''}">${esc(money(Math.max(0, p.saldo), 'MXN'))}</p><p class="hint" style="margin:0 0 12px">${esc(fondoSub(p.saldo, true, p.nombre))}</p>
+      <div class="row-btns"><button type="button" class="btn sm primary" data-efe="entrega" data-u="${esc(p.id)}">${ic('plus')}Le di efectivo</button>
+        <button type="button" class="btn sm" data-efe="devolucion" data-u="${esc(p.id)}"${p.saldo > 0 ? '' : ' disabled'}>Me regresó</button>
+        <button type="button" class="btn sm ghost" data-efe="ajuste" data-u="${esc(p.id)}">Ajustar</button></div></section>`).join('')}</div>`
+    : `<section class="card">${empty('Aún no le has dado efectivo a nadie. Cuando le des, anótalo aquí: cada pago que registre en efectivo se descuenta solo y ve cuánto le queda.', 'billete')}</section>`}
+    ${otros.length ? `<section class="card"><div class="card-h"><h3>${con.length ? 'Darle efectivo a alguien más' : 'Darle efectivo a alguien'}</h3></div>
+      <div class="efe-otro"><label class="fld" style="margin:0"><span>¿A quién?</span><select id="efeQuien">${opts(otros.map((p) => ({ value: p.id, label: p.nombre })), '', 'Elige…')}</select></label>
+      <button type="button" class="btn primary" id="bEfeOtro">${ic('plus')}Le di efectivo</button></div></section>` : ''}`;
+  const persona = (id) => R.personas.find((p) => p.id === id);
+  $$('[data-efe]', $('#efe')).forEach((b) => b.addEventListener('click', () => modalMovEfectivo(b.dataset.efe, persona(b.dataset.u))));
+  $$('[data-efe-ver]', $('#efe')).forEach((b) => b.addEventListener('click', () => modalMovsEfectivo(persona(b.dataset.efeVer))));
+  const bo = $('#bEfeOtro');
+  if (bo) bo.addEventListener('click', () => { const id = $('#efeQuien').value; if (!id) { $('#efeQuien').focus(); toast('Elige a quién le diste', 'err'); return; } modalMovEfectivo('entrega', persona(id)); });
+}
+
+function modalMovEfectivo(tipo, p) {
+  const titulo = { entrega: `Le di efectivo a ${p.nombre}`, devolucion: `${p.nombre} me regresó`, ajuste: `Ajustar el efectivo de ${p.nombre}` }[tipo];
+  modal({
+    title: titulo,
+    body: `${tipo === 'ajuste' ? `<p class="hint" style="margin:0 0 12px">Para que coincida con lo que tiene ahora. En la app: ${esc(money(p.saldo, 'MXN'))}.</p>` : ''}
+      <div class="grid2 stack"><label class="fld"><span>${tipo === 'ajuste' ? 'Ajuste (en negativo si falta) *' : '¿Cuánto? *'}</span><input name="monto" inputmode="${tipo === 'ajuste' ? 'text' : 'decimal'}" placeholder="0.00" value="${tipo === 'devolucion' && p.saldo > 0 ? esc(fmtMonto(p.saldo)) : ''}"></label>
+        <label class="fld"><span>Fecha</span><input type="date" name="fecha" value="${today()}"></label></div>
+      <label class="fld"><span>${tipo === 'ajuste' ? 'Nota: ¿por qué el ajuste? *' : 'Nota (opcional)'}</span><input name="nota" maxlength="200" placeholder="${tipo === 'entrega' ? 'Para la despensa, para la semana…' : tipo === 'devolucion' ? 'El cambio de la despensa…' : 'Faltaron al contar…'}"></label>
+      <p class="err"></p>`,
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: tipo === 'entrega' ? 'Anotar lo que le di' : tipo === 'devolucion' ? 'Anotar lo que me regresó' : 'Anotar el ajuste', cls: 'primary', onClick: async (el) => {
+      const raw = $('[name=monto]', el).value.trim(), neg = tipo === 'ajuste' && /^\s*-/.test(raw);
+      const monto = parseMonto(raw.replace(/^\s*-/, '')) * (neg ? -1 : 1);
+      if (!monto) { $('[name=monto]', el).focus(); throw new Error('Escribe cuánto'); }
+      const r = await api('efectivo.mover', { usuario_id: p.id, tipo, monto, fecha: $('[name=fecha]', el).value, nota: $('[name=nota]', el).value.trim() });
+      toastS('listo', r.saldo >= 0 ? `Listo. ${p.nombre} tiene ${money(r.saldo, 'MXN')}` : `Listo. ${p.nombre} puso ${money(-r.saldo, 'MXN')} de su bolsa`);
+      router();
+    } }],
+    onMount: (el) => { const m = $('[name=monto]', el); m.focus(); m.addEventListener('blur', () => { const neg = /^\s*-/.test(m.value), n = parseMonto(m.value.replace(/^\s*-/, '')); m.value = n ? (neg ? '-' : '') + fmtMonto(n) : ''; }); }
+  });
+}
+
+async function modalMovsEfectivo(p) {
+  let cambio = false;
+  const m = modal({ title: `Efectivo de ${p.nombre}`, body: '<div class="movs" data-movs><div class="skel h200"></div></div>', actions: [{ label: 'Cerrar', cls: 'primary' }], onClose: () => { if (cambio) router(); } });
+  const caja = $('[data-movs]', m.el);
+  const pintar = async () => {
+    const r = await api('efectivo.list', { usuario_id: p.id });
+    if (!caja.isConnected) return;
+    const q = r.personas.find((x) => x.id === p.id) || p;
+    caja.innerHTML = `<p class="fondo-big${q.saldo < 0 ? ' neg' : ''}" style="margin-top:0">${esc(money(Math.max(0, q.saldo), 'MXN'))}</p><p class="hint" style="margin:0 0 10px">${esc(fondoSub(q.saldo, true, p.nombre))}</p>
+      ${(r.movimientos || []).map((x) => movFila(x, true)).join('') || empty('Aún no hay movimientos', 'billete')}`;
+    $$('[data-mov-quitar]', caja).forEach((b) => b.addEventListener('click', async () => {
+      if (!(await confirmar('Quitar movimiento', 'Se quita este movimiento y el saldo se recalcula.', 'Quitar', true))) return;
+      try { await api('efectivo.borrar', { id: b.dataset.movQuitar }); cambio = true; await pintar(); } catch (e) { toast(e.message, 'err'); }
+    }));
+  };
+  try { await pintar(); } catch (e) { caja.innerHTML = empty(e.message, 'alert'); }
 }
 
 
@@ -3429,6 +3607,7 @@ function enlazarHorario(el) {
     if (hs) { const h = $('[name=hora]', el); if (!h.value) h.focus(); }
   });
   const bv = $('[data-add-vuelo]', el), caja = $('[data-vuelo-box]', el), inp = $('[name=vuelo]', el);
+  if (!bv) return; 
   bv.addEventListener('click', () => { caja.hidden = false; bv.hidden = true; inp.focus(); });
   inp.addEventListener('blur', () => { inp.value = inp.value.toUpperCase().replace(/\s+/g, ' ').trim(); });
 }
@@ -3706,6 +3885,8 @@ async function formPago(r, pre) {
   let banco = null; 
   let rb = null; 
   let listaP = null; 
+  
+  const tope0 = v1130() && +r.presupuesto > 0, conLista = v1110() && Array.isArray(r.lista) && r.lista.length > 0;
   const candidatos = (a) => S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador && (u.rol === 'admin' || u.areas === '*' || String(u.areas).split(',').includes(a)));
   const personas = (S.cat.contactos || []).filter((c) => c.activo || c.id === r.avisar_id).map((c) => ({ value: c.id, label: c.nombre })).sort((a, b) => a.label.localeCompare(b.label));
   const msjDe = (cid, conComprobante) => (cid && cid === r.avisar_id && r.avisar_msj) || (S.M.deu[cid] && S.M.deu[cid].mensaje) || avisoDef(conComprobante);
@@ -3715,13 +3896,26 @@ async function formPago(r, pre) {
       ${nuevo ? cualEncargo('pago') : ''}
       <label class="fld"><span>Tipo de pago</span><select name="categoria_id"></select></label>
       <label class="fld"><span>Descripción *</span><input name="nombre" maxlength="120"${MAY()} placeholder="Recibo de luz de enero, depósito a mi tía…" value="${esc(r.nombre || '')}"></label>
-      <label class="fld"><span data-monto-lbl>Monto</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${esc(fmtMonto(r.monto))}"><select name="moneda">${opts(S.cat.monedas.map((x) => ({ value: x, label: x })), r.moneda)}</select></div></label>
-      ${v160() ? `<label class="chk"><input type="checkbox" name="oculto" ${truthy(r.oculto) ? 'checked' : ''}><span><b>Sobre cerrado</b><small>Quien lo entrega no ve el monto, ni en la app ni en sus correos</small></span></label>` : ''}
+      ${v1130() ? `<div class="seg seg-sm" data-cuanto role="radiogroup" aria-label="¿Cuánto se paga?">
+        <label><input type="radio" name="cuanto" value="fijo" ${tope0 ? '' : 'checked'}><span>Monto fijo</span></label>
+        <label><input type="radio" name="cuanto" value="tope" ${tope0 ? 'checked' : ''}><span>Con presupuesto</span></label></div>` : ''}
+      <label class="fld" data-monto-fld${tope0 ? ' hidden' : ''}><span data-monto-lbl>Monto</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${esc(fmtMonto(r.monto))}"><select name="moneda">${opts(S.cat.monedas.map((x) => ({ value: x, label: x })), r.moneda)}</select></div></label>
+      ${v1130() ? `<label class="fld" data-tope-fld${tope0 ? '' : ' hidden'}><span>Presupuesto: hasta *</span><div class="money-in"><input name="presupuesto" inputmode="decimal" placeholder="0.00" value="${tope0 ? esc(fmtMonto(r.presupuesto)) : ''}"><select disabled aria-label="Moneda"><option>MXN</option></select></div>
+        <small class="hint">Lo que calculas que se va a gastar. Quien paga anota cuánto fue (o lo lee del ticket); si fue más, agrega una nota para ajustarlo.</small></label>` : ''}
+      ${v160() ? `<label class="chk" data-sin-tope><input type="checkbox" name="oculto" ${truthy(r.oculto) ? 'checked' : ''}><span><b>Sobre cerrado</b><small>Quien lo entrega no ve el monto, ni en la app ni en sus correos</small></span></label>` : ''}
       <div class="grid2 stack"><label class="fld"><span>Fecha de pago ordenada *</span><input type="date" name="proxima" value="${esc(r.proxima || '')}"></label>
         <label class="fld"><span>¿Se repite?</span><select name="frecuencia">${opts(S.cat.frecuencias.map((x) => ({ value: x, label: x === 'unica' ? 'No, es una sola vez' : FREQ[x] })), r.frecuencia)}</select></label></div>
-      ${v154() ? `<div data-mv hidden><label class="chk"><input type="checkbox" name="monto_variable" ${truthy(r.monto_variable) ? 'checked' : ''}><span><b>El monto cambia cada vez</b><small>Después de cada pago se borra y tú pones el de la siguiente vez</small></span></label>
+      ${v1130() ? `<label class="fld"><span>¿A qué hora?</span><select name="horario">${opts([{ value: '', label: 'En el transcurso del día' }, { value: 'exacta', label: 'A una hora exacta' }, { value: 'rango', label: 'Entre una hora y otra' }], r.hora_fin ? 'rango' : r.hora ? 'exacta' : '')}</select></label>
+      <div class="grid2 stack" data-horas${r.hora ? '' : ' hidden'}><label class="fld"><span data-hl>${r.hora_fin ? 'Desde' : 'Hora'}</span><input type="time" name="hora" value="${esc(r.hora || '')}"></label>
+        <label class="fld" data-hfin${r.hora_fin ? '' : ' hidden'}><span>Hasta</span><input type="time" name="hora_fin" value="${esc(r.hora_fin || '')}"></label></div>` : ''}
+      ${v154() ? `<div data-mv data-sin-tope hidden><label class="chk"><input type="checkbox" name="monto_variable" ${truthy(r.monto_variable) ? 'checked' : ''}><span><b>El monto cambia cada vez</b><small>Después de cada pago se borra y tú pones el de la siguiente vez</small></span></label>
         <p class="hint" data-mv-hint style="margin:-6px 0 14px" hidden>Si aún no sabes el de esta vez, deja el monto vacío: quien paga verá «Monto por confirmar». La descripción se repite igual: no le pongas fecha.</p></div>` : ''}
       <label class="fld"><span>Encargado del pago</span><select name="responsable_id"></select></label>
+      ${v1130() ? `<div class="grid2 stack"><label class="fld"><span>¿Con qué paga?</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), r.tipo_pago, 'Lo que elija al pagar')}</select></label>
+        ${esAdm ? `<label class="fld" data-cta><span>¿De qué tarjeta o cuenta?</span><select name="cuenta_id"></select></label>` : ''}</div>
+      <p class="hint" data-efe-hint style="margin:-6px 0 14px" hidden>Con el efectivo que le das: al registrar el pago se descuenta de su fondo de efectivo.</p>
+      <button type="button" class="btn sm ghost add-vuelo" data-add-lista${conLista ? ' hidden' : ''}>${ic('carrito')}Agregar lista de compras</button>
+      <div data-lista-box${conLista ? '' : ' hidden'}>${listaBox()}</div>` : ''}
       <label class="fld"><span>¿A quién se le paga?</span><input name="proveedor_nombre" list="dlProvR" maxlength="120" autocomplete="off"${MAY()} placeholder="Proveedor o persona (opcional)" value="${esc(nomProv(r.proveedor_id))}"></label>
       <datalist id="dlProvR">${S.cat.proveedores.map((x) => `<option value="${esc(x.nombre)}">`).join('')}</datalist>
       ${bancaOn() ? '<div class="banco-caja" id="pgBanco"></div>' : ''}
@@ -3731,19 +3925,20 @@ async function formPago(r, pre) {
         <div class="row-btns"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Tomar foto</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button></div>
         <p class="hint">Cotización, datos de pago, recibo… Quien haga el pago los podrá abrir.</p></div>` : ''}
       ${v15() ? `<label class="chk"><input type="checkbox" name="pide_comprobante" ${truthy(r.pide_comprobante) ? 'checked' : ''}><span>Pedir comprobante (foto del ticket, captura o factura)</span></label>` : ''}
-      ${rbEncOn() ? cajaReembolso(r) : ''}
-      ${cajaAnticipo(Object.assign({}, r, { cxp_interes: r.interes === undefined || r.interes === null ? '' : r.interes }), cuentas, true)}
+      ${rbEncOn() ? `<div data-sin-tope>${cajaReembolso(r)}</div>` : ''}
+      <div data-sin-tope>${cajaAnticipo(Object.assign({}, r, { cxp_interes: r.interes === undefined || r.interes === null ? '' : r.interes }), cuentas, true)}</div>
       ${conAviso ? `<div class="fld"><span>Al pagarse, avisar por WhatsApp a</span>
         <select name="avisar_id">${opts(personas, r.avisar_id, 'Nadie')}<option value="__nueva">Otra persona…</option></select>
         <div id="avNueva" style="display:grid;gap:8px;margin-top:8px" hidden><input name="av_nombre" maxlength="120"${MAY()} placeholder="Nombre"><input name="av_tel" type="tel" inputmode="tel" maxlength="30" placeholder="WhatsApp (10 dígitos)"></div>
         <div id="avMsj" style="margin-top:8px" hidden><textarea name="avisar_msj" rows="3" maxlength="600"></textarea>
           <p class="hint">Donde escribas {saludo} se pone solo Buen día, Buenas tardes o Buenas noches. Se verá así:</p><p class="av-prev" id="avPrev"></p></div></div>` : ''}
-      <details class="more"${v1110() && Array.isArray(r.lista) && r.lista.length ? ' open' : ''}><summary>Más detalles</summary>
-        <div class="grid2 stack"><label class="fld"><span>Forma de pago sugerida</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), r.tipo_pago, '—')}</select></label>
+      <details class="more"${conLista && !v1130() ? ' open' : ''}><summary>Más detalles</summary>
+        ${v1130() ? `<label class="fld"><span>Recordar con (días)</span><input name="anticipacion" type="number" min="1" max="28" value="${esc(r.anticipacion || 3)}"></label>`
+        : `<div class="grid2 stack"><label class="fld"><span>Forma de pago sugerida</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), r.tipo_pago, '—')}</select></label>
           <label class="fld"><span>Recordar con (días)</span><input name="anticipacion" type="number" min="1" max="28" value="${esc(r.anticipacion || 3)}"></label></div>
-        ${esAdm ? `<label class="fld"><span>Cuenta de la que sale</span><select name="cuenta_id"></select></label>` : ''}
+        ${esAdm ? `<label class="fld"><span>Cuenta de la que sale</span><select name="cuenta_id"></select></label>` : ''}`}
         <label class="fld"><span>Indicaciones para quien paga</span><textarea name="notas" rows="2" maxlength="1000" placeholder="Dónde se paga, número de servicio, horario…">${esc(r.notas || '')}</textarea></label>
-        ${v1110() ? listaBox() : ''}
+        ${v1110() && !v1130() ? listaBox() : ''}
         ${nuevo ? '' : `<label class="chk"><input type="checkbox" name="activo" ${r.activo !== false ? 'checked' : ''}><span>Activo</span></label>`}
         ${S.cat.config.calendario === 'si' ? '<p class="hint">También se agenda en tu Google Calendar con aviso a las 9:00 a. m.</p>' : ''}
       </details>
@@ -3762,21 +3957,37 @@ async function formPago(r, pre) {
       if (q('pide_comprobante')) d.pide_comprobante = q('pide_comprobante').checked;
       if (listaP) d.lista = listaP.items();
       
-      if (q('monto_variable')) d.monto_variable = d.frecuencia !== 'unica' && q('monto_variable').checked;
+      const cq = $('[name=cuanto]:checked', el), tope = v1130() && !!cq && cq.value === 'tope';
+      if (v1130()) {
+        d.presupuesto = 0;
+        if (tope) {
+          d.presupuesto = parseMonto(v('presupuesto'));
+          if (!(d.presupuesto > 0)) { q('presupuesto').focus(); throw new Error('Escribe el presupuesto: hasta cuánto se puede gastar'); }
+          d.monto = 0; d.moneda = 'MXN'; d.monto_variable = false; d.oculto = false;
+        }
+        const hs = v('horario');
+        d.hora = hs ? v('hora') : ''; d.hora_fin = hs === 'rango' ? v('hora_fin') : '';
+        if (hs && !d.hora) { q('hora').focus(); throw new Error(hs === 'rango' ? 'Pon desde qué hora' : 'Pon la hora'); }
+        if (hs === 'rango' && !d.hora_fin) { q('hora_fin').focus(); throw new Error('Pon hasta qué hora'); }
+        if (hs === 'rango' && d.hora_fin <= d.hora) { q('hora_fin').focus(); throw new Error('La hora «hasta» debe ser después de la hora «desde»'); }
+        if (esEfectivo(d.tipo_pago) && q('cuenta_id')) d.cuenta_id = '';
+      }
       
-      if (q('oculto')) {
+      if (q('monto_variable') && !tope) d.monto_variable = d.frecuencia !== 'unica' && q('monto_variable').checked;
+      
+      if (q('oculto') && !tope) {
         d.oculto = q('oculto').checked;
         if (d.oculto && !(d.monto > 0)) { q('monto').focus(); throw new Error('Sobre cerrado: escribe el monto. Quien lo entrega no lo va a ver.'); }
         if (d.oculto) d.monto_variable = false;
       }
       
-      if (anticipo) Object.assign(d, anticipo.leer());
+      if (anticipo && !tope) Object.assign(d, anticipo.leer());
       if (hit) d.proveedor_id = hit.id; else if (pn) d.proveedor_nombre = pn;
       
       const datosBanco = banco && pn ? banco.leer() : null;
       if (datosBanco) d.datos_pago = datosBanco;
       
-      if (rb) Object.assign(d, rb.leer());
+      if (rb && !tope) Object.assign(d, rb.leer());
       let otraPersona = false;
       if (conAviso) {
         let cid = v('avisar_id');
@@ -3813,6 +4024,22 @@ async function formPago(r, pre) {
       const q = (k) => $(`[name=${k}]`, el);
       if (nuevo) enlazarCualEncargo(el, cerrar, 'pago');
       if (v1110()) listaP = listaEditor(el, r.lista);
+      if (v1130()) {
+        
+        enlazarHorario(el);
+        const pintarCuanto = () => {
+          const t = $('[name=cuanto]:checked', el).value === 'tope';
+          el.classList.toggle('con-tope', t); $('[data-monto-fld]', el).hidden = t; $('[data-tope-fld]', el).hidden = !t;
+          if (t && !q('presupuesto').value && parseMonto(q('monto').value) > 0) q('presupuesto').value = fmtMonto(parseMonto(q('monto').value));
+        };
+        $$('[name=cuanto]', el).forEach((x) => x.addEventListener('change', () => { pintarCuanto(); (x.value === 'tope' ? q('presupuesto') : q('monto')).focus(); }));
+        pintarCuanto();
+        const fp = q('presupuesto'); fp.addEventListener('blur', () => { const n = parseMonto(fp.value); fp.value = n ? fmtMonto(n) : ''; });
+        const tp = q('tipo_pago'), pintarTp = () => { const ef = esEfectivo(tp.value), c = $('[data-cta]', el); if (c) c.hidden = ef; $('[data-efe-hint]', el).hidden = !ef; };
+        tp.addEventListener('change', pintarTp); pintarTp();
+        const ba = $('[data-add-lista]', el);
+        ba.addEventListener('click', () => { ba.hidden = true; $('[data-lista-box]', el).hidden = false; $('[data-lst-q]', el).focus(); });
+      }
       anticipo = enlazarAnticipo(el, r, cuentas, () => parseMonto(q('monto').value), () => q('moneda').value, () => q('area_id').value);
       const pintarSelects = () => {
         const a = q('area_id').value, kc = q('categoria_id').value || r.categoria_id || '';
@@ -4050,6 +4277,7 @@ const v154 = () => !!S.cat && verCmp(S.cat.version || '0', '1.5.4') >= 0;
 const montoPend = (x) => !!x && truthy(x.monto_variable) && !(+x.monto > 0);
 
 const montoFila = (x) => (esTarea(x) ? '<span class="mto-tarea">Tarea</span>' : sobreOculto(x) ? '<span class="mto-sobre">Sobre<br>cerrado</span>'
+  : +x.presupuesto > 0 && v1130() ? `<span class="mto-tope"><small>hasta</small><b>${money(x.presupuesto, 'MXN')}</b></span>`
   : montoPend(x) ? '<span class="mto-pc">Monto por<br>confirmar</span>' : `<b>${x.monto ? money(x.monto, x.moneda) : ''}</b>`);
 
 const puedePonerMonto = (x) => v154() && can('asistente') && x.tipo !== 'sol' && montoPend(x);
@@ -5951,6 +6179,7 @@ function vMas() {
         : `<a class="li" href="#/solicitudes">${ic('inbox')}<div class="li-main"><b>Solicitudes de pago</b><small>Pedir, autorizar y dar seguimiento</small></div>${ic('chevR', 'muted')}</a>`}
       ${cobrarOn() && verTotales() ? `<a class="li" href="#/cobrar">${ic('cobrar')}<div class="li-main"><b>Por cobrar</b><small>Lo que te van a reembolsar</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${v160() && verTotales() ? `<a class="li" href="#/porpagar">${ic('parcial')}<div class="li-main"><b>Por pagar</b><small>${v170() ? 'Anticipos, saldos y lo que te prestaron' : 'Anticipos y saldos de lo que se paga en partes'}</small></div>${ic('chevR', 'muted')}</a>` : ''}
+      ${v1130() && can('admin') ? `<a class="li" href="#/efectivo" id="lEfectivo">${ic('billete')}<div class="li-main"><b>Efectivo</b><small>El que le das a tu equipo y cuánto le queda</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${verTotales() ? `<a class="li" href="#/reportes">${ic('chart')}<div class="li-main"><b>Reportes</b><small>Totales por área, tipo de pago y proveedor</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${avisosOn() ? `<a class="li" href="#/avisos" id="lAvisos">${ic('chat')}<div class="li-main"><b>Avisos por WhatsApp</b><small>Mensajes rápidos, ya escritos</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${can('asistente') ? `<a class="li" href="#/admin">${ic('sliders')}<div class="li-main"><b>${can('admin') ? 'Administración' : 'Proveedores'}</b><small>${can('admin') ? 'Usuarios, áreas, cuentas y configuración' : 'Catálogo de proveedores'}</small></div>${ic('chevR', 'muted')}</a>` : ''}
@@ -6435,7 +6664,7 @@ const seg = (ms) => (ms < 100 ? 'menos de 0.1 s' : (ms / 1000).toLocaleString('e
 const CM = {
   LEER: ['app.init', 'dash', 'pagos.pendientes', 'pagos.resumen', 'gastos.list', 'sol.list', 'rec.list', 'porpagar.list', 'cobrar.list'],
   
-  NO_ESCRIBE: ['ping', 'lote', 'ticket.leer', 'productos.buscar', 'productos.fotos', 'vuelo.estado', 'huella.reto', 'huella.lista', 'gastos.get', 'sol.get', 'rec.get', 'cobrar.get', 'files.get', 'recados.get', 'users.list',
+  NO_ESCRIBE: ['ping', 'lote', 'ticket.leer', 'productos.buscar', 'productos.fotos', 'vuelo.estado', 'efectivo.mio', 'efectivo.list', 'huella.reto', 'huella.lista', 'gastos.get', 'sol.get', 'rec.get', 'cobrar.get', 'files.get', 'recados.get', 'users.list',
     'config.get', 'bitacora', 'datos.resumen', 'avisos.list', 'auth.verComo'],
   FRESCO: 3000, VIEJO: 7 * 86400000,
   mem: new Map(), vuelo: new Map(), n: 0, rehacer: false, db: null, llave: null, abierta: null, gen: 0, deGuardado: new WeakSet(),
@@ -6870,6 +7099,7 @@ function navItems() {
   if (sinPestanaSol()) n.splice(1, 1); 
   if (cobrarOn() && verTotales()) n.push(['cobrar', '#/cobrar', 'cobrar', 'Por cobrar']);
   if (v160() && verTotales()) n.push(['porpagar', '#/porpagar', 'parcial', 'Por pagar']);
+  if (v1130() && can('admin')) n.push(['efectivo', '#/efectivo', 'billete', 'Efectivo']);
   if (verTotales()) n.push(['reportes', '#/reportes', 'chart', 'Reportes']);
   if (avisosOn()) n.push(['avisos', '#/avisos', 'chat', 'Avisos']);
   if (can('asistente')) n.push(['admin', '#/admin', 'sliders', can('admin') ? 'Administración' : 'Proveedores']);
@@ -6964,7 +7194,7 @@ const ROUTES = [
   ['solicitudes', /^\x2Fsolicitudes$/, vSols], ['solicitudes', /^\x2Fsolicitud\x2Fnueva$/, vSolForm],
   ['solicitudes', /^\x2Fsolicitud\x2F([A-Za-z0-9]+)\x2Feditar$/, vSolForm], ['solicitudes', /^\x2Fsolicitud\x2F([A-Za-z0-9]+)$/, vSol],
   ['pagos', /^\x2Fpagos$/, vPagos], ['cobrar', /^\x2Fcobrar$/, vCobrar], ['porpagar', /^\x2Fporpagar$/, vPorPagar], ['reportes', /^\x2Freportes$/, vReportes], ['admin', /^\x2Fadmin(?:\x2F([a-z]+))?$/, vAdmin],
-  ['mas', /^\x2Fmas$/, vMas], ['password', /^\x2Fpassword$/, vPassword], ['avisos', /^\x2Favisos$/, vAvisos]
+  ['mas', /^\x2Fmas$/, vMas], ['password', /^\x2Fpassword$/, vPassword], ['avisos', /^\x2Favisos$/, vAvisos], ['efectivo', /^\x2Fefectivo$/, vEfectivo]
 ];
 async function router() {
   if (!S.token || !S.cat || !$('#view')) return;

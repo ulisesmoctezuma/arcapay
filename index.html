@@ -905,7 +905,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.17.1';
 
 
 const API_APP = 17;
@@ -7460,7 +7460,7 @@ function mostrarBloqueo(alSalir) {
     try {
       await entrarHuella(S.token);
       w.remove(); document.body.classList.remove('bloqueada');
-      if (alSalir) await alSalir(); else { CM.mem.clear(); loadInit().then(router).catch(() => {}); }
+      if (alSalir) await alSalir(); else alDesbloquear();
     } catch (e) { er.textContent = e.message; b.disabled = false; b.focus(); }
   };
   b.addEventListener('click', intentar);
@@ -7468,6 +7468,20 @@ function mostrarBloqueo(alSalir) {
   b.focus();
   despertar();
   intentar();
+}
+
+function algoAMedias() {
+  const ff = $('#fg, #fs, #fa');
+  return enUso() || !!(ff && ff.dataset.sucio === '1' && ff.dataset.guardado !== '1');
+}
+
+function alDesbloquear() {
+  CM.mem.clear();
+  const quieto = algoAMedias(), nav0 = S.nav;
+  loadInit().then(() => {
+    if (quieto || S.nav !== nav0 || algoAMedias()) return;
+    go('#/inicio', true);
+  }).catch(() => {});
 }
 
 async function invitarHuella() {
@@ -7807,7 +7821,8 @@ let ultimaCarga = Date.now();
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !S.cat || Date.now() - ultimaCarga < 45000) return;
   if (!enLista() || enUso()) return;
-  loadInit().catch(() => {}).then(router);
+  const nav0 = S.nav; 
+  loadInit().catch(() => {}).then(() => { if (S.nav === nav0 && !enUso()) router(); });
 });
 function logoutLocal() {
   S.token = null; S.cat = null; S.user = null; LS.del('cg_token');
@@ -7970,7 +7985,13 @@ async function boot() {
   $('#app').innerHTML = `<div class="auth"><div style="text-align:center">${LOGO.replace('class="logo"', 'class="logo" style="width:48px;height:48px"')}<p class="muted"><span class="spin"></span></p></div></div>`;
   const arrancar = async () => { try { await entrar(); } catch (e) { if (e.code === 401) renderLogin(); else renderLogin(e.message); } };
   
-  if (tocaBloquear() && await HUELLA.disponible()) { precargar(); mostrarBloqueo(arrancar); return; }
+  
+  const reabierta = (performance.getEntriesByType('navigation')[0] || {}).type !== 'navigate';
+  if (tocaBloquear() && await HUELLA.disponible()) {
+    precargar();
+    mostrarBloqueo(async () => { if (reabierta && !S.pend.length) history.replaceState(null, '', location.pathname + '#/inicio'); await arrancar(); });
+    return;
+  }
   await arrancar();
   setTimeout(() => RETO.guardar(), 8000); 
 }

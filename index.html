@@ -905,10 +905,10 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.19.1';
 
 
-const API_APP = 18;
+const API_APP = 19;
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -1154,7 +1154,8 @@ async function api(action, payload) {
   if (guarda) {
     const e = await CM.leer(action, payload);
     if (e) {
-      if (Date.now() - e.t > CM.FRESCO) CM.refrescar(action, payload, e);
+      e.u = Date.now();
+      if (CM.vieja(e)) CM.refrescar(action, payload, e);
       anotarTiempo(action, 0, null, true); CM.usada = true;
       if (e.data && typeof e.data === 'object') CM.deGuardado.add(e.data);
       anotarCarga(action, payload, e.data);
@@ -1162,7 +1163,12 @@ async function api(action, payload) {
     }
   }
   const tok = S.token, t0 = performance.now();
-  try { r = await apiRaw({ action, payload: payload || {}, token: tok }); }
+  
+  const escribe = !CM.LEER.includes(action) && !CM.NO_ESCRIBE.includes(action);
+  const leer = escribe && v1190() && CM.activo() ? CM.paraLeer() : null;
+  const req = { action, payload: payload || {}, token: tok };
+  if (leer && leer.length) req.leer = leer.map((x) => ({ action: x.a, payload: x.p }));
+  try { r = await apiRaw(req); }
   catch (e) { throw new Error(navigator.onLine === false ? 'Sin conexión a internet' : 'No se pudo conectar con el servidor. Intenta de nuevo.'); }
   anotarTiempo(action, performance.now() - t0, r && r.ms);
   
@@ -1176,7 +1182,9 @@ async function api(action, payload) {
     throw err;
   }
   if (guarda) CM.guardar(action, payload, r.data);
-  else if (!CM.NO_ESCRIBE.includes(action)) CM.invalidar();
+  else if (!CM.NO_ESCRIBE.includes(action)) CM.trasEscribir(leer, r.leidos);
+  if (escribe && r.cola) colaDespues();
+  if (escribe && v1190()) precargaPronto();
   if (action === 'app.init') CM.confirmado = true;
   anotarCarga(action, payload, r.data);
   return r.data;
@@ -1329,6 +1337,8 @@ const v1160 = () => !!S.cat && verCmp(S.cat.version || '0', '1.16.0') >= 0;
 const v1170 = () => !!S.cat && verCmp(S.cat.version || '0', '1.17.0') >= 0;
 
 const v1180 = () => !!S.cat && verCmp(S.cat.version || '0', '1.18.0') >= 0;
+
+const v1190 = () => !!S.cat && +(S.cat.api || 0) >= 19;
 
 const vaLista = (l) => (l || []).filter((i) => i.estado !== 'fuera');
 
@@ -2678,8 +2688,9 @@ async function vGastos(_, q) {
 }
 
 const GT_H = '<div class="gt-h" aria-hidden="true"><span>Fecha</span><span>Descripción</span><span>Área</span><span>Proveedor</span><span>Estado</span><span class="r">Monto</span></div>';
+const PAGE_GASTOS = 60; 
 async function cargarLista(f, offset, ok) {
-  const PAGE = 60;
+  const PAGE = PAGE_GASTOS;
   const r = await api('gastos.list', Object.assign(filtrosApi(f), { limit: PAGE, offset }));
   if (!ok()) return;
   const sum = Object.keys(r.sumas).map((m) => money(r.sumas[m], m)).join(' + ') || money(0);
@@ -7231,6 +7242,10 @@ const CM = {
   NO_ESCRIBE: ['ping', 'lote', 'ticket.leer', 'productos.buscar', 'productos.fotos', 'vuelo.estado', 'efectivo.mio', 'efectivo.list', 'huella.reto', 'huella.lista', 'gastos.get', 'sol.get', 'rec.get', 'cobrar.get', 'files.get', 'recados.get', 'users.list',
     'config.get', 'bitacora', 'datos.resumen', 'avisos.list', 'auth.verComo'],
   FRESCO: 3000, VIEJO: 7 * 86400000,
+  
+  
+  corte: (() => { try { return +(localStorage.getItem('cg_cm_corte') || 0); } catch (e) { return 0; } })(),
+  vieja(e) { return Date.now() - e.t > this.FRESCO || e.t < this.corte; },
   mem: new Map(), vuelo: new Map(), n: 0, rehacer: false, db: null, llave: null, abierta: null, gen: 0, deGuardado: new WeakSet(),
   activo() { return !IS_GAS && !S.vista && !!window.indexedDB && !!(window.crypto && crypto.subtle) && window.isSecureContext && !!LS.get('cg_uid') && LS.get('cg_cache') !== 'no'; },
   clave(a, p) { return LS.get('cg_uid') + '|' + a + '|' + JSON.stringify(p || {}); },
@@ -7282,7 +7297,7 @@ const CM = {
   guardar(a, p, data) {
     if (!this.activo()) return;
     const k = this.clave(a, p), t = Date.now(), gen = this.gen;
-    this.mem.set(k, { data, t });
+    this.mem.set(k, { data, t, u: t });
     (async () => {
       try {
         if (!(await this.abrir()) || !this.llave) return;
@@ -7297,6 +7312,30 @@ const CM = {
     this.mem.delete(k);
     if (this.db) this.op('c', 'readwrite', (s) => s.delete(k)).catch(() => {});
   },
+  
+  paraLeer() {
+    const pre = LS.get('cg_uid') + '|', xs = [{ a: 'app.init', p: {}, o: 2, u: 0 }];
+    this.mem.forEach((e, k) => {
+      if (!k.startsWith(pre)) return;
+      const i = k.indexOf('|', pre.length), a = k.slice(pre.length, i);
+      if (a === 'app.init' || !this.LEER.includes(a)) return;
+      let p; try { p = JSON.parse(k.slice(i + 1)); } catch (x) { return; }
+      xs.push({ a, p, o: ['pagos.pendientes', 'dash'].includes(a) ? 1 : 0, u: e.u || e.t });
+    });
+    return xs.sort((x, y) => (y.o - x.o) || (y.u - x.u)).slice(0, 6).map(({ a, p }) => ({ a, p }));
+  },
+  
+  trasEscribir(leer, leidos) {
+    if (!leer || !Array.isArray(leidos) || !this.activo()) return this.invalidar(); 
+    this.gen++; 
+    this.corte = Date.now(); LS.set('cg_cm_corte', String(this.corte));
+    leidos.forEach((x, i) => {
+      const q = leer[i];
+      if (!q || !x || !x.ok) return;
+      this.guardar(q.a, q.p, x.data);
+      if (q.a === 'app.init' && S.cat && JSON.stringify(x.data) !== JSON.stringify(S.cat)) ponerCat(x.data);
+    });
+  },
   invalidar() {
     this.gen++; this.mem.clear();
     if (this.db) this.op('c', 'readwrite', (s) => s.clear()).catch(() => {});
@@ -7307,11 +7346,11 @@ const CM = {
   refrescar(a, p, viejo) {
     const k = this.clave(a, p);
     if (this.vuelo.has(k)) return;
-    const nav = S.nav, token = S.token, t0 = performance.now();
+    const nav = S.nav, token = S.token, t0 = performance.now(), gen0 = this.gen;
     this.n++; indicadorRefresco();
     const pr = apiRaw({ action: a, payload: p || {}, token }).then((r) => {
       anotarTiempo(a, performance.now() - t0, r && r.ms);
-      if (token !== S.token) return;
+      if (token !== S.token || gen0 !== this.gen) return; 
       if (!r || !r.ok) {
         if (r && r.code === 401) { logoutLocal(); toast(r.error || 'Tu sesión terminó. Vuelve a entrar.', 'err'); }
         return;
@@ -7364,6 +7403,46 @@ async function precargar() {
     if (r.data.res[0] && r.data.res[0].ok) CM.confirmado = true; 
   } catch (e) {  }
 }
+
+
+let colaT = null;
+function colaDespues() {
+  clearTimeout(colaT);
+  colaT = setTimeout(() => { if (S.token) apiRaw({ action: 'cola.procesar', payload: {}, token: S.token }).catch(() => {}); }, 300);
+}
+
+function consultasPrincipales() {
+  if (!S.user || !S.cat) return [];
+  if (S.user.rol === 'solicitante') return [['sol.list', {}]];
+  const q = [['dash', { mes: today().slice(0, 7) }]];
+  if (v15()) q.push(['pagos.pendientes', { todos: !!verTotales() }]);
+  if (!sinHistorial()) q.push(['gastos.list', Object.assign(filtrosApi({}), { limit: PAGE_GASTOS, offset: 0 })]);
+  q.push(['sol.list', {}]);
+  if (can('asistente')) q.push(['rec.list', { todos: true }]);
+  if (v160() && verTotales()) q.push(['porpagar.list', {}]);
+  if (cobrarOn()) q.push(['cobrar.list', {}]);
+  return q;
+}
+
+let precargando = false, precargaT = null;
+async function precargarTodo() {
+  if (precargando || !S.token || !S.cat || S.vista || !v1190() || !CM.activo()) return;
+  precargando = true;
+  try {
+    const acc = [];
+    for (const [a, p] of consultasPrincipales()) {
+      const e = await CM.leer(a, p);
+      if ((!e || CM.vieja(e)) && !CM.vuelo.has(CM.clave(a, p))) acc.push({ action: a, payload: p });
+    }
+    if (!acc.length) return;
+    const gen = CM.gen, token = S.token, t0 = performance.now();
+    const r = await apiRaw({ action: 'lote', payload: { acciones: acc.slice(0, 10) }, token });
+    anotarTiempo('lote', performance.now() - t0, r && r.ms);
+    if (!r || !r.ok || !r.data || !Array.isArray(r.data.res) || gen !== CM.gen || token !== S.token) return;
+    r.data.res.forEach((x, i) => { if (x && x.ok && acc[i]) CM.guardar(acc[i].action, acc[i].payload, x.data); });
+  } catch (e) {  } finally { precargando = false; }
+}
+function precargaPronto(ms) { clearTimeout(precargaT); precargaT = setTimeout(precargarTodo, ms === undefined ? 4000 : ms); }
 
 
 const b64u = (buf) => { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\x2F/g, '_').replace(/=+$/, ''); };
@@ -7506,8 +7585,8 @@ function alDesbloquear() {
   CM.mem.clear();
   const quieto = algoAMedias(), nav0 = S.nav;
   loadInit().then(() => {
-    if (quieto || S.nav !== nav0 || algoAMedias()) return;
-    go('#/inicio', true);
+    if (!(quieto || S.nav !== nav0 || algoAMedias())) go('#/inicio', true);
+    precargaPronto(1500);
   }).catch(() => {});
 }
 
@@ -7973,6 +8052,7 @@ async function entrar() {
   if (S.pend.length) { go('#/gasto/nuevo', true); return; }
   if (!location.hash || location.hash === '#' || location.hash === '#/') history.replaceState(null, '', '#/inicio');
   router();
+  precargaPronto(1500); 
 }
 async function leerCompartidos() {
   if (!/[?&]share=1/.test(location.search) || !('caches' in window)) return;

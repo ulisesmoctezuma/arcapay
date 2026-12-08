@@ -125,7 +125,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 
 input[type=color]{width:56px;height:40px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 @media (max-width:420px){.grid2.stack{grid-template-columns:1fr}}
-.money-in{display:flex;gap:6px}.money-in input{font-size:20px;font-weight:600}.money-in select{width:92px;flex:none}
+.money-in{display:flex;gap:6px}.money-in input{font-size:20px;font-weight:600}.money-in input[readonly]{background:var(--surface2);color:var(--muted);cursor:default}.money-in select{width:92px;flex:none}
 .chk{display:flex;align-items:center;gap:10px;margin:4px 0 14px;cursor:pointer;font-size:14px}
 .chk input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
 .hint{font-size:12px;color:var(--muted);margin:6px 0 0}
@@ -238,6 +238,26 @@ details.more summary::-webkit-details-marker{display:none}
   .ri-act{flex:none;flex-wrap:nowrap;margin-top:0}
 }
 .ri:last-child{border-bottom:0}
+/* (1.16.0) Compras: la tarjeta de una lista (sin monto a la derecha) con cómo va el carrito y el presupuesto */
+.cp-blk .card-h h3{display:flex;align-items:center;gap:8px}
+.cp-blk .card-h h3 .ic{width:18px;height:18px;color:var(--accent)}
+.ri-compra .ri-t{grid-column:2 / -1}
+.ri-compra .cp-av{grid-column:2 / -1;grid-row:4;display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.ri-compra .cp-pres{grid-column:2 / -1;grid-row:5;margin-top:4px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.ri-compra .ri-act{grid-row:6}
+.cp-bar{flex:none;position:relative;width:96px;height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.cp-bar>i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--ok)}
+.lst-pres{margin:-4px 0 12px;font-size:13px;color:var(--muted)}
+.lst-pres b{color:var(--ink)}
+.lst-pres .link{font-size:13px}
+.lst-sinp{color:var(--warn);font-weight:600}
+.lst-pr{justify-self:start;display:inline-flex;align-items:center;gap:4px;margin-top:2px;padding:2px 8px;min-height:26px;border:1px dashed var(--line);border-radius:999px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.lst-pr .ic{width:13px;height:13px;color:var(--muted)}
+.lst-pr:hover{border-color:var(--accent)}
+.lst-pr.sin{color:var(--muted);font-weight:500}
+.lst-prx{font-size:12.5px;color:var(--muted)}
+.lst-it>.lst-n{display:grid;gap:2px}
+.lst-est{margin:-2px 0 10px}
 .ri-date{width:48px;flex:none;text-align:center;border:1px solid var(--line);border-radius:10px;padding:5px 0;background:var(--surface2)}
 .ri-date b{display:block;font-size:18px;line-height:1.1}
 .ri-date small{font-size:11px;color:var(--muted);text-transform:uppercase}
@@ -321,6 +341,7 @@ a.cx-p{color:inherit;text-decoration:none}
 .tk-est>.ic,.tk-est>.spin{flex:none;width:16px;height:16px;margin-top:1px}
 .tk-est.ok{color:var(--ink)}
 .tk-est.ok>.ic{color:var(--accent)}
+#pgTk{margin-bottom:12px}
 .tk-est .link{font:inherit;font-weight:600;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
 /* (1.13.0) Presupuesto y fondo de efectivo */
 .seg.seg-sm{margin-bottom:12px}
@@ -886,7 +907,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.16.1';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -1303,7 +1324,18 @@ const v1120 = () => !!S.cat && verCmp(S.cat.version || '0', '1.12.0') >= 0;
 const v1130 = () => !!S.cat && verCmp(S.cat.version || '0', '1.13.0') >= 0;
 const v1140 = () => !!S.cat && verCmp(S.cat.version || '0', '1.14.0') >= 0;
 
+const v1160 = () => !!S.cat && verCmp(S.cat.version || '0', '1.16.0') >= 0;
+
 const vaLista = (l) => (l || []).filter((i) => i.estado !== 'fuera');
+
+const uPrecio = (u) => (u === 'g' ? 'kg' : u === 'ml' ? 'L' : u || 'pza');
+const importeIt = (it) => (+it.pr > 0 ? Math.round(+it.pr * (it.u === 'g' || it.u === 'ml' ? (+it.c || 0) / 1000 : (+it.c || 0)) * 100) / 100 : 0);
+const margenLista = () => { const n = Number(S.cat && S.cat.config ? S.cat.config.margen_lista : NaN); return isFinite(n) && n >= 0 ? n : 10; };
+
+const calcPres = (aprox) => (aprox > 0 ? Math.ceil(Math.round(aprox * 100) * (100 + margenLista()) / 100000 - 1e-9) * 10 : 0);
+const estLista = (l) => { const va = vaLista(l); return { aprox: Math.round(va.reduce((a, i) => a + importeIt(i), 0) * 100) / 100, sin: va.filter((i) => !(+i.pr > 0)).length, n: va.length }; };
+
+const esCompra = (x) => !!x && x.tipo === 'rec' && v1110() && Array.isArray(x.lista) && x.lista.length > 0;
 const esPrest = (c) => !!c && c.tipo === 'prestamo';
 const r2 = (n) => Math.round((+n || 0) * 100) / 100;
 
@@ -2110,7 +2142,7 @@ function tipoParaEncargo(f) {
   return 'Recibo o ticket';
 }
 
-function enlazarAdjuntos(el, caja, lista) {
+function enlazarAdjuntos(el, caja, lista, alAgregar) {
   const tipos = (S.cat.tiposDoc || []).filter((t) => t !== 'Comprobante de pago' && t !== 'Comprobante de reembolso').map((t) => ({ value: t, label: t }));
   const pintar = () => {
     caja.innerHTML = lista.map((f, i) => `<div class="att"><div class="th">${f.url ? `<img src="${f.url}" alt="">` : f.mime === 'text/xml' ? 'XML' : 'PDF'}</div>
@@ -2121,8 +2153,10 @@ function enlazarAdjuntos(el, caja, lista) {
   };
   $$('[data-f]', el).forEach((b) => b.addEventListener('click', async () => {
     const x = b.dataset.f === 'scan' ? await escanear() : await elegirArchivos();
-    (Array.isArray(x) ? x : x ? [x] : []).forEach((f) => { f.tipo_doc = tipoParaEncargo(f); lista.push(f); });
+    const nuevos = Array.isArray(x) ? x : x ? [x] : [];
+    nuevos.forEach((f) => { f.tipo_doc = tipoParaEncargo(f); lista.push(f); });
     pintar();
+    if (alAgregar && nuevos.length) alAgregar(nuevos);
   }));
   pintar();
 }
@@ -2216,6 +2250,7 @@ function pendItem(x, ordenando) {
   const lst = v1110() && Array.isArray(x.lista) && x.lista.length && x.tipo === 'rec' ? x.lista : null;
   const lstVa = lst ? vaLista(lst) : [];
   const lstBtn = lst ? `<button class="btn sm" data-compras="${esc(k)}" aria-label="Lista de compras: ${lstVa.filter((i) => i.estado).length} de ${lstVa.length} marcados">${ic('carrito')}${lstVa.filter((i) => i.estado).length}/${lstVa.length}</button>` : '';
+  if (lst && !ordenando) return compraItem(x, k, { quien, ver, hora: hora + comp + sobre + parcial + rbEncMini(x) + estadoMonto(x), tarea, lstVa });
   
   const acciones = ordenando ? `<span class="ord-b"><button type="button" class="icon-btn" data-mover="-1" aria-label="Subir ${esc(x.concepto)}">${ic('chevU')}</button><button type="button" class="icon-btn" data-mover="1" aria-label="Bajar ${esc(x.concepto)}">${ic('chevD')}</button></span>`
     : tarea ? `${ver}${vueloBtn}${lstBtn}${x.puede_pagar ? `<button class="btn sm primary" data-hecha="${esc(k)}">Marcar hecha</button>` : ''}`
@@ -2229,6 +2264,27 @@ function pendItem(x, ordenando) {
       <div class="ri-tags"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${hora}${comp}${sobre}${parcial}${rbEncMini(x)}${estadoMonto(x)}</div></div>
     <div class="ri-r">${montoFila(x)}</div>
     <div class="ri-act">${acciones}</div>
+  </div>`;
+}
+
+function compraItem(x, k, o) {
+  const va = o.lstVa, ok = va.filter((i) => i.estado === 'ok').length, no = va.filter((i) => i.estado === 'no').length;
+  const pct = va.length ? Math.round((ok + no) * 100 / va.length) : 0;
+  const tope = !o.tarea && v1130() && +x.presupuesto > 0 ? +x.presupuesto : 0, pi = x.presupuesto_info;
+  const presTxt = tope ? `Presupuesto ${money(tope, 'MXN')}${pi && pi.ajuste > 0 ? ' · ajustado esta vez' : pi && pi.auto && pi.calculado > 0 && pi.calculado === tope ? ' · según la lista' : ''}`
+    : !o.tarea && !(+x.presupuesto > 0) && +x.monto > 0 && !sobreOculto(x) ? `Monto ${money(x.monto, x.moneda || 'MXN')}`
+      : pi && pi.aprox > 0 ? `Aprox. ${money(pi.aprox, 'MXN')}` : '';
+  const quien = String(o.quien || '').replace(/^Lo paga /, 'La compra ').replace(/^Lo pagas tú$/, 'La compras tú').replace(/^La hace /, 'La compra ').replace(/^La haces tú$/, 'La compras tú');
+  const fin = o.tarea ? (x.puede_pagar ? `<button class="btn sm" data-hecha="${esc(k)}">Marcar hecha</button>` : '')
+    : esperaMonto(x) ? '' : x.puede_pagar ? `<button class="btn sm" data-pagar="${esc(k)}">${sobreOculto(x) ? 'Registrar entrega' : 'Registrar pago'}</button>` : '';
+  return `<div class="ri ri-compra" data-k="${esc(k)}" data-dia="${esc(x.fecha || '')}">
+    <div class="ri-date ${esc(x.estado || '')}">${x.fecha ? cajaFecha(x.fecha) : ic('carrito')}</div>
+    <div class="ri-main"><div class="ri-t">${esc(x.concepto)}${x.urgente ? ' <span class="tag danger">Urgente</span>' : ''}</div>
+      <div class="ri-s">${esc([nomArea(x.area_id), quien].filter(Boolean).join(' · '))}</div>
+      <div class="ri-tags"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${o.hora}</div>
+      <div class="cp-av"><span class="cp-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${ok} de ${va.length} en el carrito${no ? ` · ${no} no había` : ''}</span></div>
+      ${presTxt ? `<div class="cp-pres">${esc(presTxt)}</div>` : ''}</div>
+    <div class="ri-act">${o.ver}${fin}<button class="btn sm primary" data-compras="${esc(k)}" aria-label="Abrir la lista: ${ok} de ${va.length} en el carrito">${ic('carrito')}Abrir lista</button></div>
   </div>`;
 }
 
@@ -2488,7 +2544,7 @@ async function vInicio(_, q) {
   const hechosHoy = v160() && verTotales() ? (d.hechos || []) : [];
   const hechoLnk = hechosHoy.length ? `<a class="hecho-lnk" href="#/pagos" id="lHechoHoy">${ic('check')}${hechosHoy.length === 1 ? '1 cosa ya quedó hoy' : hechosHoy.length + ' cosas ya quedaron hoy'}</a>` : '';
   const hacer = unido ? `<div id="porHacer"><div id="plist">${gruposPend(porHacer, 'No tienes pendientes')}</div></div>` : `<section class="card" id="porHacer"><div class="card-h"><h3>${esReg ? 'Tus pendientes' : 'Pendientes'}</h3><a class="link" href="#/pagos">Ver todos${total > porHacer.length ? ` (${total})` : ''}</a></div>
-      ${hechoLnk}${porHacer.length ? porHacer.map((x) => pendItem(x)).join('') : empty(esReg ? 'No tienes pendientes' : 'Nada pendiente en los próximos días', 'check')}</section>`;
+      ${hechoLnk}${porHacer.length ? porHacer.filter(esCompra).concat(porHacer.filter((x) => !esCompra(x))).map((x) => pendItem(x)).join('') : empty(esReg ? 'No tienes pendientes' : 'Nada pendiente en los próximos días', 'check')}</section>`;
   
   const soloHoy = esReg && v151();
   
@@ -2709,6 +2765,9 @@ async function vGastoForm(params, q) {
   if (!can('registrador')) return go('#/gastos', true);
   view('<div class="skel h60"></div><div class="skel h200"></div><div class="skel h200"></div>');
   const ult = JSON.parse(LS.get('cg_ult') || '{}');
+  
+  const recsP = getRecs().catch(() => []);
+  const cuentasP0 = can('asistente') && verTotales() && (id || (!q.rec && !q.sol)) ? cuentasPorPagar() : null;
   let g = { fecha: today(), estatus: 'Pagado', moneda: S.cat.config.moneda_def || 'MXN', area_id: '', tipo_pago: '', cuenta_id: '' };
   let titulo = 'Nuevo gasto', cuentasPre = null, volverCx = null;
   if (id) {
@@ -2770,13 +2829,13 @@ async function vGastoForm(params, q) {
     rbCheck = true; rbNombre = u0 && u0.activo ? u0.nombre : (act.length === 1 ? act[0].nombre : '');
   }
   const pend = S.pend.splice(0);
-  const recs = await getRecs().catch(() => []);
+  const recs = await recsP;
   if (!ok()) return;
   const provNombre = nomProv(g.proveedor_id), esAdm = can('admin');
   
   
   const sobre = sobreOculto(g);
-  const cuentas = can('asistente') && verTotales() && (id || (!q.rec && !q.sol)) ? (cuentasPre || await cuentasPorPagar()) : null;
+  const cuentas = can('asistente') && verTotales() && (id || (!q.rec && !q.sol)) ? (cuentasPre || await (cuentasP0 || cuentasPorPagar())) : null;
   const atras = id ? ['#/gasto/' + esc(id), 'Detalle'] : volverCx || listaGastos(), guardarTxt = titulo === 'Registrar abono' ? 'Guardar abono' : 'Guardar gasto';
   if (!ok()) return;
   let anticipo = null;
@@ -3235,6 +3294,10 @@ async function cargarPendientes(todos) {
 }
 
 function gruposPend(items, vacio) {
+  
+  const compras = items.filter(esCompra);
+  const blkCompras = compras.length ? `<section class="card cp-blk" data-compras-blk><div class="card-h"><h3>${ic('carrito')}Compras</h3></div>${compras.map((x) => pendItem(x)).join('')}</section>` : '';
+  items = items.filter((x) => !esCompra(x));
   const sinFecha = (x) => x.dias === null || x.dias === undefined;
   const grupos = [['Atrasados', items.filter((x) => !sinFecha(x) && x.dias < 0)], ['Para hoy', items.filter((x) => x.dias === 0)],
     ['Próximos días', items.filter((x) => !sinFecha(x) && x.dias > 0)], ['Sin fecha', items.filter(sinFecha)]];
@@ -3242,8 +3305,8 @@ function gruposPend(items, vacio) {
   const totalGrupo = (l) => { const t = l.reduce((a, x) => a + (x.moneda === 'MXN' ? +x.monto || 0 : 0), 0); return t > 0 ? money(t) : ''; };
   
   const acomoda = v160() && can('asistente');
-  return grupos.filter((gp) => gp[1].length).map((gp) => `<section class="card" data-grupo><div class="card-h"><h3>${gp[0]}</h3><span class="gh-r"><span class="muted" style="font-size:13px">${totalGrupo(gp[1])}</span>${acomoda && gp[1].length > 1 ? '<button type="button" class="link" data-ordenar>Ordenar</button>' : ''}</span></div><div data-filas>${gp[1].map((x) => pendItem(x)).join('')}</div></section>`).join('')
-    || `<section class="card">${empty(vacio, 'check')}</section>`;
+  return blkCompras + (grupos.filter((gp) => gp[1].length).map((gp) => `<section class="card" data-grupo><div class="card-h"><h3>${gp[0]}</h3><span class="gh-r"><span class="muted" style="font-size:13px">${totalGrupo(gp[1])}</span>${acomoda && gp[1].length > 1 ? '<button type="button" class="link" data-ordenar>Ordenar</button>' : ''}</span></div><div data-filas>${gp[1].map((x) => pendItem(x)).join('')}</div></section>`).join('')
+    || (compras.length ? '' : `<section class="card">${empty(vacio, 'check')}</section>`));
 }
 
 
@@ -3739,6 +3802,7 @@ function listaBox() {
   return `<div class="fld lst" data-lst><span>Lista de compras <span class="muted" style="font-weight:400">(opcional)</span></span>
     <input type="hidden" data-lst-marca>
     <ul class="lst-items" data-lst-items hidden></ul>
+    <p class="hint lst-est" data-lst-est hidden></p>
     <div class="lst-add"><input type="search" data-lst-q maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="${brave ? 'search' : 'done'}"
         placeholder="${brave ? 'Busca: yogurt griego, leche…' : 'Escribe: yogurt griego, leche…'}" aria-label="Agregar un producto a la lista">
       ${brave ? `<button type="button" class="btn sm" data-lst-buscar>${ic('search')}Buscar</button>` : ''}</div>
@@ -3747,22 +3811,26 @@ function listaBox() {
   </div>`;
 }
 
-function listaEditor(el, inicial) {
+function listaEditor(el, inicial, opc) {
+  const precios = !!(opc && opc.precios); 
   const box = $('[data-lst]', el);
   if (!box) return null;
   const ul = $('[data-lst-items]', box), q = $('[data-lst-q]', box), res = $('[data-lst-res]', box), bBus = $('[data-lst-buscar]', box);
   const unidades = S.cat.unidades && S.cat.unidades.length ? S.cat.unidades : UNIDADES_DEF;
   const brave = !!(S.cat.config && S.cat.config.brave);
-  const items = (Array.isArray(inicial) ? inicial : []).filter((x) => x && x.p).map((x) => ({ p: x.p, nombre: x.nombre, c: Number(x.c) || 1, u: x.u || 'pza', foto: !!x.foto }));
+  const prPorId = (id) => { const pr = (S.cat.productos || []).find((y) => y.id === id); return pr ? +pr.precio || 0 : 0; };
+  const items = (Array.isArray(inicial) ? inicial : []).filter((x) => x && x.p).map((x) => ({ p: x.p, nombre: x.nombre, c: Number(x.c) || 1, u: x.u || 'pza', foto: !!x.foto, pr: x.pr !== undefined ? +x.pr || 0 : prPorId(x.p) }));
   let web = null, eligiendo = null, buscando = 0;
   
   const tocado = () => $('[data-lst-marca]', box).dispatchEvent(new Event('input', { bubbles: true }));
   const pintar = () => {
-    ul.innerHTML = items.map((it, i) => `<li class="lst-it" data-i="${i}">${fotoProd(it)}<span class="lst-n">${esc(it.nombre)}</span>
+    ul.innerHTML = items.map((it, i) => `<li class="lst-it" data-i="${i}">${fotoProd(it)}<span class="lst-n">${esc(it.nombre)}${precios ? `<button type="button" class="lst-pr${importeIt(it) ? '' : ' sin'}" data-precio aria-label="${importeIt(it) ? `Precio aproximado de ${esc(it.nombre)}: ${money(importeIt(it), 'MXN')}. Cambiarlo` : `Poner el precio aproximado de ${esc(it.nombre)}`}">${importeIt(it) ? `≈ ${money(importeIt(it), 'MXN')}` : 'Poner precio'}${ic('edit')}</button>` : ''}</span>
       <span class="lst-c"><input data-c inputmode="decimal" maxlength="8" value="${esc(fmtCant(it.c))}" aria-label="Cantidad de ${esc(it.nombre)}">
         <select data-u aria-label="Unidad de ${esc(it.nombre)}">${unidades.map((u) => `<option value="${esc(u)}"${u === it.u ? ' selected' : ''}>${esc(u)}</option>`).join('')}</select></span>
       <button type="button" class="icon-btn lst-x" data-quitar aria-label="Quitar ${esc(it.nombre)} de la lista">${ic('x')}</button></li>`).join('');
     ul.hidden = !items.length;
+    const est = $('[data-lst-est]', box), e = estLista(items);
+    if (est) { est.hidden = !precios || !items.length; est.innerHTML = e.aprox > 0 ? `Aprox. <b>${money(e.aprox, 'MXN')}</b>${e.sin ? ` · ${plural(e.sin, 'producto')} sin precio` : ''}` : 'Toca <b>Poner precio</b> en cada producto para calcular el presupuesto.'; }
     const conFoto = items.filter((x) => x.foto).map((x) => x.p);
     pintarFotos(ul);
     if (conFoto.some((id) => !FOTOS.has(id))) cargarFotos(conFoto).then(() => pintarFotos(ul));
@@ -3770,7 +3838,7 @@ function listaEditor(el, inicial) {
   const agregar = (pr) => {
     const ya = items.findIndex((x) => x.p === pr.id);
     if (ya >= 0) { toast(`${pr.nombre} ya está en la lista`); }
-    else { items.push({ p: pr.id, nombre: pr.nombre, c: 1, u: 'pza', foto: !!pr.foto }); pintar(); tocado(); }
+    else { items.push({ p: pr.id, nombre: pr.nombre, c: 1, u: 'pza', foto: !!pr.foto, pr: +pr.precio || 0 }); pintar(); tocado(); }
     q.value = ''; web = null; eligiendo = null; resultados();
     const inp = $(`[data-i="${ya >= 0 ? ya : items.length - 1}"] [data-c]`, ul);
     if (inp) { inp.focus({ preventScroll: true }); inp.select(); inp.scrollIntoView({ block: 'nearest' }); }
@@ -3847,6 +3915,12 @@ function listaEditor(el, inicial) {
   });
   res.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.matches('[data-cn]')) { ev.preventDefault(); const b = $('[data-cok]', res); if (b && !b.disabled) b.click(); } });
   ul.addEventListener('click', (ev) => {
+    const bp = ev.target.closest('[data-precio]');
+    if (bp) { 
+      const it = items[+bp.closest('[data-i]').dataset.i];
+      if (it) modalPrecio(it, '', (r) => { items.forEach((i) => { if (i.p === it.p) i.pr = r.producto.precio; }); pintar(); tocado(); });
+      return;
+    }
     const b = ev.target.closest('[data-quitar]');
     if (!b) return;
     const i = +b.closest('[data-i]').dataset.i;
@@ -3859,11 +3933,14 @@ function listaEditor(el, inicial) {
     const it = items[+li.dataset.i];
     if (ev.target.matches('[data-u]')) it.u = ev.target.value;
     if (ev.target.matches('[data-c]')) { const c = parseFloat(String(ev.target.value).replace(',', '.')); if (c > 0 && c <= 9999) { it.c = Math.round(c * 1000) / 1000; ev.target.value = fmtCant(it.c); } }
+    if (precios) pintar();
     tocado();
   });
   pintar();
   box.listaCruda = () => items.map((it) => Object.assign({}, it));
   return {
+    cuantos: () => items.length,
+    estimado: () => estLista(items),
     items: () => items.map((it, i) => {
       const inp = $(`[data-i="${i}"] [data-c]`, ul), c = parseFloat(String(inp ? inp.value : it.c).replace(',', '.'));
       if (!(c > 0) || c > 9999) { if (inp) inp.focus(); throw new Error(`Revisa la cantidad de «${it.nombre}»`); }
@@ -3885,6 +3962,29 @@ function modalLista(x) {
   
   const encarga = v1140() && can('asistente');
   let lista = (x.lista || []).map((i) => Object.assign({}, i)), cola = Promise.resolve();
+  
+  const conPrecios = v1160() && !tarea;
+  let info = x.presupuesto_info || null;
+  const topeLocal = () => {
+    if (!info) return +x.presupuesto || 0;
+    if (info.ajuste > 0) return +info.ajuste;
+    if (info.auto) { const c = calcPres(estLista(lista).aprox); if (c > 0) return c; }
+    return +info.fijo || 0;
+  };
+  const presHtml = () => {
+    const e = estLista(lista), tope = topeLocal(), partes = [];
+    if (e.aprox > 0) partes.push(`Aprox. <b>${money(e.aprox, 'MXN')}</b>`);
+    if (tope > 0) partes.push(`Presupuesto <b>${money(tope, 'MXN')}</b>${info && info.ajuste > 0 ? ' <small>(ajustado esta vez)</small>' : info && info.auto && calcPres(e.aprox) === tope ? ` <small>(+${margenLista()} %)</small>` : ''}`);
+    if (encarga && e.sin) partes.push(`<span class="lst-sinp">${plural(e.sin, 'producto')} sin precio</span>`);
+    return partes.join(' · ') + (encarga && info ? `${partes.length ? ' ' : ''}<button type="button" class="link" data-ajustar>Ajustar presupuesto</button>` : '');
+  };
+  const pintarPres = () => { const el = $('[data-pres]', m.el); if (el) { el.innerHTML = presHtml(); el.hidden = !el.innerHTML; } };
+  const precioHtml = (it) => {
+    if (!conPrecios) return '';
+    const imp = importeIt(it);
+    if (encarga) return `<button type="button" class="lst-pr${imp ? '' : ' sin'}" data-precio aria-label="${imp ? `Precio aproximado de ${esc(it.nombre)}: ${money(imp, 'MXN')}. Cambiarlo` : `Poner el precio aproximado de ${esc(it.nombre)}`}">${imp ? `≈ ${money(imp, 'MXN')}` : 'Poner precio'}${ic('edit')}</button>`;
+    return imp ? `<small class="lst-prx">≈ ${money(imp, 'MXN')}</small>` : '';
+  };
   const prog = () => {
     const va = vaLista(lista), ok = va.filter((i) => i.estado === 'ok').length, no = va.filter((i) => i.estado === 'no').length, fuera = lista.length - va.length;
     const extra = encarga && fuera ? ` · ${fuera} no ${fuera === 1 ? 'va' : 'van'} esta vez` : '';
@@ -3893,16 +3993,17 @@ function modalLista(x) {
   const fila = (it) => {
     const fuera = it.estado === 'fuera';
     return `<li class="lst-v ${it.estado ? 'e-' + it.estado : ''}${encarga ? ' con-va' : ''}" data-p="${esc(it.p)}">${encarga ? `<label class="lst-va" title="Esta vez"><input type="checkbox" data-va ${fuera ? '' : 'checked'} aria-label="${esc(it.nombre)}: va esta vez"><span>Esta vez</span></label>` : ''}${fotoProd(it, 'big')}
-    <span class="lst-n"><b>${esc(it.nombre)}</b><small>${esc(cantTxt(it.c, it.u))}${it.estado === 'no' ? ' · No había' : fuera ? ' · No va esta vez' : ''}</small></span>
+    <span class="lst-n"><b>${esc(it.nombre)}</b><small>${esc(cantTxt(it.c, it.u))}${it.estado === 'no' ? ' · No había' : fuera ? ' · No va esta vez' : ''}</small>${precioHtml(it)}</span>
     ${puede && !fuera ? `<span class="lst-b"><button type="button" class="btn sm lst-ok" data-m="ok" aria-pressed="${it.estado === 'ok'}">${ic('check')}Comprado</button>
       <button type="button" class="btn sm lst-no" data-m="no" aria-pressed="${it.estado === 'no'}">No había</button></span>` : ''}</li>`;
   };
   const acciones = [{ label: 'Cerrar', cls: 'ghost' }];
   if (x.puede_pagar && tarea) acciones.push({ label: 'Marcar hecha', cls: 'primary', onClick: async () => { await cola; setTimeout(() => modalHecha(x), 0); } });
-  else if (x.puede_pagar && !esperaMonto(x)) acciones.push({ label: sobreOculto(x) ? 'Registrar entrega' : 'Registrar pago', cls: 'primary', onClick: async () => { await cola; setTimeout(() => modalPagar(x), 0); } });
+  else if (x.puede_pagar && !esperaMonto(x)) acciones.push({ label: sobreOculto(x) ? 'Registrar entrega' : 'Registrar pago', cls: 'primary', onClick: async () => { await cola; x.presupuesto_info = info; if (info) x.presupuesto = topeLocal(); setTimeout(() => modalPagar(x), 0); } });
   const m = modal({
     title: x.concepto || 'Lista de compras',
     body: `<p class="lst-prog" data-prog role="status">${esc(prog())}</p>
+      ${conPrecios ? '<p class="lst-pres" data-pres hidden></p>' : ''}
       <ul class="lst-ver" data-ver>${lista.map(fila).join('')}</ul>
       ${encarga ? `<p class="hint">Quita la palomita de <b>Esta vez</b> a lo que no se necesita: a quien compra ya no le aparece. La próxima vez la lista vuelve completa.</p>` : ''}
       ${puede ? `<p class="hint">Toca <b>Comprado</b> al echarlo al carrito. Lo que marques <b>No había</b> se anota solo al terminar, para que se sepa.</p>` : ''}`,
@@ -3910,17 +4011,21 @@ function modalLista(x) {
     
     onClose: () => {
       x.lista = lista;
+      x.presupuesto_info = info; if (info) x.presupuesto = topeLocal();
+      
+      $$('.ri-compra').forEach((row) => { if (PEND.get(row.dataset.k) === x) row.outerHTML = pendItem(x); });
       const va = vaLista(lista), n = va.filter((i) => i.estado).length;
-      $$('[data-compras]').forEach((b) => { if (PEND.get(b.dataset.compras) === x) { b.innerHTML = `${ic('carrito')}${n}/${va.length}`; b.setAttribute('aria-label', `Lista de compras: ${n} de ${va.length} marcados`); } });
+      $$('[data-compras]').filter((b) => !b.closest('.ri-compra')).forEach((b) => { if (PEND.get(b.dataset.compras) === x) { b.innerHTML = `${ic('carrito')}${n}/${va.length}`; b.setAttribute('aria-label', `Lista de compras: ${n} de ${va.length} marcados`); } });
     }
   });
+  pintarPres();
   const ul = $('[data-ver]', m.el);
   cargarFotos(lista.filter((i) => i.foto).map((i) => i.p)).then(() => pintarFotos(ul));
   pintarFotos(ul);
   
   
   let enVuelo = 0;
-  const repintar = (pid) => { const it = lista.find((i) => i.p === pid), vivo = $(`[data-p="${CSS.escape(pid)}"]`, ul); if (it && vivo) { vivo.outerHTML = fila(it); pintarFotos(ul); } $('[data-prog]', m.el).textContent = prog(); };
+  const repintar = (pid) => { const it = lista.find((i) => i.p === pid), vivo = $(`[data-p="${CSS.escape(pid)}"]`, ul); if (it && vivo) { vivo.outerHTML = fila(it); pintarFotos(ul); } $('[data-prog]', m.el).textContent = prog(); pintarPres(); };
   const marcar = (pid, nuevo) => {
     const it = lista.find((i) => i.p === pid);
     if (!it) return;
@@ -3931,7 +4036,7 @@ function modalLista(x) {
     enVuelo++;
     cola = cola.then(() => api('lista.marcar', { id: x.id, p: pid, estado: nuevo }).then((r) => {
       enVuelo--;
-      if (!enVuelo && r && Array.isArray(r.lista)) { lista = r.lista.map((i) => Object.assign({}, i)); ul.innerHTML = lista.map(fila).join(''); pintarFotos(ul); $('[data-prog]', m.el).textContent = prog(); }
+      if (!enVuelo && r && Array.isArray(r.lista)) { lista = r.lista.map((i) => Object.assign({}, i)); if (r.presupuesto_info !== undefined) info = r.presupuesto_info; ul.innerHTML = lista.map(fila).join(''); pintarFotos(ul); $('[data-prog]', m.el).textContent = prog(); pintarPres(); }
     }).catch((e) => { enVuelo--; const v = lista.find((i) => i.p === pid); if (v && v.estado === nuevo) { v.estado = antes; repintar(pid); } toast(e.message, 'err'); }));
   };
   ul.addEventListener('click', (ev) => {
@@ -3948,9 +4053,61 @@ function modalLista(x) {
     const li = c.closest('[data-p]');
     if (li) marcar(li.dataset.p, c.checked ? '' : 'fuera');
   });
+  
+  m.el.addEventListener('click', (ev) => {
+    const bp = ev.target.closest('[data-precio]'), ba = ev.target.closest('[data-ajustar]');
+    if (bp) {
+      const li = bp.closest('[data-p]'), it = li && lista.find((i) => i.p === li.dataset.p);
+      if (it) modalPrecio(it, x.id, (r) => { lista.forEach((i) => { if (i.p === it.p) i.pr = r.producto.precio; }); if (r.presupuesto_info !== undefined) info = r.presupuesto_info; repintar(it.p); });
+    } else if (ba) {
+      modalAjustePres(x, info, topeLocal(), estLista(lista), (r) => { if (r.presupuesto_info !== undefined) info = r.presupuesto_info; pintarPres(); });
+    }
+  });
+}
+
+function modalPrecio(it, recId, alGuardar) {
+  const u = uPrecio(it.u), uTxt = { pza: 'pieza', L: 'litro', kg: 'kilo' }[u] || u;
+  modal({
+    title: 'Precio aproximado',
+    body: `<p class="pg-t"><b>${esc(it.nombre)}</b><br><small class="muted">En la lista: ${esc(cantTxt(it.c, it.u))}</small></p>
+      <label class="fld"><span>Precio aprox. por ${esc(uTxt)}</span><div class="money-in"><input name="precio" inputmode="decimal" placeholder="0.00" value="${+it.pr > 0 ? esc(fmtMonto(it.pr)) : ''}"><select disabled aria-label="Moneda"><option>MXN</option></select></div></label>
+      <p class="hint">Con los precios se calcula el presupuesto de la lista. Si no lo sabes, déjalo vacío.</p><p class="err"></p>`,
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Guardar precio', cls: 'primary', onClick: async (el) => {
+      const pr = parseMonto($('[name=precio]', el).value);
+      const r = await api('productos.precio', { id: it.p, precio: pr > 0 ? pr : 0, rec: recId || '' });
+      const i = (S.cat.productos || []).findIndex((y) => y.id === it.p);
+      if (i >= 0) S.cat.productos[i] = Object.assign({}, S.cat.productos[i], { precio: r.producto.precio });
+      alGuardar(r);
+    } }],
+    onMount: (el) => {
+      const inp = $('[name=precio]', el);
+      setTimeout(() => { inp.focus(); inp.select(); }, 60);
+      inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); $('.modal-f .primary', el).click(); } });
+    }
+  });
+}
+
+function modalAjustePres(x, info, tope, e, alGuardar) {
+  const calc = info && info.auto ? calcPres(e.aprox) : 0, base = calc || (info ? +info.fijo || 0 : 0);
+  const guardar = async (monto) => { const r = await api('lista.presupuesto', { id: x.id, monto }); x.presupuesto = r.presupuesto; x.presupuesto_info = r.presupuesto_info; alGuardar(r); };
+  modal({
+    title: 'Presupuesto de esta vez',
+    body: `<p class="hint" style="margin:0 0 12px">${calc ? `Según la lista: aprox. ${money(e.aprox, 'MXN')} + ${margenLista()} % = <b>${money(calc, 'MXN')}</b>.` : base ? `El de siempre: <b>${money(base, 'MXN')}</b>.` : 'Todavía no hay precios para calcularlo.'}${e.sin ? ` ${e.sin === 1 ? 'Hay un producto' : `Hay ${e.sin} productos`} sin precio.` : ''}</p>
+      <label class="fld"><span>Presupuesto de esta vez</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${tope > 0 ? esc(fmtMonto(tope)) : ''}"><select disabled aria-label="Moneda"><option>MXN</option></select></div></label>
+      <p class="hint">Solo para esta vez: al registrar el pago, la siguiente ${calc ? 'se vuelve a calcular con la lista' : 'vuelve al de siempre'}.</p><p class="err"></p>`,
+    actions: [info && info.ajuste > 0 ? { label: calc ? 'Usar el calculado' : 'Usar el de siempre', onClick: async () => { await guardar(0); } } : null, '|', { label: 'Cancelar', cls: 'ghost' },
+      { label: 'Guardar', cls: 'primary', onClick: async (el) => {
+        const n = parseMonto($('[name=monto]', el).value);
+        if (!(n > 0)) { $('[name=monto]', el).focus(); throw new Error('Escribe el presupuesto de esta vez'); }
+        await guardar(n === base ? 0 : n);
+      } }].filter(Boolean),
+    onMount: (el) => { const inp = $('[name=monto]', el); setTimeout(() => { inp.focus(); inp.select(); }, 60); }
+  });
 }
 async function formPago(r, pre) {
   const nuevo = !r, ult = JSON.parse(LS.get('cg_ult') || '{}');
+  
+  const cuentasP = cuentasPorPagar();
   if (nuevo) {
     
     const a = pre && pre.area_id && S.M.area[pre.area_id] ? pre.area_id : await elegirArea();
@@ -3960,18 +4117,30 @@ async function formPago(r, pre) {
     if (!S.cat.frecuencias.includes(r.frecuencia)) r.frecuencia = S.cat.frecuencias.includes('unica') ? 'unica' : 'mensual';
   }
   
-  const cuentas = await cuentasPorPagar();
+  
+  const cuentas = [];
   let anticipo = null;
   let docs = [];
-  if (!nuevo && v15()) { try { const x = await api('rec.get', { id: r.id }); docs = x.archivos || []; r = Object.assign({}, r, x.rec); } catch (e) { docs = []; } }
-  
-  if (!nuevo) await catalogoAlDia([{ cobrar_a: r.cobrar_a }]);
+  const tardias = nuevo && !r.cxp_id;
+  if (!nuevo) {
+    let b = null; const tb = setTimeout(() => { b = busy('Abriendo…'); }, 250);
+    try {
+      const [x, cs] = await Promise.all([v15() ? api('rec.get', { id: r.id }).catch(() => null) : null, cuentasP]);
+      if (x) { docs = x.archivos || []; r = Object.assign({}, r, x.rec); }
+      cuentas.push(...cs);
+      
+      await catalogoAlDia([{ cobrar_a: r.cobrar_a }]);
+    } finally { clearTimeout(tb); if (b) b.close(); }
+  } else if (!tardias) cuentas.push(...(await cuentasP));
   const nuevosDocs = [], esAdm = can('admin'), conAviso = esAdm && v15() && cobrarOn();
   let banco = null; 
   let rb = null; 
   let listaP = null; 
+  let provLeido = null; 
   
-  const tope0 = v1130() && +r.presupuesto > 0, conLista = v1110() && Array.isArray(r.lista) && r.lista.length > 0;
+  const tope0 = v1130() && (+r.presupuesto > 0 || (v1160() && truthy(r.presupuesto_auto))), conLista = v1110() && Array.isArray(r.lista) && r.lista.length > 0;
+  
+  const auto0 = v1160() && (nuevo ? true : truthy(r.presupuesto_auto));
   const candidatos = (a) => S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador && (u.rol === 'admin' || u.areas === '*' || String(u.areas).split(',').includes(a)));
   const personas = (S.cat.contactos || []).filter((c) => c.activo || c.id === r.avisar_id).map((c) => ({ value: c.id, label: c.nombre })).sort((a, b) => a.label.localeCompare(b.label));
   const msjDe = (cid, conComprobante) => (cid && cid === r.avisar_id && r.avisar_msj) || (S.M.deu[cid] && S.M.deu[cid].mensaje) || avisoDef(conComprobante);
@@ -3987,6 +4156,7 @@ async function formPago(r, pre) {
       <label class="fld" data-monto-fld${tope0 ? ' hidden' : ''}><span data-monto-lbl>Monto</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${esc(fmtMonto(r.monto))}"><select name="moneda">${opts(S.cat.monedas.map((x) => ({ value: x, label: x })), r.moneda)}</select></div></label>
       ${v1130() ? `<label class="fld" data-tope-fld${tope0 ? '' : ' hidden'}><span>Presupuesto: hasta *</span><div class="money-in"><input name="presupuesto" inputmode="decimal" placeholder="0.00" value="${tope0 ? esc(fmtMonto(r.presupuesto)) : ''}"><select disabled aria-label="Moneda"><option>MXN</option></select></div>
         <small class="hint">Lo que calculas que se va a gastar. Quien paga anota cuánto fue (o lo lee del ticket); si fue más, agrega una nota para ajustarlo.</small></label>` : ''}
+      ${v1160() ? `<label class="chk" data-pauto hidden><input type="checkbox" name="presupuesto_auto" ${auto0 ? 'checked' : ''}><span><b>Calcularlo con los precios de la lista</b><small data-pauto-txt></small></span></label>` : ''}
       ${v160() ? `<label class="chk" data-sin-tope><input type="checkbox" name="oculto" ${truthy(r.oculto) ? 'checked' : ''}><span><b>Sobre cerrado</b><small>Quien lo entrega no ve el monto, ni en la app ni en sus correos</small></span></label>` : ''}
       <div class="grid2 stack"><label class="fld"><span>Fecha de pago ordenada *</span><input type="date" name="proxima" value="${esc(r.proxima || '')}"></label>
         <label class="fld"><span>¿Se repite?</span><select name="frecuencia">${opts(S.cat.frecuencias.map((x) => ({ value: x, label: x === 'unica' ? 'No, es una sola vez' : FREQ[x] })), r.frecuencia)}</select></label></div>
@@ -4007,8 +4177,9 @@ async function formPago(r, pre) {
       ${v15() ? `<div class="fld"><span>Adjuntos para quien paga</span>
         <div class="chips-row">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div>
         <div id="pgNuevos"></div>
+        <p class="tk-est" id="pgTk" role="status" hidden></p>
         <div class="row-btns"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Tomar foto</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button></div>
-        <p class="hint">Cotización, datos de pago, recibo… Quien haga el pago los podrá abrir.</p></div>` : ''}
+        <p class="hint">Cotización, datos de pago, recibo… Quien haga el pago los podrá abrir.${v1100() ? ' Al adjuntar la cotización o la factura, se toman de ahí el proveedor y el monto.' : ''}</p></div>` : ''}
       ${v15() ? `<label class="chk"><input type="checkbox" name="pide_comprobante" ${truthy(r.pide_comprobante) ? 'checked' : ''}><span>Pedir comprobante (foto del ticket, captura o factura)</span></label>` : ''}
       ${rbEncOn() ? `<div data-sin-tope>${cajaReembolso(r)}</div>` : ''}
       <div data-sin-tope>${cajaAnticipo(Object.assign({}, r, { cxp_interes: r.interes === undefined || r.interes === null ? '' : r.interes }), cuentas, true)}</div>
@@ -4045,7 +4216,15 @@ async function formPago(r, pre) {
       const cq = $('[name=cuanto]:checked', el), tope = v1130() && !!cq && cq.value === 'tope';
       if (v1130()) {
         d.presupuesto = 0;
-        if (tope) {
+        
+        
+        const auto = v1160() && tope && !!listaP && listaP.cuantos() > 0 && q('presupuesto_auto') && q('presupuesto_auto').checked;
+        if (v1160()) d.presupuesto_auto = !!auto;
+        const calcA = auto ? calcPres(listaP.estimado().aprox) : 0;
+        if (tope && calcA > 0) {
+          d.presupuesto = calcA;
+          d.monto = 0; d.moneda = 'MXN'; d.monto_variable = false; d.oculto = false;
+        } else if (tope) {
           d.presupuesto = parseMonto(v('presupuesto'));
           if (!(d.presupuesto > 0)) { q('presupuesto').focus(); throw new Error('Escribe el presupuesto: hasta cuánto se puede gastar'); }
           d.monto = 0; d.moneda = 'MXN'; d.monto_variable = false; d.oculto = false;
@@ -4068,6 +4247,7 @@ async function formPago(r, pre) {
       
       if (anticipo && !tope) Object.assign(d, anticipo.leer());
       if (hit) d.proveedor_id = hit.id; else if (pn) d.proveedor_nombre = pn;
+      if (!hit && pn && provLeido && provLeido.rfc && provLeido.nombre.toLowerCase() === pn.toLowerCase()) d.proveedor_rfc = provLeido.rfc;
       
       const datosBanco = banco && pn ? banco.leer() : null;
       if (datosBanco) d.datos_pago = datosBanco;
@@ -4108,7 +4288,7 @@ async function formPago(r, pre) {
     onMount: (el, cerrar) => {
       const q = (k) => $(`[name=${k}]`, el);
       if (nuevo) enlazarCualEncargo(el, cerrar, 'pago');
-      if (v1110()) listaP = listaEditor(el, r.lista);
+      if (v1110()) listaP = listaEditor(el, r.lista, { precios: v1160() });
       if (v1130()) {
         
         enlazarHorario(el);
@@ -4117,8 +4297,22 @@ async function formPago(r, pre) {
           el.classList.toggle('con-tope', t); $('[data-monto-fld]', el).hidden = t; $('[data-tope-fld]', el).hidden = !t;
           if (t && !q('presupuesto').value && parseMonto(q('monto').value) > 0) q('presupuesto').value = fmtMonto(parseMonto(q('monto').value));
         };
-        $$('[name=cuanto]', el).forEach((x) => x.addEventListener('change', () => { pintarCuanto(); (x.value === 'tope' ? q('presupuesto') : q('monto')).focus(); }));
-        pintarCuanto();
+        $$('[name=cuanto]', el).forEach((x) => x.addEventListener('change', () => { pintarCuanto(); pintarAuto(); (x.value === 'tope' && !q('presupuesto').readOnly ? q('presupuesto') : x.value === 'tope' ? q('presupuesto_auto') : q('monto')).focus(); }));
+        
+        const pintarAuto = () => {
+          const box = $('[data-pauto]', el), fp0 = q('presupuesto');
+          if (!box || !listaP) return;
+          box.hidden = !($('[name=cuanto]:checked', el).value === 'tope' && listaP.cuantos() > 0);
+          const marc = !box.hidden && q('presupuesto_auto').checked, e = listaP.estimado(), c = calcPres(e.aprox), on = marc && c > 0;
+          if (on && !fp0.readOnly) fp0.dataset.escrito = fp0.value; 
+          if (on) fp0.value = fmtMonto(c);
+          else if (fp0.readOnly) fp0.value = fp0.dataset.escrito || '';
+          fp0.readOnly = on;
+          $('[data-pauto-txt]', el).textContent = e.aprox > 0 ? `Aprox. ${money(e.aprox, 'MXN')} + ${margenLista()} % = ${money(c, 'MXN')}${e.sin ? ` (${plural(e.sin, 'producto')} sin precio)` : ''}. Cada vez se calcula con lo que va, y en la lista lo puedes ajustar.`
+            : 'Cuando los productos tengan precio aproximado (toca «Poner precio» en cada uno), se calcula solo. Mientras, vale el que escribas.';
+        };
+        if (q('presupuesto_auto')) { q('presupuesto_auto').addEventListener('change', pintarAuto); const mk = $('[data-lst-marca]', el); if (mk) mk.addEventListener('input', pintarAuto); }
+        pintarCuanto(); pintarAuto();
         const fp = q('presupuesto'); fp.addEventListener('blur', () => { const n = parseMonto(fp.value); fp.value = n ? fmtMonto(n) : ''; });
         const tp = q('tipo_pago'), pintarTp = () => { const ef = esEfectivo(tp.value), c = $('[data-cta]', el); if (c) c.hidden = ef; $('[data-efe-hint]', el).hidden = !ef; };
         tp.addEventListener('change', pintarTp); pintarTp();
@@ -4126,6 +4320,16 @@ async function formPago(r, pre) {
         ba.addEventListener('click', () => { ba.hidden = true; $('[data-lista-box]', el).hidden = false; $('[data-lst-q]', el).focus(); });
       }
       anticipo = enlazarAnticipo(el, r, cuentas, () => parseMonto(q('monto').value), () => q('moneda').value, () => q('area_id').value);
+      if (tardias) cuentasP.then((cs) => {
+        if (!cs.length || !document.body.contains(el)) return;
+        cuentas.push(...cs);
+        const lb = $('[data-cxp] > .chk', el);
+        if (lb && cs.some(esPrest)) {
+          $('b', lb).textContent = 'Es anticipo, pago parcial o abono a un préstamo';
+          $('small', lb).textContent = 'Es una parte de algo más grande o de lo que te prestaron; la app lleva la cuenta de lo que falta';
+        }
+        if (anticipo) anticipo.pintar();
+      });
       const pintarSelects = () => {
         const a = q('area_id').value, kc = q('categoria_id').value || r.categoria_id || '';
         const cats = S.cat.categorias.filter((c) => (c.activo || c.id === r.categoria_id) && enArea(c, a)).map((c) => ({ value: c.id, label: c.nombre })).sort((x, y) => x.label.localeCompare(y.label));
@@ -4163,7 +4367,73 @@ async function formPago(r, pre) {
         pintarAviso(false);
       }
       const cajaDocs = $('#pgNuevos', el);
-      if (cajaDocs) enlazarAdjuntos(el, cajaDocs, nuevosDocs);
+      if (cajaDocs) enlazarAdjuntos(el, cajaDocs, nuevosDocs, v1100() ? leerCotizacion : null);
+      
+      let cotLeida = false;
+      async function leerCotizacion(nuevos) {
+        const xml = nuevos.find((f) => f.mime === 'text/xml'), doc = xml || nuevos.find((f) => /^image\x2F|^application\x2Fpdf$/.test(f.mime));
+        if (cotLeida || !doc) return;
+        cotLeida = true;
+        const est = $('#pgTk', el), td = String(doc.tipo_doc || ''), cual = /factura/i.test(td) ? 'la factura' : /recibo/i.test(td) ? 'el recibo' : 'la cotización';
+        est.className = 'tk-est'; est.hidden = false;
+        est.innerHTML = `<i class="spin" aria-hidden="true"></i><span>Leyendo ${cual}…</span>`;
+        let lx = null;
+        try {
+          if (xml) {
+            const c = await leerCfdi(xml.file);
+            if (c) {
+              const pr = S.cat.proveedores.find((x) => c.rfc && String(x.rfc).toUpperCase() === c.rfc.toUpperCase());
+              lx = { leido: true, monto: parseMonto(c.total), moneda: c.moneda, concepto: c.concepto, proveedor: pr ? { nombre: pr.nombre } : null, nuevo: pr || !(c.nombre || c.rfc) ? null : { nombre: c.nombre || c.rfc, rfc: c.rfc || '' } };
+            }
+          } else lx = await tkLeer(doc, q('area_id').value);
+        } catch (e) { lx = null; }
+        if (!document.body.contains(est)) return;
+        if (!lx || !lx.leido) { est.innerHTML = `${ic('alert')}<span>No se pudo leer ${cual}. Llena los datos a mano.</span>`; return; }
+        const llenos = [], dispara = (n, t) => q(n).dispatchEvent(new Event(t, { bubbles: true }));
+        const vacio = (n) => !!q(n) && !q(n).readOnly && !String(q(n).value).trim();
+        const marca = (n) => { const x = q(n); x.classList.add('tk-auto'); setTimeout(() => x.classList.remove('tk-auto'), 2600); };
+        const hay = (n, v) => !!q(n) && [...q(n).options].some((o) => o.value === v);
+        const pon = (n, v, txt) => { if (!v || !vacio(n) || (q(n).tagName === 'SELECT' && !hay(n, v))) return; q(n).value = v; dispara(n, 'change'); marca(n); llenos.push(txt); };
+        let aviso = '';
+        const prov = lx.proveedor ? lx.proveedor.nombre : lx.nuevo ? lx.nuevo.nombre : '';
+        if (prov && vacio('proveedor_nombre')) {
+          q('proveedor_nombre').value = prov; marca('proveedor_nombre'); llenos.push('proveedor');
+          dispara('proveedor_nombre', 'input'); dispara('proveedor_nombre', 'change');
+          if (!lx.proveedor) {
+            provLeido = { nombre: prov, rfc: lx.nuevo.rfc || '' };
+            aviso = `<b>${esc(prov)}</b> no está dado de alta: se da de alta al encargar${provLeido.rfc ? ', con su RFC' : ''}.`;
+          }
+        }
+        
+        const ck = $('[name=cuanto]:checked', el), tope = !!ck && ck.value === 'tope', ant = $('[name=es_anticipo]', el);
+        const campo = tope ? 'presupuesto' : ant && ant.checked && !$('[data-cxp-nueva]', el).hidden ? 'cxp_total' : 'monto';
+        let otro = 0;
+        if (lx.monto > 0 && q(campo) && !q(campo).readOnly) {
+          if (!(parseMonto(q(campo).value) > 0)) {
+            if (campo === 'monto' && ['MXN', 'USD', 'EUR'].includes(lx.moneda) && hay('moneda', lx.moneda)) { q('moneda').value = lx.moneda; dispara('moneda', 'change'); }
+            q(campo).value = fmtMonto(lx.monto); dispara(campo, 'input'); marca(campo);
+            llenos.push(campo === 'monto' ? 'monto' : campo === 'presupuesto' ? 'presupuesto' : 'total de la cotización');
+          } else if (Math.abs(parseMonto(q(campo).value) - lx.monto) > 0.004) otro = lx.monto;
+        }
+        
+        const su = lx.sugeridos || {}, sa = (su.porArea || {})[q('area_id').value] || {};
+        pon('nombre', lx.concepto || sa.concepto || su.concepto, 'descripción');
+        pon('categoria_id', sa.categoria_id, 'tipo de pago');
+        pon('tipo_pago', sa.tipo_pago || su.tipo_pago, 'con qué paga');
+        if (q('cuenta_id')) pon('cuenta_id', sa.cuenta_id, 'cuenta');
+        const de = prov ? ` de <b>${esc(prov)}</b>` : '', Cual = cual.charAt(0).toUpperCase() + cual.slice(1);
+        const pintarEst = () => {
+          const lista = llenos.length ? llenos.slice(0, -1).join(', ') + (llenos.length > 1 ? ' y ' : '') + llenos[llenos.length - 1] : '';
+          est.className = 'tk-est ok';
+          est.innerHTML = `${ic('check')}<span>${llenos.length ? `Datos tomados de ${cual}${de}: ${lista}. Revísalos antes de ${nuevo ? 'encargar' : 'guardar'}.` : `Se leyó ${cual}${de}, pero no trae datos claros. Llénalos a mano.`}${aviso ? ' ' + aviso : ''}${otro ? ` ${Cual} dice <b>${money(otro)}</b>. <button type="button" class="link" id="pgTkMonto">Usar ese monto</button>` : ''}</span>`;
+          const bm = $('#pgTkMonto', el);
+          if (bm) bm.addEventListener('click', () => {
+            q(campo).value = fmtMonto(otro); dispara(campo, 'input'); marca(campo);
+            llenos.push(campo === 'monto' ? 'monto' : campo === 'presupuesto' ? 'presupuesto' : 'total de la cotización'); otro = 0; pintarEst();
+          });
+        };
+        pintarEst();
+      }
       const cajaBanco = $('#pgBanco', el);
       if (cajaBanco) banco = enlazarProvBanco(q('proveedor_nombre'), cajaBanco);
       rb = enlazarReembolso(el, r, () => parseMonto(fm.value), () => q('moneda').value);
@@ -4362,7 +4632,7 @@ const v154 = () => !!S.cat && verCmp(S.cat.version || '0', '1.5.4') >= 0;
 const montoPend = (x) => !!x && truthy(x.monto_variable) && !(+x.monto > 0);
 
 const montoFila = (x) => (esTarea(x) ? '<span class="mto-tarea">Tarea</span>' : sobreOculto(x) ? '<span class="mto-sobre">Sobre<br>cerrado</span>'
-  : +x.presupuesto > 0 && v1130() ? `<span class="mto-tope"><small>hasta</small><b>${money(x.presupuesto, 'MXN')}</b></span>`
+  : +(x.tope !== undefined ? x.tope : x.presupuesto) > 0 && v1130() ? `<span class="mto-tope"><small>hasta</small><b>${money(x.tope !== undefined ? x.tope : x.presupuesto, 'MXN')}</b></span>`
   : montoPend(x) ? '<span class="mto-pc">Monto por<br>confirmar</span>' : `<b>${x.monto ? money(x.monto, x.moneda) : ''}</b>`);
 
 const puedePonerMonto = (x) => v154() && can('asistente') && x.tipo !== 'sol' && montoPend(x);

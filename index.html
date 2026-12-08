@@ -239,8 +239,6 @@ details.more summary::-webkit-details-marker{display:none}
 }
 .ri:last-child{border-bottom:0}
 /* (1.16.0) Compras: la tarjeta de una lista (sin monto a la derecha) con cómo va el carrito y el presupuesto */
-.cp-blk .card-h h3{display:flex;align-items:center;gap:8px}
-.cp-blk .card-h h3 .ic{width:18px;height:18px;color:var(--accent)}
 .ri-compra .ri-t{grid-column:2 / -1}
 .ri-compra .cp-av{grid-column:2 / -1;grid-row:4;display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12.5px;color:var(--muted)}
 .ri-compra .cp-pres{grid-column:2 / -1;grid-row:5;margin-top:4px;font-size:12.5px;font-weight:600;color:var(--ink)}
@@ -907,7 +905,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.16.1';
+const APP_VERSION = '1.16.2';
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -1335,7 +1333,6 @@ const margenLista = () => { const n = Number(S.cat && S.cat.config ? S.cat.confi
 const calcPres = (aprox) => (aprox > 0 ? Math.ceil(Math.round(aprox * 100) * (100 + margenLista()) / 100000 - 1e-9) * 10 : 0);
 const estLista = (l) => { const va = vaLista(l); return { aprox: Math.round(va.reduce((a, i) => a + importeIt(i), 0) * 100) / 100, sin: va.filter((i) => !(+i.pr > 0)).length, n: va.length }; };
 
-const esCompra = (x) => !!x && x.tipo === 'rec' && v1110() && Array.isArray(x.lista) && x.lista.length > 0;
 const esPrest = (c) => !!c && c.tipo === 'prestamo';
 const r2 = (n) => Math.round((+n || 0) * 100) / 100;
 
@@ -2448,7 +2445,7 @@ async function vInicio(_, q) {
   const esReg = S.user.rol === 'registrador';
   
   const unido = esReg && sinPestanaSol();
-  view(`<header class="ph"><div><p class="eyebrow">${saludo()}</p><h1>${esc(nombre)}</h1>${unido ? `<p class="sub">${v160() ? 'Lo que te toca hacer' : 'Lo que te toca pagar'}</p>` : ''}</div>
+  view(`<header class="ph"><div><p class="eyebrow">${saludo()}</p><h1>${esc(nombre)}</h1></div>
       </header>
     ${esReg ? '' : perFila(per)}
     ${S.installEvt ? `<div class="banner">${ic('phone')}<span>Instala la app en este dispositivo</span><button class="btn sm primary" id="bInst">Instalar</button></div>` : ''}
@@ -2544,7 +2541,7 @@ async function vInicio(_, q) {
   const hechosHoy = v160() && verTotales() ? (d.hechos || []) : [];
   const hechoLnk = hechosHoy.length ? `<a class="hecho-lnk" href="#/pagos" id="lHechoHoy">${ic('check')}${hechosHoy.length === 1 ? '1 cosa ya quedó hoy' : hechosHoy.length + ' cosas ya quedaron hoy'}</a>` : '';
   const hacer = unido ? `<div id="porHacer"><div id="plist">${gruposPend(porHacer, 'No tienes pendientes')}</div></div>` : `<section class="card" id="porHacer"><div class="card-h"><h3>${esReg ? 'Tus pendientes' : 'Pendientes'}</h3><a class="link" href="#/pagos">Ver todos${total > porHacer.length ? ` (${total})` : ''}</a></div>
-      ${hechoLnk}${porHacer.length ? porHacer.filter(esCompra).concat(porHacer.filter((x) => !esCompra(x))).map((x) => pendItem(x)).join('') : empty(esReg ? 'No tienes pendientes' : 'Nada pendiente en los próximos días', 'check')}</section>`;
+      ${hechoLnk}${porHacer.length ? porHacer.map((x) => pendItem(x)).join('') : empty(esReg ? 'No tienes pendientes' : 'Nada pendiente en los próximos días', 'check')}</section>`;
   
   const soloHoy = esReg && v151();
   
@@ -3295,9 +3292,6 @@ async function cargarPendientes(todos) {
 
 function gruposPend(items, vacio) {
   
-  const compras = items.filter(esCompra);
-  const blkCompras = compras.length ? `<section class="card cp-blk" data-compras-blk><div class="card-h"><h3>${ic('carrito')}Compras</h3></div>${compras.map((x) => pendItem(x)).join('')}</section>` : '';
-  items = items.filter((x) => !esCompra(x));
   const sinFecha = (x) => x.dias === null || x.dias === undefined;
   const grupos = [['Atrasados', items.filter((x) => !sinFecha(x) && x.dias < 0)], ['Para hoy', items.filter((x) => x.dias === 0)],
     ['Próximos días', items.filter((x) => !sinFecha(x) && x.dias > 0)], ['Sin fecha', items.filter(sinFecha)]];
@@ -3305,8 +3299,8 @@ function gruposPend(items, vacio) {
   const totalGrupo = (l) => { const t = l.reduce((a, x) => a + (x.moneda === 'MXN' ? +x.monto || 0 : 0), 0); return t > 0 ? money(t) : ''; };
   
   const acomoda = v160() && can('asistente');
-  return blkCompras + (grupos.filter((gp) => gp[1].length).map((gp) => `<section class="card" data-grupo><div class="card-h"><h3>${gp[0]}</h3><span class="gh-r"><span class="muted" style="font-size:13px">${totalGrupo(gp[1])}</span>${acomoda && gp[1].length > 1 ? '<button type="button" class="link" data-ordenar>Ordenar</button>' : ''}</span></div><div data-filas>${gp[1].map((x) => pendItem(x)).join('')}</div></section>`).join('')
-    || (compras.length ? '' : `<section class="card">${empty(vacio, 'check')}</section>`));
+  return (grupos.filter((gp) => gp[1].length).map((gp) => `<section class="card" data-grupo><div class="card-h"><h3>${gp[0]}</h3><span class="gh-r"><span class="muted" style="font-size:13px">${totalGrupo(gp[1])}</span>${acomoda && gp[1].length > 1 ? '<button type="button" class="link" data-ordenar>Ordenar</button>' : ''}</span></div><div data-filas>${gp[1].map((x) => pendItem(x)).join('')}</div></section>`).join('')
+    || `<section class="card">${empty(vacio, 'check')}</section>`);
 }
 
 
@@ -3396,7 +3390,7 @@ async function vPagos(_, q) {
   const ok = guard();
   const gestiona = can('asistente'), conTabs = gestiona || verTotales();
   const ver = q.ver === 'programados' && conTabs ? 'programados' : 'pendientes';
-  view(`<header class="ph nw"><div><h1>Pendientes</h1><p class="sub">${conTabs ? 'Pagos y tareas por hacer, y quién los hace' : 'Lo que te toca hacer'}</p></div>
+  view(`<header class="ph nw"><div><h1>Pendientes</h1></div>
       <div class="ph-actions">${gestiona ? `<button class="btn sm primary" id="bNuevoPago" aria-label="${v160() ? 'Encargar un pago o una tarea' : 'Encargar pago'}">${ic('plus')}<span class="hide-m">${v160() ? 'Encargar' : 'Encargar pago'}</span><span class="hide-d">Encargar</span></button>` : ''}</div></header>
     ${swPagos('rec')}
     ${conTabs ? `<nav class="tabs"><a href="#/pagos" class="${ver === 'pendientes' ? 'on' : ''}">Por hacer</a><a href="#/pagos?ver=programados" class="${ver === 'programados' ? 'on' : ''}">Programados</a></nav>` : ''}

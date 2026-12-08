@@ -905,10 +905,10 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.17.1';
+const APP_VERSION = '1.18.0';
 
 
-const API_APP = 17;
+const API_APP = 18;
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -1327,6 +1327,8 @@ const v1140 = () => !!S.cat && verCmp(S.cat.version || '0', '1.14.0') >= 0;
 
 const v1160 = () => !!S.cat && verCmp(S.cat.version || '0', '1.16.0') >= 0;
 const v1170 = () => !!S.cat && verCmp(S.cat.version || '0', '1.17.0') >= 0;
+
+const v1180 = () => !!S.cat && verCmp(S.cat.version || '0', '1.18.0') >= 0;
 
 const vaLista = (l) => (l || []).filter((i) => i.estado !== 'fuera');
 
@@ -2201,7 +2203,7 @@ function cuandoPend(x) {
 function recComoPend(r) {
   return {
     tipo: 'rec', id: r.id, area_id: r.area_id, concepto: r.nombre, categoria_id: r.categoria_id || '', proveedor_id: r.proveedor_id, monto: +r.monto || 0, moneda: r.moneda || 'MXN',
-    fecha: r.proxima || '', dias: r.dias === 9999 ? null : r.dias, estado: r.estado, encargado_id: r.responsable_id || '', urgente: false, pide_comprobante: truthy(r.pide_comprobante),
+    fecha: r.proxima || '', dias: r.dias === 9999 ? null : r.dias, estado: r.estado, encargado_id: r.responsable_id || '', urgente: false, pide_comprobante: truthy(r.pide_comprobante), pide_firma: truthy(r.pide_firma),
     tipo_pago: r.tipo_pago || '', notas: r.notas || '', archivos: v15() ? -1 : 0, avisar: '', frecuencia: r.frecuencia, puede_pagar: can('registrador') && !!r.activo,
     cobrar_a: r.cobrar_a || '', por_cobrar: +r.por_cobrar || 0, monto_variable: truthy(r.monto_variable), pidio: r.pidio || null,
     orden: +r.orden || 0, oculto: truthy(r.oculto), tarea: truthy(r.tarea), hora: r.hora || '', comprobante_previo: false, cxp_id: r.cxp_id || '', prestamo: false
@@ -2248,7 +2250,7 @@ function pendItem(x, ordenando) {
     : v15() ? `<button class="${verCls}" data-ver-pago="${esc(k)}">${verTxt}</button>`
       : (can('asistente') ? `<button class="btn sm ghost" data-edit-rec="${esc(x.id)}" aria-label="Editar">${ic('edit')}</button>` : '');
   
-  const comp = tarea ? '' : x.comprobante_previo ? `<span class="mini ok">${ic('check')}comprobante ya adjunto</span>` : x.pide_comprobante ? `<span class="mini">${ic('clip')}con comprobante</span>` : '';
+  const comp = tarea ? '' : x.comprobante_previo ? `<span class="mini ok">${ic('check')}comprobante ya adjunto</span>` : x.pide_firma ? `<span class="mini" data-pide-firma>${ic('firma')}con firma</span>` : x.pide_comprobante ? `<span class="mini">${ic('clip')}con comprobante</span>` : '';
   const sobre = !tarea && truthy(x.oculto) && verTotales() ? `<span class="mini">${ic('eyeoff')}sobre cerrado</span>` : '';
   const hora = (tarea || v1130()) && x.hora ? `<span class="mini${yaPasoHora(x) ? ' tarde' : ''}">${ic('clock')}${esc(horario(x))}${yaPasoHora(x) ? ' · ya pasó' : ''}</span>` : '';
   
@@ -3476,6 +3478,7 @@ async function modalVerPago(x) {
       ${docs.length ? `<div class="fld"><span>Adjuntos</span><div class="chips-row">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div></div>` : ''}
       ${tarea ? (!docs.length && !x.notas ? '<p class="hint" style="margin:0 0 12px">No tiene indicaciones ni adjuntos.</p>' : '') : !pago && !docs.length && !x.notas ? '<p class="hint" style="margin:0 0 12px">No tiene indicaciones, datos bancarios ni adjuntos.</p>' : ''}
       ${tarea ? (x.puede_pagar ? '<p class="hint" style="margin:0">Cuando la hagas, márcala como hecha.</p>' : '')
+        : x.pide_firma && x.puede_pagar ? `<p class="hint" data-comp-nota style="margin:0">Si lo pagas en efectivo, pide a quien recibe que firme de recibido en tu celular.</p>`
         : x.pide_comprobante && x.puede_pagar ? `<p class="hint" data-comp-nota style="margin:0">${yaComp ? 'El comprobante ya viene adjunto: al registrarlo no se vuelve a pedir.' : 'Cuando lo pagues, regístralo con su comprobante.'}</p>` : ''}`,
     actions: [x.tipo === 'rec' && can('asistente') ? { label: 'Editar', onClick: async () => {
       const r = (await getRecs().catch(() => [])).find((y) => y.id === x.id);
@@ -3525,6 +3528,7 @@ async function modalPagar(x) {
   const sobre = sobreOculto(x);
   const previos = v160() && (x.tipo === 'sol' || x.frecuencia === 'unica') ? docs.filter((a) => TIPOS_COMPROBANTE.includes(a.tipo_doc) && !esXml(a.mime)) : [];
   const yaComp = previos.length > 0, pideYa = !!x.pide_comprobante && !yaComp;
+  const pideFirma = v1180() && x.tipo === 'rec' && !!x.pide_firma; 
   
   
   const tope = v1130() && +x.presupuesto > 0 ? +x.presupuesto : 0;
@@ -3548,7 +3552,7 @@ async function modalPagar(x) {
         <label class="fld"><span>Fecha</span><input type="date" name="fecha" value="${today()}"></label></div>
       ${!conFondo ? '' : edPago ? `<p class="hint" data-fondo data-fondo-nota hidden style="margin:-6px 0 14px">${ic('billete')} ${edPago === 'fondo' ? 'Sale del efectivo que te dieron: se descuenta de tu efectivo.' : 'Este efectivo te lo dan aparte: no se descuenta de tu efectivo.'}</p>`
         : `<label class="chk" data-fondo hidden><input type="checkbox" name="del_fondo" checked><span><b>Con el efectivo que me dieron</b><small>Se descuenta de tu efectivo</small></span></label>`}
-      <div class="fld"><span>Comprobante ${yaComp ? '(ya viene adjunto)' : pideYa ? '(obligatorio)' : '(si lo tienes)'}</span>
+      <div class="fld"><span data-comp-lbl>Comprobante ${yaComp ? '(ya viene adjunto)' : pideYa ? '(obligatorio)' : '(si lo tienes)'}</span>
         ${yaComp ? `<p class="ya-comp" data-ya-comp>${ic('check')}<span>Ya está adjunto: ${esc(previos.map((a) => a.tipo_doc).join(', '))}. No hace falta subirlo otra vez; si tienes otro, puedes agregarlo.</span></p>` : ''}
         <div id="pgFiles"></div>
         <div class="row-btns"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Tomar foto</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button><button type="button" class="btn sm" data-f="firma" hidden>${ic('firma')}Firma de recibido</button></div>
@@ -3561,6 +3565,7 @@ async function modalPagar(x) {
       if (!sobre && !(monto > 0)) throw new Error('Escribe cuánto pagaste');
       if (tope && monto > tope && !v('notas')) { $('[name=notas]', el).focus(); throw new Error(`Fueron ${money(monto - tope, 'MXN')} más del presupuesto: agrega una nota para ajustarlo la próxima vez.`); }
       const delFondo = conFondo && esEfectivo(v('tipo_pago')) && !!$('[name=del_fondo]', el) && $('[name=del_fondo]', el).checked;
+      if (pideFirma && esEfectivo(v('tipo_pago')) && !files.some((f) => f.firma)) throw new Error('Falta la firma de quien recibe: toca «Firma de recibido».');
       if (pideYa && !files.length) throw new Error('Este pago pide comprobante: toma la foto del ticket o sube la captura.');
       
       const firma = files.find((f) => f.firma) || null;
@@ -3613,7 +3618,13 @@ async function modalPagar(x) {
         }
       }));
       
-      const tpSel = $('[name=tipo_pago]', el), verFirma = () => { const ef = esEfectivo(tpSel.value); $('[data-f=firma]', el).hidden = !ef; $('[data-firma-hint]', el).hidden = !ef; };
+      
+      const compLbl = $('[data-comp-lbl]', el), compTxt = compLbl.textContent, bFirma = $('[data-f=firma]', el);
+      if (pideFirma) { bFirma.classList.add('primary'); bFirma.parentNode.prepend(bFirma); }
+      const tpSel = $('[name=tipo_pago]', el), verFirma = () => {
+        const ef = esEfectivo(tpSel.value); bFirma.hidden = !ef; $('[data-firma-hint]', el).hidden = !ef;
+        if (pideFirma) compLbl.textContent = ef ? 'Firma de quien recibe (obligatoria)' : compTxt;
+      };
       tpSel.addEventListener('change', verFirma); verFirma();
       
       const cf = $('[data-fondo]', el);
@@ -4194,7 +4205,10 @@ async function formPago(r, pre) {
         <p class="tk-est" id="pgTk" role="status" hidden></p>
         <div class="row-btns"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Tomar foto</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button></div>
         <p class="hint">Cotización, datos de pago, recibo… Quien haga el pago los podrá abrir.${v1100() ? ' Al adjuntar la cotización o la factura, se toman de ahí el proveedor y el monto.' : ''}</p></div>` : ''}
-      ${v15() ? `<label class="chk"><input type="checkbox" name="pide_comprobante" ${truthy(r.pide_comprobante) ? 'checked' : ''}><span>Pedir comprobante (foto del ticket, captura o factura)</span></label>` : ''}
+      ${v1180() ? `<label class="fld" data-comp-pide><span>Al pagarlo, pedir</span><select name="comprobante">
+          ${[['', 'Nada'], ['ticket', 'Ticket, captura o factura'], ['firma', 'Firma de quien recibe']].map(([k, t]) => `<option value="${k}"${(truthy(r.pide_firma) ? 'firma' : truthy(r.pide_comprobante) ? 'ticket' : '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select>
+        <p class="hint" data-comp-pide-hint></p></label>`
+        : v15() ? `<label class="chk"><input type="checkbox" name="pide_comprobante" ${truthy(r.pide_comprobante) ? 'checked' : ''}><span>Pedir comprobante (foto del ticket, captura o factura)</span></label>` : ''}
       ${rbEncOn() ? `<div data-sin-tope>${cajaReembolso(r)}</div>` : ''}
       <div data-sin-tope>${cajaAnticipo(Object.assign({}, r, { cxp_interes: r.interes === undefined || r.interes === null ? '' : r.interes }), cuentas, true)}</div>
       ${conAviso ? `<div class="fld"><span>Al pagarse, avisar por WhatsApp a</span>
@@ -4225,6 +4239,7 @@ async function formPago(r, pre) {
         proxima: v('proxima'), anticipacion: v('anticipacion'), responsable_id: v('responsable_id'), tipo_pago: v('tipo_pago'), notas: v('notas'),
         activo: q('activo') ? q('activo').checked : true, cuenta_id: q('cuenta_id') ? v('cuenta_id') : (r.cuenta_id || '') };
       if (q('pide_comprobante')) d.pide_comprobante = q('pide_comprobante').checked;
+      if (q('comprobante')) { d.pide_comprobante = v('comprobante') !== ''; d.pide_firma = v('comprobante') === 'firma'; } 
       if (listaP) d.lista = listaP.items();
       
       const cq = $('[name=cuanto]:checked', el), tope = v1130() && !!cq && cq.value === 'tope';
@@ -4337,6 +4352,17 @@ async function formPago(r, pre) {
         const tp = q('tipo_pago'), pintarTp = () => { const ef = esEfectivo(tp.value), c = $('[data-cta]', el); if (c) c.hidden = ef; $('[data-efe-hint]', el).hidden = !ef; const fe = $('[data-efe]', el); if (fe) fe.hidden = !ef; pintarEfe(); };
         tp.addEventListener('change', pintarTp); pintarTp();
         if (q('efectivo_de')) { q('efectivo_de').addEventListener('change', pintarEfe); q('responsable_id').addEventListener('change', pintarEfe); }
+        
+        const cs = q('comprobante');
+        if (cs) {
+          const pintarComp = () => {
+            const ef = esEfectivo(tp.value);
+            $('[data-comp-pide-hint]', el).textContent = cs.value === 'firma' ? (ef ? 'Quien recibe firma en el celular de quien paga. Si al final se paga de otra forma, basta la captura o el ticket.'
+              : 'La firma va cuando se paga en efectivo; si se paga de otra forma, basta la captura o el ticket.')
+              : cs.value === 'ticket' ? 'Foto del ticket, captura de la transferencia o factura.' : 'Al pagarlo solo se avisa en la app que ya quedó.';
+          };
+          cs.addEventListener('change', pintarComp); tp.addEventListener('change', pintarComp); pintarComp();
+        }
         const ba = $('[data-add-lista]', el);
         ba.addEventListener('click', () => { ba.hidden = true; $('[data-lista-box]', el).hidden = false; $('[data-lst-q]', el).focus(); });
       }
@@ -4386,7 +4412,7 @@ async function formPago(r, pre) {
       if (anticipo) { fm.addEventListener('input', anticipo.pintar); q('moneda').addEventListener('change', anticipo.pintar); }
       if (conAviso) {
         const previa = () => { $('#avPrev', el).textContent = textoAviso(q('avisar_msj').value, { concepto: q('nombre').value || 'el pago', monto: parseMonto(fm.value), moneda: q('moneda').value, fecha: q('proxima').value }); };
-        const conComp = () => !q('pide_comprobante') || q('pide_comprobante').checked;
+        const conComp = () => q('comprobante') ? q('comprobante').value !== '' : !q('pide_comprobante') || q('pide_comprobante').checked; 
         const pintarAviso = (cambio) => {
           const cid = q('avisar_id').value;
           $('#avNueva', el).hidden = cid !== '__nueva';
@@ -4397,7 +4423,8 @@ async function formPago(r, pre) {
         };
         q('avisar_id').addEventListener('change', () => pintarAviso(true));
         
-        if (q('pide_comprobante')) q('pide_comprobante').addEventListener('change', () => {
+        const casComp = q('comprobante') || q('pide_comprobante');
+        if (casComp) casComp.addEventListener('change', () => {
           if (esAvisoDef(q('avisar_msj').value)) q('avisar_msj').value = avisoDef(conComp());
           previa();
         });

@@ -214,6 +214,7 @@ details.more summary::-webkit-details-marker{display:none}
 }
 .gi-ing .gi-m{color:var(--ok)}
 .con-pago{margin:-4px 0 14px}.con-pago .hint{display:block;margin-top:6px}
+.ct-nota{margin:-4px 0 14px}.ct-nota .link{background:none;border:0;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}
 /* En el teléfono, la fecha y el área se leen completas: si no caben junto a las etiquetas, las etiquetas bajan a su renglón. */
 #glist.movs .gi-l+.gi-l{flex-wrap:wrap;row-gap:4px}
 #glist.movs .gi-l+.gi-l>.gi-s{flex:1 1 auto}
@@ -931,10 +932,10 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.21.1';
+const APP_VERSION = '1.22.0';
 
 
-const API_APP = 21;
+const API_APP = 22;
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -1399,6 +1400,9 @@ const v1190 = () => !!S.cat && +(S.cat.api || 0) >= 19;
 
 const v1200 = () => !!S.cat && +(S.cat.api || 0) >= 20;
 const v1210 = () => !!S.cat && +(S.cat.api || 0) >= 21;
+const v1220 = () => !!S.cat && +(S.cat.api || 0) >= 22;
+
+const conTarea = (x) => !!x && !esTarea(x) && v1220() && truthy(x.con_tarea);
 
 const vaLista = (l) => (l || []).filter((i) => i.estado !== 'fuera');
 
@@ -2267,7 +2271,7 @@ function ingresoItem(x) {
 }
 const atraso = (n) => `Atrasado ${plural(n, 'día')}`;
 function estadoRec(r) {
-  if (r.estado === 'inactivo') return r.frecuencia === 'unica' && r.ultimo_pago ? `${esTarea(r) ? 'Hecha' : 'Pagado'} el ${fdate(r.ultimo_pago)}` : 'En pausa';
+  if (r.estado === 'inactivo') return r.frecuencia === 'unica' && r.ultimo_pago ? `${esTarea(r) ? 'Hecha' : conTarea(r) ? 'Hecha y pagada' : 'Pagado'} el ${fdate(r.ultimo_pago)}` : 'En pausa';
   if (r.dias < 0) return atraso(-r.dias);
   if (r.dias === 0) return 'Es para hoy';
   if (r.dias === 1) return 'Es para mañana';
@@ -2289,7 +2293,7 @@ function recComoPend(r) {
     fecha: r.proxima || '', dias: r.dias === 9999 ? null : r.dias, estado: r.estado, encargado_id: r.responsable_id || '', urgente: false, pide_comprobante: truthy(r.pide_comprobante), pide_firma: truthy(r.pide_firma),
     tipo_pago: r.tipo_pago || '', notas: r.notas || '', archivos: v15() ? -1 : 0, avisar: '', frecuencia: r.frecuencia, puede_pagar: can('registrador') && !!r.activo,
     cobrar_a: r.cobrar_a || '', por_cobrar: +r.por_cobrar || 0, monto_variable: truthy(r.monto_variable), pidio: r.pidio || null,
-    orden: +r.orden || 0, oculto: truthy(r.oculto), tarea: truthy(r.tarea), hora: r.hora || '', comprobante_previo: false, cxp_id: r.cxp_id || '', prestamo: false
+    orden: +r.orden || 0, oculto: truthy(r.oculto), tarea: truthy(r.tarea), con_tarea: truthy(r.con_tarea), hora: r.hora || '', comprobante_previo: false, cxp_id: r.cxp_id || '', prestamo: false
   };
 }
 
@@ -2354,8 +2358,8 @@ function leerEfe(sel, tipoPago, d) {
 function pendItem(x, ordenando) {
   const k = x.tipo + ':' + x.id;
   PEND.set(k, x);
-  const tarea = esTarea(x);
-  const quien = x.encargado_id ? (x.encargado_id === S.user.id ? (verTotales() ? (tarea ? 'La haces tú' : 'Lo pagas tú') : '') : (tarea ? 'La hace ' : 'Lo paga ') + nomUser(x.encargado_id)) : (verTotales() ? 'Sin encargado' : '');
+  const tarea = esTarea(x), ct = conTarea(x), comoTarea = tarea || ct;
+  const quien = x.encargado_id ? (x.encargado_id === S.user.id ? (verTotales() ? (comoTarea ? 'La haces tú' : 'Lo pagas tú') : '') : (comoTarea ? 'La hace ' : 'Lo paga ') + nomUser(x.encargado_id)) : (verTotales() ? 'Sin encargado' : '');
   
   const conDatos = !!x.pago && !tarea;
   const verTxt = conDatos ? `${ic('copy')}Datos para pagar` : 'Ver', verCls = conDatos ? 'btn sm' : 'btn sm ghost';
@@ -2381,12 +2385,13 @@ function pendItem(x, ordenando) {
     : tarea ? `${ver}${vueloBtn}${lstBtn}${x.puede_pagar ? `<button class="btn sm primary" data-hecha="${esc(k)}">Marcar hecha</button>` : ''}`
       : puedePonerMonto(x) ? `${ver}<button class="btn sm primary" data-poner-monto="${esc(k)}">Poner monto</button>`
         : esperaMonto(x) ? `${ver}${puedePedirMonto(x) ? `<button class="btn sm primary" data-pedir-monto="${esc(k)}">${pedirTxt(x)}</button>` : ''}`
-          : `${ver}${lstBtn}${x.puede_pagar ? `<button class="btn sm primary" data-pagar="${esc(k)}">${sobreOculto(x) ? 'Registrar entrega' : 'Registrar pago'}</button>` : ''}`;
+          : `${ver}${lstBtn}${x.puede_pagar ? `<button class="btn sm primary" data-pagar="${esc(k)}">${sobreOculto(x) ? 'Registrar entrega' : ct ? 'Hecha y pagada' : 'Registrar pago'}</button>` : ''}`;
+  const ctTag = ct ? `<span class="mini" data-ct>${ic('check')}tarea con pago</span>` : '';
   return `<div class="ri" data-k="${esc(k)}" data-dia="${esc(x.fecha || '')}">
     <div class="ri-date ${esc(x.estado || '')}">${x.fecha ? cajaFecha(x.fecha) : ic('bell')}</div>
     <div class="ri-main"><div class="ri-t"><i class="pend-o" aria-hidden="true"></i>${esc(x.concepto)}${x.urgente ? ' <span class="tag danger">Urgente</span>' : ''}</div>
       <div class="ri-s">${esc([nomArea(x.area_id), nomCat(x.categoria_id), quien].filter(Boolean).join(' · '))}</div>
-      <div class="ri-tags"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${hora}${comp}${sobre}${parcial}${efe}${rbEncMini(x)}${estadoMonto(x)}</div></div>
+      <div class="ri-tags"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${ctTag}${hora}${comp}${sobre}${parcial}${efe}${rbEncMini(x)}${estadoMonto(x)}</div></div>
     <div class="ri-r">${montoFila(x)}</div>
     <div class="ri-act">${acciones}</div>
   </div>`;
@@ -2418,12 +2423,12 @@ function recItem(r) {
   return `<div class="ri">
     <div class="ri-date ${esc(r.estado)}">${cajaFecha(r.proxima || today())}</div>
     <div class="ri-main"><div class="ri-t">${esc(r.nombre)}</div>
-      <div class="ri-s">${esc([nomArea(r.area_id), FREQ[r.frecuencia] || '', r.responsable_id ? (esTarea(r) ? 'La hace ' : 'Lo paga ') + nomUser(r.responsable_id) : 'Sin encargado'].filter(Boolean).join(' · '))}</div>
-      <div class="ri-tags"><span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span>${(esTarea(r) || v1130()) && r.hora ? `<span class="mini">${ic('clock')}${esc(horario(r))}</span>` : ''}${esTarea(r) && r.vuelo && v1120() ? `<span class="mini">${ic('avion')}${esc(vueloBonito(r.vuelo))}</span>` : ''}${!esTarea(r) && truthy(r.oculto) && verTotales() ? `<span class="mini">${ic('eyeoff')}sobre cerrado</span>` : ''}${rbEncMini(r)}${r.activo ? pedidoMini(recComoPend(r)) : ''}</div></div>
+      <div class="ri-s">${esc([nomArea(r.area_id), FREQ[r.frecuencia] || '', r.responsable_id ? (esTarea(r) || conTarea(r) ? 'La hace ' : 'Lo paga ') + nomUser(r.responsable_id) : 'Sin encargado'].filter(Boolean).join(' · '))}</div>
+      <div class="ri-tags"><span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span>${conTarea(r) ? `<span class="mini" data-ct>${ic('check')}tarea con pago</span>` : ''}${(esTarea(r) || v1130()) && r.hora ? `<span class="mini">${ic('clock')}${esc(horario(r))}</span>` : ''}${esTarea(r) && r.vuelo && v1120() ? `<span class="mini">${ic('avion')}${esc(vueloBonito(r.vuelo))}</span>` : ''}${!esTarea(r) && truthy(r.oculto) && verTotales() ? `<span class="mini">${ic('eyeoff')}sobre cerrado</span>` : ''}${rbEncMini(r)}${r.activo ? pedidoMini(recComoPend(r)) : ''}</div></div>
     <div class="ri-r">${montoFila(r)}</div>
     <div class="ri-act">${can('asistente') ? `<button class="btn sm ghost" data-edit-rec="${esc(r.id)}" aria-label="Editar">${ic('edit')}</button>` : ''}${esTarea(r) ? (can('registrador') && r.activo ? `<button class="btn sm" data-hecha="rec:${esc(r.id)}">Marcar hecha</button>` : '')
       : r.activo && puedePonerMonto(recComoPend(r)) ? `<button class="btn sm primary" data-poner-monto="rec:${esc(r.id)}">Poner monto</button>`
-        : can('registrador') && r.activo ? `<button class="btn sm" data-pagar="rec:${esc(r.id)}">${sobreOculto(r) ? 'Registrar entrega' : 'Registrar pago'}</button>` : ''}</div>
+        : can('registrador') && r.activo ? `<button class="btn sm" data-pagar="rec:${esc(r.id)}">${sobreOculto(r) ? 'Registrar entrega' : conTarea(r) ? 'Hecha y pagada' : 'Registrar pago'}</button>` : ''}</div>
   </div>`;
 }
 document.addEventListener('click', async (ev) => {
@@ -3594,9 +3599,9 @@ function enlazarCualEncargo(el, cerrar, actual) {
   }));
 }
 
-function cambiarEncargo(el, cerrar, a) {
+function cambiarEncargo(el, cerrar, a, extra) {
   const v = (k) => { const c = $(`[name=${k}]`, el); return c ? c.value : ''; };
-  const pre = { area_id: v('area_id'), nombre: v('nombre').trim(), proxima: v('proxima'), responsable_id: v('responsable_id'), notas: v('notas').trim(), frecuencia: v('frecuencia') };
+  const pre = Object.assign({ area_id: v('area_id'), nombre: v('nombre').trim(), proxima: v('proxima'), responsable_id: v('responsable_id'), notas: v('notas').trim(), frecuencia: v('frecuencia') }, extra || {});
   const hs = $('[name=horario]', el) ? v('horario') : (v('hora') ? 'exacta' : '');
   if (hs && v('hora')) { pre.hora = v('hora'); if (hs === 'rango' && v('hora_fin')) pre.hora_fin = v('hora_fin'); }
   const lb = $('[data-lst]', el); 
@@ -3613,12 +3618,13 @@ async function modalVerPago(x) {
     catch (e) { docs = []; } finally { b.close(); }
   }
   const tarea = esTarea(x);
-  const quien = x.encargado_id ? (x.encargado_id === S.user.id ? (tarea ? 'La haces tú' : 'Lo pagas tú') : (tarea ? 'La hace ' : 'Lo paga ') + nomUser(x.encargado_id)) : '';
+  const ct = conTarea(x);
+  const quien = x.encargado_id ? (x.encargado_id === S.user.id ? (tarea || ct ? 'La haces tú' : 'Lo pagas tú') : (tarea || ct ? 'La hace ' : 'Lo paga ') + nomUser(x.encargado_id)) : '';
   const cuando = [x.fecha ? fdate(x.fecha) : '', (tarea || v1130()) && x.hora ? horario(x) : '', quien, x.frecuencia && x.frecuencia !== 'unica' ? FREQ[x.frecuencia] || '' : ''].filter(Boolean);
   
   const yaComp = !tarea && v160() && (x.tipo === 'sol' || x.frecuencia === 'unica') && docs.some((a) => TIPOS_COMPROBANTE.includes(a.tipo_doc) && !esXml(a.mime));
   modal({
-    title: tarea ? 'Tarea' : 'Pago por hacer',
+    title: tarea ? 'Tarea' : ct ? 'Tarea con pago' : 'Pago por hacer',
     body: `<p class="pg-t"><b>${esc(x.concepto)}</b><br><small class="muted">${esc([nomArea(x.area_id), nomCat(x.categoria_id), nomProv(x.proveedor_id)].filter(Boolean).join(' · '))}</small></p>
       ${tarea ? '' : sobreOculto(x) ? `<p class="sobre-n" data-sobre-nota>${ic('eyeoff')}Sobre cerrado</p>`
         : montoPend(x) ? `<div class="det-pc"><b>Monto por confirmar</b>${puedePonerMonto(x) ? '<button type="button" class="btn sm primary" data-vp-monto>Poner monto</button>' : ''}</div>`
@@ -3642,7 +3648,7 @@ async function modalVerPago(x) {
     } } : null, x.tipo === 'sol' ? { label: 'Abrir la solicitud', onClick: () => { go('#/solicitud/' + x.id); } } : null, '|', { label: 'Cerrar', cls: 'ghost' },
       tarea && x.puede_pagar ? { label: 'Marcar hecha', cls: 'primary', onClick: () => { modalHecha(x); } } : null,
       
-      !tarea && x.puede_pagar && !esperaMonto(x) ? { label: sobreOculto(x) ? 'Registrar entrega' : 'Registrar pago', cls: puedePonerMonto(x) ? '' : 'primary', onClick: async () => { await modalPagar(Object.assign({}, x, { pago })); } } : null,
+      !tarea && x.puede_pagar && !esperaMonto(x) ? { label: sobreOculto(x) ? 'Registrar entrega' : ct ? 'Hecha y pagada' : 'Registrar pago', cls: puedePonerMonto(x) ? '' : 'primary', onClick: async () => { await modalPagar(Object.assign({}, x, { pago })); } } : null,
       
       puedePedirMonto(x) ? { label: pedirTxt(x), cls: 'primary', onClick: async () => { await pedirMonto(x); } } : null].filter(Boolean),
     onMount: (el, cerrar) => {
@@ -3691,8 +3697,9 @@ async function modalPagar(x) {
   const conFondo = v1130() && !sobre && !!(S.cat.efectivo && S.cat.efectivo.tiene);
   
   const edPago = v1170() && (x.tipo === 'rec' || (v1200() && x.tipo === 'sol')) ? String(x.efectivo_de || '') : ''; 
+  const ct = conTarea(x); 
   modal({
-    title: sobre ? 'Registrar entrega' : 'Registrar pago',
+    title: sobre ? 'Registrar entrega' : ct ? 'Hecha y pagada' : 'Registrar pago',
     body: `<p class="pg-t"><b>${esc(x.concepto)}</b><br><small class="muted">${esc([nomArea(x.area_id), nomCat(x.categoria_id), nomProv(x.proveedor_id)].filter(Boolean).join(' · '))}</small></p>
       ${x.notas ? `<p class="hint" style="margin:0 0 12px">Indicaciones: ${esc(x.notas)}</p>` : ''}
       ${listaResumen(x)}
@@ -3713,9 +3720,9 @@ async function modalPagar(x) {
         <div id="pgFiles"></div>
         <div class="row-btns"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Tomar foto</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button><button type="button" class="btn sm" data-f="firma" hidden>${ic('firma')}Firma de recibido</button></div>
         <p class="hint" data-firma-hint hidden>En efectivo, pide a quien recibe que firme en tu celular: queda como comprobante.</p></div>
-      <label class="fld"><span data-nota-lbl>Nota (opcional)</span><input name="notas" maxlength="300" placeholder="Algo que deba saberse de este pago"></label>
+      <label class="fld"><span data-nota-lbl>Nota (opcional)</span><input name="notas" maxlength="300" placeholder="${ct ? 'Cómo quedó, algo que deba saberse…' : 'Algo que deba saberse de este pago'}"></label>
       <p class="err"></p>`,
-    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: sobre ? 'Ya lo entregué' : 'Ya lo pagué', cls: 'primary', onClick: async (el) => {
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: sobre ? 'Ya lo entregué' : ct ? 'Hecha y pagada' : 'Ya lo pagué', cls: 'primary', onClick: async (el) => {
       const v = (k) => { const c = $(`[name=${k}]`, el); return c ? c.value.trim() : ''; };
       const monto = sobre ? 0 : parseMonto(v('monto'));
       if (!sobre && !(monto > 0)) throw new Error('Escribe cuánto pagaste');
@@ -3735,7 +3742,7 @@ async function modalPagar(x) {
         r = await api('pagos.pagar', pp);
       } catch (e) { mo.fallo(); throw e; }
       S.recs = null;
-      mo.ok(r, (r.recurrente && r.recurrente.proxima ? `Listo. El siguiente es el ${fdate(r.recurrente.proxima)}${r.recurrente.por_confirmar ? ', con monto por confirmar' : ''}` : (sobre ? 'Listo, quedó registrada la entrega' : 'Listo, quedó registrado')) + (rbEncOn() && r.heredado ? `. Queda por cobrar a ${r.heredado.nombre}` : '')
+      mo.ok(r, (r.recurrente && r.recurrente.proxima ? `Listo. El siguiente es el ${fdate(r.recurrente.proxima)}${r.recurrente.por_confirmar ? ', con monto por confirmar' : ''}` : (sobre ? 'Listo, quedó registrada la entrega' : ct ? 'Listo, quedó hecha y pagada' : 'Listo, quedó registrado')) + (rbEncOn() && r.heredado ? `. Queda por cobrar a ${r.heredado.nombre}` : '')
         + (r.efectivo ? `. ${fondoTxt(r.efectivo.saldo)}` : ''));
       mo.alCerrar(() => {
         files.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
@@ -4324,12 +4331,18 @@ async function formPago(r, pre) {
   const candidatos = (a) => S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador && (u.rol === 'admin' || u.areas === '*' || String(u.areas).split(',').includes(a)));
   const personas = (S.cat.contactos || []).filter((c) => c.activo || c.id === r.avisar_id).map((c) => ({ value: c.id, label: c.nombre })).sort((a, b) => a.label.localeCompare(b.label));
   const msjDe = (cid, conComprobante) => (cid && cid === r.avisar_id && r.avisar_msj) || (S.M.deu[cid] && S.M.deu[cid].mensaje) || avisoDef(conComprobante);
+  
+  const ct = v1220() && truthy(r.con_tarea) && !esTarea(r);
+  const fldTipo = '<label class="fld"><span>Tipo de pago</span><select name="categoria_id"></select></label>';
+  const fldNombre = ct ? `<label class="fld"><span>¿Qué hay que hacer? *</span><input name="nombre" maxlength="120"${MAY()} placeholder="Recibir al fumigador, al plomero…" value="${esc(r.nombre || '')}"></label>`
+    : `<label class="fld"><span>Descripción *</span><input name="nombre" maxlength="120"${MAY()} placeholder="Recibo de luz de enero, depósito a mi tía…" value="${esc(r.nombre || '')}"></label>`;
+  const fldNotas = `<label class="fld"><span>${ct ? 'Indicaciones' : 'Indicaciones para quien paga'}</span><textarea name="notas" rows="2" maxlength="1000" placeholder="${ct ? 'Qué revisar, dirección, con quién preguntar…' : 'Dónde se paga, número de servicio, horario…'}">${esc(r.notas || '')}</textarea></label>`;
   modal({
-    title: nuevo ? 'Encargar un pago' : 'Editar pago',
+    title: ct ? (nuevo ? 'Encargar una tarea con pago' : 'Editar tarea con pago') : nuevo ? 'Encargar un pago' : 'Editar pago',
     body: `${areaPick(r.area_id)}
-      ${nuevo ? cualEncargo('pago') : ''}
-      <label class="fld"><span>Tipo de pago</span><select name="categoria_id"></select></label>
-      <label class="fld"><span>Descripción *</span><input name="nombre" maxlength="120"${MAY()} placeholder="Recibo de luz de enero, depósito a mi tía…" value="${esc(r.nombre || '')}"></label>
+      ${nuevo ? cualEncargo(ct ? 'tarea' : 'pago') : ''}
+      ${ct && nuevo ? `<p class="hint ct-nota">Es una tarea que incluye un pago: quien la haga la cierra con «Hecha y pagada». <button type="button" class="link" data-quitar-pago>Quitar el pago</button></p>` : ''}
+      ${ct ? fldNombre + fldTipo : fldTipo + fldNombre}
       ${v1130() ? `<div class="seg seg-sm" data-cuanto role="radiogroup" aria-label="¿Cuánto se paga?">
         <label><input type="radio" name="cuanto" value="fijo" ${tope0 ? '' : 'checked'}><span>Monto fijo</span></label>
         <label><input type="radio" name="cuanto" value="tope" ${tope0 ? 'checked' : ''}><span>Con presupuesto</span></label></div>` : ''}
@@ -4338,14 +4351,15 @@ async function formPago(r, pre) {
         <small class="hint">Lo que calculas que se va a gastar. Quien paga anota cuánto fue (o lo lee del ticket); si fue más, agrega una nota para ajustarlo.</small></label>` : ''}
       ${v1160() ? `<label class="chk" data-pauto hidden><input type="checkbox" name="presupuesto_auto" ${auto0 ? 'checked' : ''}><span><b>Calcularlo con los precios de la lista</b><small data-pauto-txt></small></span></label>` : ''}
       ${v160() ? `<label class="chk" data-sin-tope><input type="checkbox" name="oculto" ${truthy(r.oculto) ? 'checked' : ''}><span><b>Sobre cerrado</b><small>Quien lo entrega no ve el monto, ni en la app ni en sus correos</small></span></label>` : ''}
-      <div class="grid2 stack"><label class="fld"><span>Fecha de pago ordenada *</span><input type="date" name="proxima" value="${esc(r.proxima || '')}"></label>
+      <div class="grid2 stack"><label class="fld"><span>${ct ? '¿Para qué día? *' : 'Fecha de pago ordenada *'}</span><input type="date" name="proxima" value="${esc(r.proxima || '')}"></label>
         <label class="fld"><span>¿Se repite?</span><select name="frecuencia">${opts(S.cat.frecuencias.map((x) => ({ value: x, label: x === 'unica' ? 'No, es una sola vez' : FREQ[x] })), r.frecuencia)}</select></label></div>
       ${v1130() ? `<label class="fld"><span>¿A qué hora?</span><select name="horario">${opts([{ value: '', label: 'En el transcurso del día' }, { value: 'exacta', label: 'A una hora exacta' }, { value: 'rango', label: 'Entre una hora y otra' }], r.hora_fin ? 'rango' : r.hora ? 'exacta' : '')}</select></label>
       <div class="grid2 stack" data-horas${r.hora ? '' : ' hidden'}><label class="fld"><span data-hl>${r.hora_fin ? 'Desde' : 'Hora'}</span><input type="time" name="hora" value="${esc(r.hora || '')}"></label>
         <label class="fld" data-hfin${r.hora_fin ? '' : ' hidden'}><span>Hasta</span><input type="time" name="hora_fin" value="${esc(r.hora_fin || '')}"></label></div>` : ''}
       ${v154() ? `<div data-mv data-sin-tope hidden><label class="chk"><input type="checkbox" name="monto_variable" ${truthy(r.monto_variable) ? 'checked' : ''}><span><b>El monto cambia cada vez</b><small>Después de cada pago se borra y tú pones el de la siguiente vez</small></span></label>
         <p class="hint" data-mv-hint style="margin:-6px 0 14px" hidden>Si aún no sabes el de esta vez, deja el monto vacío: quien paga verá «Monto por confirmar». La descripción se repite igual: no le pongas fecha.</p></div>` : ''}
-      <label class="fld"><span>Encargado del pago</span><select name="responsable_id"></select></label>
+      <label class="fld"><span>${ct ? '¿Quién la hace?' : 'Encargado del pago'}</span><select name="responsable_id"></select></label>
+      ${ct ? fldNotas : ''}
       ${v1130() ? `<div class="grid2 stack"><label class="fld"><span>¿Con qué paga?</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), r.tipo_pago, 'Lo que elija al pagar')}</select></label>
         ${esAdm ? `<label class="fld" data-cta><span>¿De qué tarjeta o cuenta?</span><select name="cuenta_id"></select></label>` : ''}</div>
       ${v1170() ? `<label class="fld" data-efe hidden><span>¿De dónde sale el efectivo?</span><select name="efectivo_de"></select></label>` : ''}
@@ -4370,28 +4384,29 @@ async function formPago(r, pre) {
         <div id="avNueva" style="display:grid;gap:8px;margin-top:8px" hidden><input name="av_nombre" maxlength="120"${MAY()} placeholder="Nombre"><input name="av_tel" type="tel" inputmode="tel" maxlength="30" placeholder="WhatsApp (10 dígitos)"></div>
         <div id="avMsj" style="margin-top:8px" hidden><textarea name="avisar_msj" rows="3" maxlength="600"></textarea>
           <p class="hint">Donde escribas {saludo} se pone solo Buen día, Buenas tardes o Buenas noches. Se verá así:</p><p class="av-prev" id="avPrev"></p></div></div>` : ''}
-      <details class="more"${conLista && !v1130() ? ' open' : ''}><summary>Más detalles</summary>
+      <details class="more"${(conLista && !v1130()) || (nuevo && !ct && r.notas) ? ' open' : ''}><summary>Más detalles</summary>
         ${v1130() ? `<label class="fld"><span>Recordar con (días)</span><input name="anticipacion" type="number" min="1" max="28" value="${esc(r.anticipacion || 3)}"></label>`
         : `<div class="grid2 stack"><label class="fld"><span>Forma de pago sugerida</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), r.tipo_pago, '—')}</select></label>
           <label class="fld"><span>Recordar con (días)</span><input name="anticipacion" type="number" min="1" max="28" value="${esc(r.anticipacion || 3)}"></label></div>
         ${esAdm ? `<label class="fld"><span>Cuenta de la que sale</span><select name="cuenta_id"></select></label>` : ''}`}
-        <label class="fld"><span>Indicaciones para quien paga</span><textarea name="notas" rows="2" maxlength="1000" placeholder="Dónde se paga, número de servicio, horario…">${esc(r.notas || '')}</textarea></label>
+        ${ct ? '' : fldNotas}
         ${v1110() && !v1130() ? listaBox() : ''}
         ${nuevo ? '' : `<label class="chk"><input type="checkbox" name="activo" ${r.activo !== false ? 'checked' : ''}><span>Activo</span></label>`}
         ${S.cat.config.calendario === 'si' ? '<p class="hint">También se agenda en tu Google Calendar con aviso a las 9:00 a. m.</p>' : ''}
       </details>
       <p class="err"></p>`,
     actions: [!nuevo ? { label: 'Eliminar', cls: 'danger', onClick: async () => {
-      if (!(await confirmar('Eliminar pago', `Se eliminará "${r.nombre}" de los pendientes. Los pagos ya registrados se conservan.`, 'Eliminar', true))) return false;
+      if (!(await confirmar(ct ? 'Eliminar tarea' : 'Eliminar pago', `Se eliminará "${r.nombre}" de los pendientes. Los pagos ya registrados se conservan.`, 'Eliminar', true))) return false;
       await api('rec.delete', { id: r.id }); S.recs = null; toast('Eliminado'); router();
-    } } : null, '|', { label: 'Cancelar', cls: 'ghost' }, { label: nuevo ? 'Encargar pago' : 'Guardar pago', cls: 'primary', onClick: async (el) => {
+    } } : null, '|', { label: 'Cancelar', cls: 'ghost' }, { label: ct ? (nuevo ? 'Encargar tarea' : 'Guardar tarea') : nuevo ? 'Encargar pago' : 'Guardar pago', cls: 'primary', onClick: async (el) => {
       const q = (k) => $(`[name=${k}]`, el), v = (k) => (q(k) ? q(k).value.trim() : '');
-      if (!v('nombre')) throw new Error('Escribe la descripción del pago');
-      if (!v('proxima')) throw new Error('Indica la fecha de pago ordenada');
+      if (!v('nombre')) throw new Error(ct ? 'Escribe qué hay que hacer' : 'Escribe la descripción del pago');
+      if (!v('proxima')) throw new Error(ct ? 'Indica para qué día es' : 'Indica la fecha de pago ordenada');
       const pn = v('proveedor_nombre'), hit = S.cat.proveedores.find((x) => x.nombre.toLowerCase() === pn.toLowerCase());
       const d = { id: r.id || '', nombre: v('nombre'), area_id: v('area_id'), categoria_id: v('categoria_id'), monto: parseMonto(v('monto')), moneda: v('moneda'), frecuencia: v('frecuencia'),
         proxima: v('proxima'), anticipacion: v('anticipacion'), responsable_id: v('responsable_id'), tipo_pago: v('tipo_pago'), notas: v('notas'),
         activo: q('activo') ? q('activo').checked : true, cuenta_id: q('cuenta_id') ? v('cuenta_id') : (r.cuenta_id || '') };
+      if (v1220()) d.con_tarea = ct; 
       if (q('pide_comprobante')) d.pide_comprobante = q('pide_comprobante').checked;
       if (q('comprobante')) { d.pide_comprobante = v('comprobante') !== ''; d.pide_firma = v('comprobante') === 'firma'; } 
       if (listaP) d.lista = listaP.items();
@@ -4467,12 +4482,13 @@ async function formPago(r, pre) {
       LS.set('cg_ult', JSON.stringify(Object.assign({}, ult, { encargado: d.responsable_id })));
       if ((!hit && pn) || otraPersona || datosBanco || d.cobrar_nombre) await loadInit().catch(() => {});
       S.recs = null;
-      toastS('listo', fallos ? 'Guardado, pero faltó subir un documento' : nuevo && d.responsable_id && d.responsable_id !== S.user.id ? `Encargado a ${nomUser(d.responsable_id)}` : 'Guardado');
+      toastS('listo', fallos ? 'Guardado, pero faltó subir un documento' : nuevo && d.responsable_id && d.responsable_id !== S.user.id ? `${ct ? 'Encargada' : 'Encargado'} a ${nomUser(d.responsable_id)}` : ct ? 'Guardada' : 'Guardado');
       router();
     } }].filter(Boolean),
     onMount: (el, cerrar) => {
       const q = (k) => $(`[name=${k}]`, el);
-      if (nuevo) enlazarCualEncargo(el, cerrar, 'pago');
+      if (nuevo) enlazarCualEncargo(el, cerrar, ct ? 'tarea' : 'pago');
+      const qp = $('[data-quitar-pago]', el); if (qp) qp.addEventListener('click', () => cambiarEncargo(el, cerrar, 'tarea')); 
       if (v1110()) listaP = listaEditor(el, r.lista, { precios: v1160() });
       if (v1130()) {
         
@@ -4690,7 +4706,7 @@ async function formTarea(r, pre) {
         <label class="fld"><span>Hora (opcional)</span><input type="time" name="hora" value="${esc(r.hora || '')}"></label></div>`}
       <label class="fld"><span>¿Quién la hace?</span><select name="responsable_id"></select></label>
       ${nuevo && v160() ? `<div class="con-pago"><button type="button" class="btn sm" data-con-pago>${ic('billete')}Incluir un pago</button>
-        <small class="hint">Para pagarle a alguien (el fumigador, el plomero…): cuánto, de qué cuenta sale y qué pedir al pagar. Lo que ya escribiste se conserva.</small></div>` : ''}
+        <small class="hint">${v1220() ? 'Si hay que pagarle a alguien (el fumigador, el plomero…): cuánto, de qué cuenta sale y qué pedir al pagar. Sigue siendo una tarea.' : 'Para pagarle a alguien (el fumigador, el plomero…): cuánto, de qué cuenta sale y qué pedir al pagar. Lo que ya escribiste se conserva.'}</small></div>` : ''}
       <label class="fld"><span>Indicaciones</span><textarea name="notas" rows="2" maxlength="1000" placeholder="${v1120() ? 'Dirección, con quién preguntar, qué llevar…' : 'Número de vuelo, dirección, con quién preguntar…'}">${esc(r.notas || '')}</textarea></label>
       ${v1110() ? listaBox() : ''}
       <div class="fld"><span>Adjuntos (opcional)</span>
@@ -4737,7 +4753,8 @@ async function formTarea(r, pre) {
       if (v1110()) listaT = listaEditor(el, r.lista);
       if (v1120()) enlazarHorario(el);
       if (nuevo) enlazarCualEncargo(el, cerrar, 'tarea');
-      const cp = $('[data-con-pago]', el); if (cp) cp.addEventListener('click', () => cambiarEncargo(el, cerrar, 'pago')); 
+      
+      const cp = $('[data-con-pago]', el); if (cp) cp.addEventListener('click', () => cambiarEncargo(el, cerrar, 'pago', v1220() ? { con_tarea: true } : null));
       const pintarQuien = () => {
         const cs = candidatos(q('area_id').value), kr = q('responsable_id').value || r.responsable_id || (nuevo && cs.some((u) => u.id === ult.encargado) ? ult.encargado : '');
         q('responsable_id').innerHTML = opts(cs.map((u) => ({ value: u.id, label: u.id === S.user.id ? `${u.nombre} (yo)` : u.nombre })), cs.some((u) => u.id === kr) ? kr : '', 'Nadie en específico');

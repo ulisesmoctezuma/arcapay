@@ -213,6 +213,7 @@ details.more summary::-webkit-details-marker{display:none}
   #glist .gi-t,#glist .gc-p,#glist .gc-a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere}
 }
 .gi-ing .gi-m{color:var(--ok)}
+.con-pago{margin:-4px 0 14px}.con-pago .hint{display:block;margin-top:6px}
 /* En el teléfono, la fecha y el área se leen completas: si no caben junto a las etiquetas, las etiquetas bajan a su renglón. */
 #glist.movs .gi-l+.gi-l{flex-wrap:wrap;row-gap:4px}
 #glist.movs .gi-l+.gi-l>.gi-s{flex:1 1 auto}
@@ -930,7 +931,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.21.0';
+const APP_VERSION = '1.21.1';
 
 
 const API_APP = 21;
@@ -3589,13 +3590,19 @@ const cualEncargo = (actual) => (v160() ? `<div class="seg" data-que role="radio
 function enlazarCualEncargo(el, cerrar, actual) {
   $$('[name=que]', el).forEach((x) => x.addEventListener('change', () => {
     if (!x.checked || x.value === actual) return;
-    const v = (k) => { const c = $(`[name=${k}]`, el); return c ? c.value : ''; };
-    const pre = { area_id: v('area_id'), nombre: v('nombre').trim(), proxima: v('proxima'), responsable_id: v('responsable_id'), notas: v('notas').trim(), frecuencia: v('frecuencia') };
-    const lb = $('[data-lst]', el); 
-    if (lb && lb.listaCruda) { const l = lb.listaCruda(); if (l.length) pre.lista = l; }
-    cerrar();
-    if (x.value === 'tarea') formTarea(null, pre); else formPago(null, pre);
+    cambiarEncargo(el, cerrar, x.value);
   }));
+}
+
+function cambiarEncargo(el, cerrar, a) {
+  const v = (k) => { const c = $(`[name=${k}]`, el); return c ? c.value : ''; };
+  const pre = { area_id: v('area_id'), nombre: v('nombre').trim(), proxima: v('proxima'), responsable_id: v('responsable_id'), notas: v('notas').trim(), frecuencia: v('frecuencia') };
+  const hs = $('[name=horario]', el) ? v('horario') : (v('hora') ? 'exacta' : '');
+  if (hs && v('hora')) { pre.hora = v('hora'); if (hs === 'rango' && v('hora_fin')) pre.hora_fin = v('hora_fin'); }
+  const lb = $('[data-lst]', el); 
+  if (lb && lb.listaCruda) { const l = lb.listaCruda(); if (l.length) pre.lista = l; }
+  cerrar();
+  if (a === 'tarea') formTarea(null, pre); else formPago(null, pre);
 }
 
 async function modalVerPago(x) {
@@ -4682,6 +4689,8 @@ async function formTarea(r, pre) {
       : `<div class="grid2 stack"><label class="fld"><span>¿Para qué día? *</span><input type="date" name="proxima" value="${esc(r.proxima || '')}"></label>
         <label class="fld"><span>Hora (opcional)</span><input type="time" name="hora" value="${esc(r.hora || '')}"></label></div>`}
       <label class="fld"><span>¿Quién la hace?</span><select name="responsable_id"></select></label>
+      ${nuevo && v160() ? `<div class="con-pago"><button type="button" class="btn sm" data-con-pago>${ic('billete')}Incluir un pago</button>
+        <small class="hint">Para pagarle a alguien (el fumigador, el plomero…): cuánto, de qué cuenta sale y qué pedir al pagar. Lo que ya escribiste se conserva.</small></div>` : ''}
       <label class="fld"><span>Indicaciones</span><textarea name="notas" rows="2" maxlength="1000" placeholder="${v1120() ? 'Dirección, con quién preguntar, qué llevar…' : 'Número de vuelo, dirección, con quién preguntar…'}">${esc(r.notas || '')}</textarea></label>
       ${v1110() ? listaBox() : ''}
       <div class="fld"><span>Adjuntos (opcional)</span>
@@ -4728,6 +4737,7 @@ async function formTarea(r, pre) {
       if (v1110()) listaT = listaEditor(el, r.lista);
       if (v1120()) enlazarHorario(el);
       if (nuevo) enlazarCualEncargo(el, cerrar, 'tarea');
+      const cp = $('[data-con-pago]', el); if (cp) cp.addEventListener('click', () => cambiarEncargo(el, cerrar, 'pago')); 
       const pintarQuien = () => {
         const cs = candidatos(q('area_id').value), kr = q('responsable_id').value || r.responsable_id || (nuevo && cs.some((u) => u.id === ult.encargado) ? ult.encargado : '');
         q('responsable_id').innerHTML = opts(cs.map((u) => ({ value: u.id, label: u.id === S.user.id ? `${u.nombre} (yo)` : u.nombre })), cs.some((u) => u.id === kr) ? kr : '', 'Nadie en específico');

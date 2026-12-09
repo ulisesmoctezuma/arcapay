@@ -140,6 +140,10 @@ input[type=color]{width:56px;height:40px;border:1px solid var(--line);border-rad
 .chips input{position:absolute;opacity:0;pointer-events:none}
 .chips span{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600;background:var(--surface)}
 .chips input:checked+span{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+/* (1.19.2) Partes rápidas de lo que te reembolsan: Todo · 2/3 · 1/2 · 1/3 */
+.rb-partes{margin:-4px 0 12px;gap:6px}.rb-partes button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;border-radius:999px}
+.rb-partes span{padding:5px 12px;font-size:12px;min-height:28px}.rb-partes button.on span{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.rb-partes button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;background:var(--faint)}
 details.more{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
 details.more summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--accent);list-style:none;margin-bottom:12px}
@@ -905,7 +909,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.19.1';
+const APP_VERSION = '1.19.2';
 
 
 const API_APP = 19;
@@ -1034,6 +1038,37 @@ const kb = (b) => (b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, 
 const truthy = (v) => v === true || v === 'TRUE' || v === 'true' || v === 1;
 const parseMonto = (s) => { const n = parseFloat(String(s === undefined ? '' : s).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
 const fmtMonto = (n) => (n ? Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
+
+function parteReembolso(txt, monto) {
+  const t = String(txt || '').trim();
+  if (!t) return { n: 0, parte: '' };
+  let f = null, parte = '', mm = /^(\d+)\s*\x2F\s*(\d+)$/.exec(t);
+  if (mm) { f = +mm[2] > 0 ? +mm[1] / +mm[2] : -1; parte = `${+mm[1]}/${+mm[2]}`; }
+  mm = /^(\d+(?:[.,]\d+)?)\s*%$/.exec(t);
+  if (mm) { parte = mm[1].replace(',', '.') + '%'; f = parseFloat(parte) / 100; }
+  if (f === null) return { n: parseMonto(t), parte: '' };
+  if (!(f > 0) || f > 1) return { n: 0, parte, mal: 'Escribe una parte de hasta 1 (por ejemplo 2/3) o un porcentaje de hasta 100%.' };
+  if (!(monto > 0)) return { n: 0, parte, mal: 'Escribe primero el monto para calcular la parte que te reembolsan.' };
+  return { n: Math.round(monto * f * 100) / 100, parte };
+}
+
+const PARTES_RB = ['', '2/3', '1/2', '1/3'];
+const partesRb = () => `<div class="chips rb-partes" data-rb-partes role="group" aria-label="Parte que te reembolsan">${PARTES_RB.map((p) => `<button type="button" data-parte="${p}"><span>${p || 'Todo'}</span></button>`).join('')}</div>`;
+function enlazarPartesRb(caja, fp, alCambiar) {
+  const marcar = () => $$('[data-parte]', caja).forEach((b) => b.classList.toggle('on', b.dataset.parte === fp.value.trim().replace(/\s+/g, '')));
+  $$('[data-parte]', caja).forEach((b) => b.addEventListener('click', () => { fp.value = b.dataset.parte; marcar(); alCambiar(); }));
+  fp.addEventListener('input', marcar);
+  marcar();
+  return marcar;
+}
+
+function textoReembolso(m, rp, mon, base, quien) {
+  if (rp.mal) return rp.mal;
+  const pc = rp.n;
+  if (m > 0 && pc > m) return `No puede ser mayor al monto del ${quien}.`;
+  if (pc > 0 && m > 0 && pc < m) return `${rp.parte ? rp.parte + ' de ' + money(m, mon) + ': te' : 'De ' + money(m, mon) + ', te'} reembolsan ${money(pc, mon)} y ${money(m - pc, mon)} cuentan como gasto tuyo.`;
+  return base;
+}
 const can = (min) => (RANK[S.user && S.user.rol] || 0) >= RANK[min];
 const plural = (n, s, p) => `${n} ${n === 1 ? s : (p || s + 's')}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -2896,8 +2931,9 @@ async function vGastoForm(params, q) {
           <div id="rbCampos" ${rbCheck ? '' : 'hidden'}>
             <div class="grid2 stack">
               <label class="fld"><span>¿Quién te lo reembolsa? *</span><input name="cobrar_nombre" list="dlDeu" maxlength="120"${MAY()} placeholder="Escribe o elige" value="${esc(rbNombre)}" ${rbFijo ? 'readonly' : ''}></label>
-              <label class="fld"><span>¿Cuánto te reembolsa?</span><input name="por_cobrar" inputmode="decimal" placeholder="Todo" value="${esc(rbMonto)}"></label>
+              <label class="fld"><span>¿Cuánto te reembolsa?</span><input name="por_cobrar" inputmode="decimal" placeholder="Todo" value="${esc(rbMonto)}" aria-describedby="rbHint"></label>
             </div>
+            ${partesRb()}
             <datalist id="dlDeu">${S.cat.contactos.filter((x) => x.activo).map((x) => `<option value="${esc(x.nombre)}">`).join('')}</datalist>
             <p class="hint" id="rbHint"></p>
           </div><p class="hint" id="rbEnc" hidden></p></div>` : ''}
@@ -2949,10 +2985,8 @@ async function vGastoForm(params, q) {
     if (!rbOn) return;
     $('#rbBox').hidden = estSel() !== 'Pagado';
     $('#rbCampos').hidden = !fv('reembolsable').checked;
-    const m = parseMonto(fv('monto').value), pc = parseMonto(fv('por_cobrar').value), mon = fv('moneda').value;
-    let h = 'Queda en «Por cobrar» hasta que registres que te pagaron. Mientras tanto no cuenta como gasto tuyo.';
-    if (pc > 0 && m > 0 && pc < m) h = `De ${money(m, mon)}, te reembolsan ${money(pc, mon)} y ${money(m - pc, mon)} cuentan como gasto tuyo.`;
-    if (m > 0 && pc > m) h = 'No puede ser mayor al monto del gasto.';
+    const m = parseMonto(fv('monto').value), mon = fv('moneda').value;
+    let h = textoReembolso(m, parteReembolso(fv('por_cobrar').value, m), mon, 'Queda en «Por cobrar» hasta que registres que te pagaron. Mientras tanto no cuenta como gasto tuyo.', 'gasto');
     if (rbFijo) h += ` Ya te pagaron ${money(g.cobrado, mon)}: para cambiar a la persona, primero elimina esos cobros.`;
     $('#rbHint').textContent = h;
     
@@ -2965,7 +2999,8 @@ async function vGastoForm(params, q) {
     fv('reembolsable').addEventListener('change', () => { pintarRb(); if (fv('reembolsable').checked && !fv('cobrar_nombre').value) fv('cobrar_nombre').focus(); });
     ['monto', 'por_cobrar'].forEach((k) => fv(k).addEventListener('input', pintarRb));
     fv('moneda').addEventListener('change', pintarRb);
-    fv('por_cobrar').addEventListener('blur', (ev) => { const n = parseMonto(ev.target.value); ev.target.value = n ? fmtMonto(n) : ''; });
+    fv('por_cobrar').addEventListener('blur', (ev) => { const r = parteReembolso(ev.target.value, 0); if (!r.parte) ev.target.value = r.n ? fmtMonto(r.n) : ''; }); 
+    enlazarPartesRb($('#rbCampos'), fv('por_cobrar'), pintarRb);
     fv('recurrente_id').addEventListener('change', pintarRb);
     pintarRb();
   }
@@ -3090,7 +3125,8 @@ async function vGastoForm(params, q) {
     if (rbOn) {
       d.cobrar_a = ''; 
       if (d.estatus === 'Pagado' && fv('reembolsable').checked) {
-        const dn = fv('cobrar_nombre').value.trim(), pc = parseMonto(fv('por_cobrar').value);
+        const dn = fv('cobrar_nombre').value.trim(), rp = parteReembolso(fv('por_cobrar').value, d.monto), pc = rp.n;
+        if (rp.mal) { err.textContent = rp.mal; fv('por_cobrar').focus(); return; }
         const dh = dn ? buscarDeudor(dn) : null;
         if (rbId0 && (rbFijo || dn.toLowerCase() === nomDeu(rbId0).toLowerCase())) d.cobrar_a = rbId0;
         else if (dh) d.cobrar_a = dh.id;
@@ -4800,6 +4836,7 @@ function cajaReembolso(r) {
           <label class="fld"><span>¿Quién te lo reembolsa? *</span><input name="cobrar_nombre" list="dlDeuEnc" maxlength="120" autocomplete="off"${MAY()} placeholder="Escribe o elige" value="${esc(nomDeu(id))}"></label>
           <label class="fld"><span>¿Cuánto te reembolsa?</span><input name="por_cobrar" inputmode="decimal" placeholder="Todo" value="${esc(pc)}"></label>
         </div>
+        ${partesRb()}
         <datalist id="dlDeuEnc">${S.cat.contactos.filter((x) => x.activo || x.id === id).map((x) => `<option value="${esc(x.nombre)}">`).join('')}</datalist>
         <p class="hint" data-rb-hint></p>
       </div></div>`;
@@ -4812,23 +4849,22 @@ function enlazarReembolso(el, r, leerMonto, moneda) {
   const id0 = r && r.cobrar_a && nomDeu(r.cobrar_a) ? r.cobrar_a : '';
   const pintar = () => {
     $('[data-rb-campos]', caja).hidden = !chk.checked;
-    const m = leerMonto(), pc = parseMonto(fp.value), mon = moneda();
-    let h = 'Cuando se registre el pago, pasa solo a «Por cobrar».';
-    if (pc > 0 && m > 0 && pc < m) h = `De ${money(m, mon)}, te reembolsan ${money(pc, mon)} y ${money(m - pc, mon)} cuentan como gasto tuyo.`;
-    if (m > 0 && pc > m) h = 'No puede ser mayor al monto del pago.';
-    $('[data-rb-hint]', caja).textContent = h;
+    const m = leerMonto(), mon = moneda();
+    $('[data-rb-hint]', caja).textContent = textoReembolso(m, parteReembolso(fp.value, m), mon, 'Cuando se registre el pago, pasa solo a «Por cobrar».', 'pago');
   };
   chk.addEventListener('change', () => { pintar(); if (chk.checked && !fn.value) fn.focus(); });
   fp.addEventListener('input', pintar);
-  fp.addEventListener('blur', () => { const n = parseMonto(fp.value); fp.value = n ? fmtMonto(n) : ''; });
+  fp.addEventListener('blur', () => { const r = parteReembolso(fp.value, 0); if (!r.parte) fp.value = r.n ? fmtMonto(r.n) : ''; });
+  enlazarPartesRb(caja, fp, pintar);
   pintar();
   return {
     pintar,
     leer: () => {
       const d = { cobrar_a: '' }; 
       if (!chk.checked) return d;
-      const nombre = fn.value.trim(), pc = parseMonto(fp.value), m = leerMonto();
+      const nombre = fn.value.trim(), m = leerMonto(), rp = parteReembolso(fp.value, m), pc = rp.n;
       if (!nombre) { fn.focus(); throw new Error('Escribe quién te lo va a reembolsar'); }
+      if (rp.mal) { fp.focus(); throw new Error(rp.mal); }
       if (m > 0 && pc > m) { fp.focus(); throw new Error('Lo que te reembolsan no puede ser mayor al monto del pago'); }
       const hit = buscarDeudor(nombre);
       if (id0 && nombre.toLowerCase() === nomDeu(id0).toLowerCase()) d.cobrar_a = id0;

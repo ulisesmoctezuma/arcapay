@@ -212,6 +212,20 @@ details.more summary::-webkit-details-marker{display:none}
   #glist .gc-f,#glist .gc-p,#glist .gc-a{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #glist .gi-t,#glist .gc-p,#glist .gc-a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere}
 }
+.gi-ing .gi-m{color:var(--ok)}
+/* En el teléfono, la fecha y el área se leen completas: si no caben junto a las etiquetas, las etiquetas bajan a su renglón. */
+#glist.movs .gi-l+.gi-l{flex-wrap:wrap;row-gap:4px}
+#glist.movs .gi-l+.gi-l>.gi-s{flex:1 1 auto}
+#glist.movs .gi-l+.gi-l>.gi-f{margin-left:auto}
+@container (min-width:780px){
+  #glist.movs .tag-mov{display:none} /* en la laptop ya lo dicen las columnas Ingreso y Egreso */
+  #glist.movs .gi-l+.gi-l>.gi-f{margin-left:0}
+  #glist.movs .gt-h,#glist.movs .gi{grid-template-columns:76px minmax(0,1.6fr) minmax(0,1.75fr) minmax(0,1.1fr) 112px 104px 104px}
+  #glist.movs .gi-m{grid-column:7}
+  #glist.movs .gi-ing .gi-m{grid-column:6}
+  #glist.movs .gi::after{content:'—';grid-row:1;grid-column:6;text-align:right;color:var(--faint)}
+  #glist.movs .gi-ing::after{grid-column:7}
+}
 .mini{display:inline-flex;align-items:center;gap:2px;font-size:11px;color:var(--muted)}
 .mini .ic{width:13px;height:13px}
 .mini.ok{color:var(--ok)}.mini.warn{color:var(--warn)}
@@ -469,6 +483,13 @@ a.cx-p{color:inherit;text-decoration:none}
 .search input{border:0!important;box-shadow:none!important;padding:0!important;height:44px!important;background:transparent!important}
 .search .ic{color:var(--muted);width:18px}
 .chips-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.bal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 12px;margin-bottom:10px}
+.bal>.skel{grid-column:1/-1}
+.bal-c span{display:block;font-size:12px;color:var(--muted)}
+.bal-c b{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px;overflow-wrap:anywhere}
+.bal-c b.ok{color:var(--ok)}
+.bal-t{border-left:1px solid var(--line);padding-left:10px}
+@media (min-width:700px){.bal{padding:12px 16px}.bal-c b{font-size:18px}}
 .fchip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:5px 6px 5px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);border:0;cursor:pointer}
 .fchip .ic{width:14px;height:14px}
 /* Detail */
@@ -909,10 +930,10 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.19.2';
+const APP_VERSION = '1.21.0';
 
 
-const API_APP = 19;
+const API_APP = 21;
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -1374,6 +1395,9 @@ const v1170 = () => !!S.cat && verCmp(S.cat.version || '0', '1.17.0') >= 0;
 const v1180 = () => !!S.cat && verCmp(S.cat.version || '0', '1.18.0') >= 0;
 
 const v1190 = () => !!S.cat && +(S.cat.api || 0) >= 19;
+
+const v1200 = () => !!S.cat && +(S.cat.api || 0) >= 20;
+const v1210 = () => !!S.cat && +(S.cat.api || 0) >= 21;
 
 const vaLista = (l) => (l || []).filter((i) => i.estado !== 'fuera');
 
@@ -2210,7 +2234,8 @@ function enlazarAdjuntos(el, caja, lista, alAgregar) {
 }
 
 
-function gastoItem(g, marca) {
+
+function gastoItem(g, marca, egreso) {
   const pend = g.estatus !== 'Pagado';
   
   const rb = cobrarOn() && g.cobrar_a && +g.por_cobrar > 0 ? (g.saldo_cobrar > 0 ? '<span class="tag warn">Por cobrar</span>' : '<span class="tag ok">Cobrado</span>') : '';
@@ -2223,9 +2248,21 @@ function gastoItem(g, marca) {
     <i class="dot" style="background:${esc(colArea(g.area_id))}"></i>
     <div class="gi-b"><div class="gi-l"><div class="gi-t" title="${esc(g.concepto)}">${esc(g.concepto)}</div><div class="gi-m ${pend ? 'dim' : ''}">${sobreOculto(g) ? '<span class="mto-sobre">Sobre cerrado</span>' : money(g.monto, g.moneda)}</div></div>
       <div class="gi-l"><div class="gi-s">${datos}</div>
-      <div class="gi-f">${pend ? `<span class="tag ${g.estatus === 'Pendiente' ? 'warn' : ''}">${esc(g.estatus)}</span>` : ''}${rb}${truthy(g.oculto) && verTotales() ? `<span class="mini" title="Sobre cerrado: quien lo entregó no ve el monto">${ic('eyeoff')}</span>` : ''}${truthy(g.prestamo) && v170() ? `<span class="mini" title="Abono a un préstamo: solo sus intereses cuentan como gasto">${ic('parcial')}abono</span>` : g.cxp_id && v160() && verTotales() ? `<span class="mini" title="Anticipo o pago parcial: en su detalle ves cuánto falta">${ic('parcial')}parcial</span>` : ''}
+      <div class="gi-f">${egreso ? '<span class="tag danger tag-mov">Egreso</span>' : ''}${pend ? `<span class="tag ${g.estatus === 'Pendiente' ? 'warn' : ''}">${esc(g.estatus)}</span>` : ''}${rb}${truthy(g.oculto) && verTotales() ? `<span class="mini" title="Sobre cerrado: quien lo entregó no ve el monto">${ic('eyeoff')}</span>` : ''}${truthy(g.prestamo) && v170() ? `<span class="mini" title="Abono a un préstamo: solo sus intereses cuentan como gasto">${ic('parcial')}abono</span>` : g.cxp_id && v160() && verTotales() ? `<span class="mini" title="Anticipo o pago parcial: en su detalle ves cuánto falta">${ic('parcial')}parcial</span>` : ''}
       ${g.archivos ? `<span class="mini" title="Comprobantes">${ic('clip')}${g.archivos}</span>` : (pend ? '' : '<span class="mini warn">Sin comprobante</span>')}
       ${truthy(g.validado) ? `<span class="mini ok" title="Validado" aria-label="Validado">${ic('check')}</span>` : ''}${typeof marca === 'string' ? marca : ''}</div></div></div></a>`;
+}
+
+function ingresoItem(x) {
+  const gs = x.gastos || [], n = +x.n_gastos || gs.length, uno = n === 1 && gs[0];
+  const por = uno ? `por ${gs[0].concepto}` : n > 1 ? `por ${plural(n, 'gasto')}` : '';
+  const quien = x.deudor || nomDeu(x.deudor_id);
+  const datos = [['gc-f', fdateS(x.fecha), ''], ['gc-p', por, 1], ['gc-a', x.area_id ? nomArea(x.area_id) : 'Varias áreas', 1]].filter((y) => y[1])
+    .map((y) => `<span class="${y[0]}"${y[2] ? ` title="${esc(y[1])}"` : ''}>${esc(y[1])}</span>`).join('<span class="gc-sep"> · </span>');
+  return `<a class="gi gi-ing" href="${uno ? '#/gasto/' + esc(gs[0].id) : '#/cobrar?ver=cobrados'}">
+    <i class="dot" style="background:${x.area_id ? esc(colArea(x.area_id)) : 'var(--faint)'}"></i>
+    <div class="gi-b"><div class="gi-l"><div class="gi-t">${esc(quien ? 'Pago de ' + quien : 'Pago recibido')}</div><div class="gi-m">+ ${money(x.monto, x.moneda)}</div></div>
+      <div class="gi-l"><div class="gi-s">${datos}</div><div class="gi-f"><span class="tag ok tag-mov">Ingreso</span></div></div></div></a>`;
 }
 const atraso = (n) => `Atrasado ${plural(n, 'día')}`;
 function estadoRec(r) {
@@ -2282,6 +2319,36 @@ function efeTxt(x) {
   if (ed === 'fondo') return mio ? 'de tu efectivo' : 'de su efectivo';
   if (ed === 'cuenta' && !mio) { const c = S.cat.cuentas.find((y) => y.id === x.efectivo_cta); return c ? 'de ' + (c.alias || 'la caja') : 'de tu caja'; }
   return 'efectivo aparte';
+}
+
+function campoComprobante(valor) {
+  return `<label class="fld" data-comp-pide><span>Al pagarlo, pedir</span><select name="comprobante">
+    ${[['', 'Nada'], ['ticket', 'Ticket, captura o factura'], ['firma', 'Firma de quien recibe']].map(([k, t]) => `<option value="${k}"${valor === k ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    <p class="hint" data-comp-pide-hint></p></label>`;
+}
+const valorComprobante = (r, porOmision) => (truthy(r.pide_firma) ? 'firma' : truthy(r.pide_comprobante) ? 'ticket' : porOmision || '');
+function textoComprobante(k, ef) {
+  return k === 'firma' ? (ef ? 'Quien recibe firma en el celular de quien paga. Si al final se paga de otra forma, basta la captura o el ticket.'
+    : 'La firma va cuando se paga en efectivo; si se paga de otra forma, basta la captura o el ticket.')
+    : k === 'ticket' ? 'Foto del ticket, captura de la transferencia o factura.' : 'Al pagarlo solo se avisa en la app que ya quedó.';
+}
+
+function pintarOpcionesEfe(sel, hint, { area, encargado, previo, cuentaPrevia, admin }) {
+  const deFondo = encargado ? (encargado === S.user.id ? 'De tu fondo' : 'Del fondo de ' + String(nomUser(encargado) || '').trim().split(/\s+/)[0]) : 'Del fondo de quien paga';
+  const cajas = admin ? S.cat.cuentas.filter((c) => (c.activo || c.id === cuentaPrevia) && enArea(c, area) && /efectivo/i.test(String(c.tipo || ''))) : [];
+  const op = [{ value: 'fondo', label: deFondo }].concat(cajas.map((c) => ({ value: 'cta:' + c.id, label: 'De ' + (c.alias || ctaLabel(c)) })));
+  if (!cajas.length) op.push({ value: 'aparte', label: 'Se lo doy aparte' });
+  sel.innerHTML = opts(op, op.some((o) => o.value === previo) ? previo : 'fondo');
+  const vv = sel.value;
+  if (hint) hint.textContent = vv === 'fondo' ? 'Al registrar el pago se descuenta de su fondo de efectivo.'
+    : vv === 'aparte' ? 'No se descuenta de su fondo: tú se lo das aparte.'
+      : `No se descuenta de su fondo: queda como pagado con el efectivo de «${sel.options[sel.selectedIndex].text.replace(/^De /, '')}».`;
+}
+
+function leerEfe(sel, tipoPago, d) {
+  const ev = esEfectivo(tipoPago) ? sel.value : '';
+  d.efectivo_de = ev.startsWith('cta:') ? 'cuenta' : ev;
+  if (ev.startsWith('cta:')) d.cuenta_id = ev.slice(4);
 }
 function pendItem(x, ordenando) {
   const k = x.tipo + ':' + x.id;
@@ -2660,6 +2727,7 @@ function filtrosApi(f) {
   if (f.sincta) o.sin_cuenta = true;
   if (f.rb) o.cobrar = f.rb;
   if (f.cobrar_a) o.cobrar_a = f.cobrar_a;
+  if (balanceOn()) o.movs = true; 
   return o;
 }
 function qsDe(f) { const p = new URLSearchParams(); FKEYS.forEach((k) => { if (f[k]) p.set(k, f[k]); }); const s = p.toString(); return s ? '?' + s : ''; }
@@ -2690,18 +2758,20 @@ async function vGastos(_, q) {
   const f = {};
   FKEYS.forEach((k) => { if (q[k]) f[k] = q[k]; });
   const nAct = FKEYS.filter((k) => k !== 'q' && f[k] && !['desde', 'hasta'].includes(k)).length;
-  view(`<header class="ph nw"><div><h1>Gastos</h1><p class="sub" id="gsum">Cargando…</p></div>
+  view(`<header class="ph nw"><div><h1>${nomLista()}</h1><p class="sub" id="gsum">Cargando…</p></div>
       <div class="ph-actions"><button class="btn sm" id="bCsv" title="Descargar la lista en CSV (abre en Excel)">${ic('download')}<span>Exportar</span></button>
       ${can('registrador') ? `<a class="btn sm primary hide-m" href="#/gasto/nuevo">${ic('plus')}<span>Nuevo gasto</span></a>` : ''}</div></header>
     <div class="searchbar"><label class="search">${ic('search')}<input id="q" type="search" placeholder="Descripción, proveedor, quién reembolsa, folio, monto…" value="${esc(f.q || '')}" enterkeyhint="search"></label>
       <button class="btn" id="bFil">${ic('filter')}<span class="hide-m">Filtros</span>${nAct ? ` (${nAct})` : ''}</button></div>
     <div class="chips-row">${chipsFiltro(f)}</div>
+    ${balanceOn() ? '<section class="card bal" id="gbal" aria-live="polite"><div class="skel" style="height:44px"></div></section>' : ''}
     <section class="card" style="padding:4px 12px"><div id="glist"><div class="skel h200" style="margin:12px 0"></div></div></section>`);
   $$('[data-rm]').forEach((b) => b.addEventListener('click', () => {
     const k = b.dataset.rm; delete f[k];
     if (k === 'periodo') { delete f.desde; delete f.hasta; }
     go('#/gastos' + qsDe(f));
   }));
+  $$('[data-nav=gastos] span').forEach((x) => { x.textContent = nomLista(); }); 
   $('#bFil').addEventListener('click', () => modalFiltros(f));
   $('#bCsv').addEventListener('click', async () => {
     const b = busy('Generando archivo…');
@@ -2723,23 +2793,43 @@ async function vGastos(_, q) {
 }
 
 const GT_H = '<div class="gt-h" aria-hidden="true"><span>Fecha</span><span>Descripción</span><span>Área</span><span>Proveedor</span><span>Estado</span><span class="r">Monto</span></div>';
+
+const GT_H_BAL = '<div class="gt-h" aria-hidden="true"><span>Fecha</span><span>Descripción</span><span>Área</span><span>Proveedor</span><span>Estado</span><span class="r">Ingreso</span><span class="r">Egreso</span></div>';
 const PAGE_GASTOS = 60; 
+
+function pintarBalance(r) {
+  const mons = [...new Set([...Object.keys(r.sumas || {}), ...Object.keys(r.cobrado || {})])];
+  const t = (o) => (mons.length ? mons.map((m) => money(+(o[m] || 0), m)).join(' + ') : money(0));
+  const puso = {};
+  mons.forEach((m) => { puso[m] = Math.round((+(r.sumas[m] || 0) - +(r.cobrado[m] || 0)) * 100) / 100; });
+  const hay = mons.some((m) => +(r.cobrado[m] || 0) > 0);
+  return `<div class="bal-c"><span>Gastado</span><b>${t(r.sumas)}</b></div>
+    <div class="bal-c"><span>Te pagaron</span><b class="${hay ? 'ok' : ''}">${hay ? '− ' : ''}${t(r.cobrado)}</b></div>
+    <div class="bal-c bal-t"><span>Pusiste tú</span><b>${t(puso)}</b></div>`;
+}
 async function cargarLista(f, offset, ok) {
   const PAGE = PAGE_GASTOS;
   const r = await api('gastos.list', Object.assign(filtrosApi(f), { limit: PAGE, offset }));
   if (!ok()) return;
   const sum = Object.keys(r.sumas).map((m) => money(r.sumas[m], m)).join(' + ') || money(0);
   const rbs = sumaTxt(r.reembolsable), abs = v170() ? sumaTxt(r.abono) : '';
-  $('#gsum').textContent = `${plural(r.total, 'registro')} · ${sum}${rbs ? ` · ${rbs} reembolsables` : ''}${abs ? ` · ${abs} abonados a préstamos` : ''}`;
+  const bal = $('#gbal'), movs = !!(bal && r.cobrado && r.n_gastos !== undefined);
+  if (movs) {
+    
+    bal.innerHTML = pintarBalance(r);
+    const deben = sumaTxt(r.te_deben);
+    $('#gsum').textContent = `${plural(r.n_gastos, 'gasto')}${r.n_ingresos ? ` · ${plural(r.n_ingresos, 'pago recibido', 'pagos recibidos')}` : ''}${deben ? ` · te deben ${deben}` : ''}${abs ? ` · ${abs} abonados a préstamos` : ''}`;
+  } else $('#gsum').textContent = `${plural(r.total, 'registro')} · ${sum}${rbs ? ` · ${rbs} reembolsables` : ''}${abs ? ` · ${abs} abonados a préstamos` : ''}`;
   const cont = $('#glist');
-  if (!offset) { cont.dataset.lastMes = ''; cont.innerHTML = r.items.length ? GT_H : empty(f.q ? 'Sin resultados para tu búsqueda' : 'No hay registros con estos filtros'); }
+  cont.classList.toggle('movs', movs);
+  if (!offset) { cont.dataset.lastMes = ''; cont.innerHTML = r.items.length ? (movs ? GT_H_BAL : GT_H) : empty(f.q ? 'Sin resultados para tu búsqueda' : 'No hay registros con estos filtros'); }
   const btn = $('#bMas'); if (btn) btn.remove();
   let lastMes = cont.dataset.lastMes || '';
   let html = '';
   r.items.forEach((g) => {
     const m = String(g.fecha).slice(0, 7);
     if (m !== lastMes) { html += `<div class="group-h"><span>${mesLabel(m)}</span></div>`; lastMes = m; }
-    html += gastoItem(g);
+    html += g.mov === 'ingreso' ? ingresoItem(g) : gastoItem(g, '', movs);
   });
   cont.dataset.lastMes = lastMes;
   cont.insertAdjacentHTML('beforeend', html);
@@ -2809,6 +2899,18 @@ function exportCsv(items, nombre) {
   if (v170() && items.some((g) => truthy(g.prestamo))) {
     const de = (g, k) => (truthy(g.prestamo) ? Number(g[k] || 0).toFixed(2) : '');
     cols.splice(cols.findIndex((c) => c[0] === 'Moneda') + 1, 0, ['Abono a capital', (g) => de(g, 'capital')], ['Intereses', (g) => de(g, 'interes')]);
+  }
+  
+  if (items.some((g) => g.mov === 'ingreso')) {
+    const im = cols.findIndex((c) => c[0] === 'Monto'), ing = (g) => g.mov === 'ingreso';
+    cols.splice(im, 1, ['Ingreso', (g) => (ing(g) ? Number(g.monto).toFixed(2) : '')], ['Egreso', (g) => (ing(g) ? '' : Number(g.monto).toFixed(2))]);
+    cols.unshift(['Movimiento', (g) => (ing(g) ? 'Ingreso' : 'Egreso')]);
+    const deIng = { Movimiento: 1, Fecha: 1, 'Área': 1, 'Descripción': 1, Ingreso: 1, Egreso: 1, Moneda: 1, 'Forma de pago': 1, Cuenta: 1, Referencia: 1, Notas: 1, ID: 1, Reembolsa: 1 };
+    const desc = (g) => `Pago de ${g.deudor || nomDeu(g.deudor_id)}${(g.gastos || []).length ? ' por ' + g.gastos.map((x) => x.concepto).join(', ') : ''}`;
+    cols.forEach((c) => {
+      const fn = c[1];
+      c[1] = (g) => (!ing(g) ? fn(g) : !deIng[c[0]] ? '' : c[0] === 'Descripción' ? desc(g) : c[0] === 'Reembolsa' ? (g.deudor || nomDeu(g.deudor_id)) : c[0] === 'Área' ? (g.area_id ? nomArea(g.area_id) : 'Varias áreas') : fn(g));
+    });
   }
   const cell = (v) => {
     v = v === null || v === undefined ? '' : String(v);
@@ -3575,13 +3677,13 @@ async function modalPagar(x) {
   const sobre = sobreOculto(x);
   const previos = v160() && (x.tipo === 'sol' || x.frecuencia === 'unica') ? docs.filter((a) => TIPOS_COMPROBANTE.includes(a.tipo_doc) && !esXml(a.mime)) : [];
   const yaComp = previos.length > 0, pideYa = !!x.pide_comprobante && !yaComp;
-  const pideFirma = v1180() && x.tipo === 'rec' && !!x.pide_firma; 
+  const pideFirma = v1180() && (x.tipo === 'rec' || (v1200() && x.tipo === 'sol')) && !!x.pide_firma; 
   
   
   const tope = v1130() && +x.presupuesto > 0 ? +x.presupuesto : 0;
   const conFondo = v1130() && !sobre && !!(S.cat.efectivo && S.cat.efectivo.tiene);
   
-  const edPago = v1170() && x.tipo === 'rec' ? String(x.efectivo_de || '') : '';
+  const edPago = v1170() && (x.tipo === 'rec' || (v1200() && x.tipo === 'sol')) ? String(x.efectivo_de || '') : ''; 
   modal({
     title: sobre ? 'Registrar entrega' : 'Registrar pago',
     body: `<p class="pg-t"><b>${esc(x.concepto)}</b><br><small class="muted">${esc([nomArea(x.area_id), nomCat(x.categoria_id), nomProv(x.proveedor_id)].filter(Boolean).join(' · '))}</small></p>
@@ -4252,9 +4354,7 @@ async function formPago(r, pre) {
         <p class="tk-est" id="pgTk" role="status" hidden></p>
         <div class="row-btns"><button type="button" class="btn sm" data-f="scan">${ic('camera')}Tomar foto</button><button type="button" class="btn sm" data-f="file">${ic('upload')}Subir archivo</button></div>
         <p class="hint">Cotización, datos de pago, recibo… Quien haga el pago los podrá abrir.${v1100() ? ' Al adjuntar la cotización o la factura, se toman de ahí el proveedor y el monto.' : ''}</p></div>` : ''}
-      ${v1180() ? `<label class="fld" data-comp-pide><span>Al pagarlo, pedir</span><select name="comprobante">
-          ${[['', 'Nada'], ['ticket', 'Ticket, captura o factura'], ['firma', 'Firma de quien recibe']].map(([k, t]) => `<option value="${k}"${(truthy(r.pide_firma) ? 'firma' : truthy(r.pide_comprobante) ? 'ticket' : '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select>
-        <p class="hint" data-comp-pide-hint></p></label>`
+      ${v1180() ? campoComprobante(valorComprobante(r))
         : v15() ? `<label class="chk"><input type="checkbox" name="pide_comprobante" ${truthy(r.pide_comprobante) ? 'checked' : ''}><span>Pedir comprobante (foto del ticket, captura o factura)</span></label>` : ''}
       ${rbEncOn() ? `<div data-sin-tope>${cajaReembolso(r)}</div>` : ''}
       <div data-sin-tope>${cajaAnticipo(Object.assign({}, r, { cxp_interes: r.interes === undefined || r.interes === null ? '' : r.interes }), cuentas, true)}</div>
@@ -4312,11 +4412,7 @@ async function formPago(r, pre) {
         if (hs === 'rango' && d.hora_fin <= d.hora) { q('hora_fin').focus(); throw new Error('La hora «hasta» debe ser después de la hora «desde»'); }
         if (esEfectivo(d.tipo_pago) && q('cuenta_id')) d.cuenta_id = '';
         
-        if (q('efectivo_de')) {
-          const ev = esEfectivo(d.tipo_pago) ? v('efectivo_de') : '';
-          d.efectivo_de = ev.startsWith('cta:') ? 'cuenta' : ev;
-          if (ev.startsWith('cta:')) d.cuenta_id = ev.slice(4);
-        }
+        if (q('efectivo_de')) leerEfe(q('efectivo_de'), d.tipo_pago, d);
       }
       
       if (q('monto_variable') && !tope) d.monto_variable = d.frecuencia !== 'unica' && q('monto_variable').checked;
@@ -4402,12 +4498,7 @@ async function formPago(r, pre) {
         
         const cs = q('comprobante');
         if (cs) {
-          const pintarComp = () => {
-            const ef = esEfectivo(tp.value);
-            $('[data-comp-pide-hint]', el).textContent = cs.value === 'firma' ? (ef ? 'Quien recibe firma en el celular de quien paga. Si al final se paga de otra forma, basta la captura o el ticket.'
-              : 'La firma va cuando se paga en efectivo; si se paga de otra forma, basta la captura o el ticket.')
-              : cs.value === 'ticket' ? 'Foto del ticket, captura de la transferencia o factura.' : 'Al pagarlo solo se avisa en la app que ya quedó.';
-          };
+          const pintarComp = () => { $('[data-comp-pide-hint]', el).textContent = textoComprobante(cs.value, esEfectivo(tp.value)); };
           cs.addEventListener('change', pintarComp); tp.addEventListener('change', pintarComp); pintarComp();
         }
         const ba = $('[data-add-lista]', el);
@@ -4427,18 +4518,10 @@ async function formPago(r, pre) {
       
       
       function pintarEfe() {
-        const sel = q('efectivo_de'), hint = $('[data-efe-hint]', el);
+        const sel = q('efectivo_de');
         if (!sel) return;
-        const a = q('area_id').value, previo = sel.value || (r.efectivo_de === 'cuenta' ? 'cta:' + (r.cuenta_id || '') : r.efectivo_de || 'fondo');
-        const ru = q('responsable_id').value, deFondo = ru ? (ru === S.user.id ? 'De tu fondo' : 'Del fondo de ' + String(nomUser(ru) || '').trim().split(/\s+/)[0]) : 'Del fondo de quien paga';
-        const cajas = esAdm ? S.cat.cuentas.filter((c) => (c.activo || c.id === r.cuenta_id) && enArea(c, a) && /efectivo/i.test(String(c.tipo || ''))) : [];
-        const op = [{ value: 'fondo', label: deFondo }].concat(cajas.map((c) => ({ value: 'cta:' + c.id, label: 'De ' + (c.alias || ctaLabel(c)) })));
-        if (!cajas.length) op.push({ value: 'aparte', label: 'Se lo doy aparte' });
-        sel.innerHTML = opts(op, op.some((o) => o.value === previo) ? previo : 'fondo');
-        const vv = sel.value;
-        hint.textContent = vv === 'fondo' ? 'Al registrar el pago se descuenta de su fondo de efectivo.'
-          : vv === 'aparte' ? 'No se descuenta de su fondo: tú se lo das aparte.'
-            : `No se descuenta de su fondo: queda como pagado con el efectivo de «${sel.options[sel.selectedIndex].text.replace(/^De /, '')}».`;
+        pintarOpcionesEfe(sel, $('[data-efe-hint]', el), { area: q('area_id').value, encargado: q('responsable_id').value, cuentaPrevia: r.cuenta_id, admin: esAdm,
+          previo: sel.value || (r.efectivo_de === 'cuenta' ? 'cta:' + (r.cuenta_id || '') : r.efectivo_de || 'fondo') });
       }
       const pintarSelects = () => {
         const a = q('area_id').value, kc = q('categoria_id').value || r.categoria_id || '';
@@ -5851,8 +5934,11 @@ async function modalAutorizar(s) {
       ${conFecha ? `<label class="fld"><span>Fecha de pago ordenada</span><input type="date" name="fecha_pago" value="${esc(fechaSug)}">
         <p class="hint">${s.fecha_limite ? `Fecha límite que pidió ${esc(nomUser(s.solicitante_id) || 'quien lo solicitó')}: ${esc(fdate(s.fecha_limite))}. ` : ''}Ese día le aparece al encargado; si no lo paga ese día, le sigue apareciendo como atrasado hasta que lo registre.</p></label>` : ''}
       <div class="grid2 stack"><label class="fld"><span>Forma de pago</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((x) => ({ value: x, label: x })), s.tipo_pago, '—')}</select></label>
-        <label class="fld"><span>Cuenta de la que sale</span><select name="cuenta_id">${opts(ctas, s.cuenta_id, '—')}</select></label></div>
-      ${v15() ? `<label class="chk"><input type="checkbox" name="pide" ${!yaAut || s.pide_comprobante ? 'checked' : ''}><span>Pedir comprobante del pago</span></label>` : ''}
+        <label class="fld" data-cta><span>Cuenta de la que sale</span><select name="cuenta_id">${opts(ctas, s.cuenta_id, '—')}</select></label></div>
+      ${v1200() ? `<label class="fld" data-efe hidden><span>¿De dónde sale el efectivo?</span><select name="efectivo_de"></select></label>
+        <p class="hint" data-efe-hint style="margin:-6px 0 14px" hidden></p>` : ''}
+      ${v1200() ? campoComprobante(valorComprobante(s, yaAut ? '' : 'ticket'))
+        : v15() ? `<label class="chk"><input type="checkbox" name="pide" ${!yaAut || s.pide_comprobante ? 'checked' : ''}><span>Pedir comprobante del pago</span></label>` : ''}
       ${rbEncOn() ? cajaReembolso(s) : ''}
       ${cajaAnticipo(s, cuentas)}
       ${v15() && cobrarOn() && personas.length ? `<label class="fld"><span>Al pagarse, avisar por WhatsApp a</span><select name="avisar_id">${opts(personas, s.avisar_id, 'Nadie')}</select></label>` : ''}
@@ -5869,6 +5955,9 @@ async function modalAutorizar(s) {
       if (!v('asignado_id')) throw new Error('Elige al encargado del pago');
       const d = { id: s.id, accion: 'autorizar', tipo_pago: v('tipo_pago'), asignado_id: v('asignado_id'), cuenta_id: v('cuenta_id'), nota: v('nota') };
       if (q('pide')) d.pide_comprobante = q('pide').checked;
+      
+      if (q('comprobante')) { d.pide_comprobante = v('comprobante') !== ''; d.pide_firma = v('comprobante') === 'firma'; }
+      if (q('efectivo_de')) { if (esEfectivo(d.tipo_pago)) d.cuenta_id = ''; leerEfe(q('efectivo_de'), d.tipo_pago, d); }
       if (q('avisar_id')) d.avisar_id = v('avisar_id');
       if (q('fecha_pago')) d.fecha_pago = v('fecha_pago');
       if (rb) Object.assign(d, rb.leer());
@@ -5890,6 +5979,19 @@ async function modalAutorizar(s) {
     } }],
     onMount: (el) => {
       $('[name=tipo_pago]', el).addEventListener('change', (ev) => { $('[name=asignado_id]', el).value = sugerido(ev.target.value); });
+      
+      const tpA = $('[name=tipo_pago]', el), selE = $('[name=efectivo_de]', el), csA = $('[name=comprobante]', el);
+      const pintarA = () => {
+        const ef = esEfectivo(tpA.value);
+        if (selE) {
+          $('[data-efe]', el).hidden = !ef; $('[data-efe-hint]', el).hidden = !ef; $('[data-cta]', el).hidden = ef;
+          pintarOpcionesEfe(selE, $('[data-efe-hint]', el), { area: s.area_id, encargado: $('[name=asignado_id]', el).value, cuentaPrevia: s.cuenta_id, admin: true,
+            previo: selE.value || (s.efectivo_de === 'cuenta' ? 'cta:' + (s.cuenta_id || '') : s.efectivo_de || 'fondo') });
+        }
+        if (csA) $('[data-comp-pide-hint]', el).textContent = textoComprobante(csA.value, ef);
+      };
+      [tpA, $('[name=asignado_id]', el), selE, csA].forEach((x) => { if (x) x.addEventListener('change', pintarA); });
+      pintarA();
       const cajaBanco = $('#auBanco', el), cajaDocs = $('#auDocs', el);
       if (cajaBanco) banco = enlazarProvBanco($('[name=proveedor_nombre]', el), cajaBanco);
       if (cajaDocs) enlazarAdjuntos(el, cajaDocs, adj);
@@ -5912,7 +6014,8 @@ async function vSol(params) {
   const iconoDe = (m) => (m === 'text/xml' ? 'code' : m === 'application/pdf' ? 'file' : 'image');
   const fecha = (x) => `<small class="muted">${esc(fdt(x))}</small>`;
   if (s.puede_pagar) PEND.set('sol:' + s.id, { tipo: 'sol', id: s.id, area_id: s.area_id, concepto: s.concepto, categoria_id: s.categoria_id || '', proveedor_id: s.proveedor_id, monto: +s.monto || 0,
-    moneda: s.moneda || 'MXN', pide_comprobante: !!s.pide_comprobante, tipo_pago: s.tipo_pago || '', notas: s.nota_decision || s.notas || '', archivos: r.archivos.length, pago: r.pago,
+    moneda: s.moneda || 'MXN', pide_comprobante: !!s.pide_comprobante, pide_firma: !!s.pide_firma, efectivo_de: s.efectivo_de || '', efectivo_cta: s.efectivo_de === 'cuenta' && can('admin') ? s.cuenta_id || '' : '',
+    encargado_id: s.asignado_id || '', tipo_pago: s.tipo_pago || '', notas: s.nota_decision || s.notas || '', archivos: r.archivos.length, pago: r.pago,
     cobrar_a: s.cobrar_a || '', por_cobrar: +s.por_cobrar || 0, frecuencia: 'unica' });
   const enCurso = s.estatus === 'Solicitada' || s.estatus === 'Autorizada';
   const esMia = String(s.solicitante_id) === String(S.user.id);
@@ -5946,7 +6049,8 @@ async function vSol(params) {
         ${fila('Forma de pago', esc(s.tipo_pago))}
         ${fila('Cuenta', esc(ctaLabel(S.M.cta[s.cuenta_id])))}
         ${fila(esPrest(cxp) ? 'Abono al préstamo' : 'Anticipo o pago parcial de', cxp ? `${esc(cxp.concepto)}<br><small class="muted">${esPrest(cxp) ? `Te prestaron ${money(cxp.capital, cxp.moneda)} · has pagado ${money(cxp.pagado, cxp.moneda)} · debes ${money(cxp.saldo, cxp.moneda)}` : `Total ${money(cxp.total, cxp.moneda)} · pagado ${money(cxp.pagado, cxp.moneda)} · falta ${money(cxp.saldo, cxp.moneda)}`}</small>` : '')}
-        ${fila('Comprobante', s.estatus === 'Autorizada' && v15() ? (s.pide_comprobante ? (v160() && r.archivos.some((a) => TIPOS_COMPROBANTE.includes(a.tipo_doc) && !esXml(a.mime)) ? 'Ya viene adjunto' : 'Obligatorio al pagar') : 'No se pide') : '')}
+        ${fila('Efectivo', s.estatus === 'Autorizada' && v1200() && s.efectivo_de && esEfectivo(s.tipo_pago) ? esc(s.efectivo_de === 'fondo' ? 'Del fondo de ' + (nomUser(s.asignado_id) || 'quien paga') : s.efectivo_de === 'cuenta' ? 'De ' + ((S.M.cta[s.cuenta_id] || {}).alias || 'la caja') : 'Se lo dan aparte') : '')}
+        ${fila('Comprobante', s.estatus === 'Autorizada' && v1200() && s.pide_firma ? 'Firma de quien recibe (si se paga en efectivo)' : s.estatus === 'Autorizada' && v15() ? (s.pide_comprobante ? (v160() && r.archivos.some((a) => TIPOS_COMPROBANTE.includes(a.tipo_doc) && !esXml(a.mime)) ? 'Ya viene adjunto' : 'Obligatorio al pagar') : 'No se pide') : '')}
         ${fila('Al pagarse, avisar a', s.estatus === 'Autorizada' ? esc(nomDeu(s.avisar_id)) : '')}
         ${fila('Reembolso', s.estatus === 'Autorizada' && rbEncTxt(s) ? esc(rbEncTxt(s)) + '<br><small class="muted">Al registrarse el pago queda en «Por cobrar»</small>' : '')}
         ${fila('Notas', esc(s.notas).replace(/\n/g, '<br>'))}
@@ -7808,11 +7912,14 @@ const verTotales = () => !['registrador', 'solicitante'].includes(S.user.rol);
 const sinHistorial = () => S.user.rol === 'registrador';
 
 const sinPestanaSol = () => sinHistorial() && v15();
-const listaGastos = () => (sinHistorial() ? ['#/inicio', 'Inicio'] : ['#/gastos', 'Gastos']);
+
+const balanceOn = () => cobrarOn() && verTotales() && v1210();
+const nomLista = () => (balanceOn() ? 'Balance' : 'Gastos');
+const listaGastos = () => (sinHistorial() ? ['#/inicio', 'Inicio'] : ['#/gastos', nomLista()]);
 const esSolicitante = () => S.user.rol === 'solicitante';
 function navItems() {
   if (esSolicitante()) return [['inicio', '#/inicio', 'home', 'Inicio'], ['solicitudes', '#/solicitudes', 'inbox', 'Mis solicitudes']];
-  const n = [['inicio', '#/inicio', 'home', 'Inicio'], ['gastos', '#/gastos', 'list', 'Gastos'], ['pagos', '#/pagos', 'repeat', 'Pendientes'], ['solicitudes', '#/solicitudes', 'inbox', sinPestanaSol() ? 'Mis solicitudes' : 'Solicitudes']];
+  const n = [['inicio', '#/inicio', 'home', 'Inicio'], ['gastos', '#/gastos', 'list', nomLista()], ['pagos', '#/pagos', 'repeat', 'Pendientes'], ['solicitudes', '#/solicitudes', 'inbox', sinPestanaSol() ? 'Mis solicitudes' : 'Solicitudes']];
   if (sinHistorial()) n.splice(1, 1); 
   if (sinPestanaSol()) n.splice(1, 1); 
   if (cobrarOn() && verTotales()) n.push(['cobrar', '#/cobrar', 'cobrar', 'Por cobrar']);
@@ -7840,7 +7947,7 @@ function renderShell() {
         : sinHistorial() ? `<a href="#/pagos" data-nav="pagos">${ic('repeat')}<span>Pendientes</span></a>
       <button class="fab" id="fab" aria-label="Registrar">${ic('plus')}</button>
       <a href="#/solicitudes" data-nav="solicitudes">${ic('inbox')}<span>Solicitudes</span></a>`
-        : `<a href="#/gastos" data-nav="gastos">${ic('list')}<span>Gastos</span></a>
+        : `<a href="#/gastos" data-nav="gastos">${ic('list')}<span>${nomLista()}</span></a>
       ${can('registrador') ? `<button class="fab" id="fab" aria-label="Registrar">${ic('plus')}</button>` : ''}
       <a href="#/pagos" data-nav="pagos">${ic('repeat')}<span>Pendientes</span></a>`}
       <a href="#/mas" data-nav="mas">${ic('more')}<span>Más</span></a>

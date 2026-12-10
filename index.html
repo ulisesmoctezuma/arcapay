@@ -144,6 +144,9 @@ input[type=color]{width:56px;height:40px;border:1px solid var(--line);border-rad
 .rb-partes{margin:-4px 0 12px;gap:6px}.rb-partes button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;border-radius:999px}
 .rb-partes span{padding:5px 12px;font-size:12px;min-height:28px}.rb-partes button.on span{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
 .rb-partes button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dias-sem{margin:-4px 0 12px}.dias-sem .chips{gap:4px;flex-wrap:nowrap}.dias-sem button{flex:1 1 0;min-width:0;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;border-radius:999px}
+.dias-sem span{display:flex;justify-content:center;padding:5px 0;font-size:12px;min-height:32px;align-items:center}.dias-sem button.on span{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.dias-sem button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.dias-sem .hint{display:block;margin-top:6px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;background:var(--faint)}
 details.more{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
 details.more summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--accent);list-style:none;margin-bottom:12px}
@@ -932,7 +935,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.23.1';
+const APP_VERSION = '1.23.2';
 
 
 const API_APP = 23;
@@ -1076,6 +1079,34 @@ function parteReembolso(txt, monto) {
 }
 
 const PARTES_RB = ['', '2/3', '1/2', '1/3'];
+
+const DIAS_SEM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const diaSem = (ymd) => { const d = ymd ? new Date(ymd + 'T12:00:00') : null; return d && !isNaN(d) ? d.getDay() : -1; };
+const freqTxt = (r) => (r && r.frecuencia === 'semanal' && diaSem(r.proxima || r.fecha) >= 0 ? 'Cada ' + DIAS_SEM[diaSem(r.proxima || r.fecha)] : (r && FREQ[r.frecuencia]) || '');
+const diasSemana = () => `<div class="dias-sem" data-dias hidden><div class="chips" role="group" aria-label="Día de la semana">${[1, 2, 3, 4, 5, 6, 0].map((i) => `<button type="button" data-dia="${i}" aria-pressed="false" aria-label="${DIAS_SEM[i]}"><span>${['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][i]}</span></button>`).join('')}</div><small class="hint" data-dias-tx></small></div>`;
+function enlazarDiasSemana(el) {
+  const caja = $('[data-dias]', el), fr = $('[name=frecuencia]', el), fp = $('[name=proxima]', el);
+  if (!caja || !fr || !fp) return;
+  const pintar = () => {
+    caja.hidden = fr.value !== 'semanal';
+    const d = diaSem(fp.value);
+    $$('[data-dia]', caja).forEach((b) => { const on = +b.dataset.dia === d; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    $('[data-dias-tx]', caja).textContent = d >= 0 ? `Se repite cada ${DIAS_SEM[d]}, a partir del ${fdate(fp.value)}.` : 'Elige el día de la semana.';
+  };
+  $$('[data-dia]', caja).forEach((b) => b.addEventListener('click', () => {
+    
+    const hoy = today(), quiere = +b.dataset.dia;
+    let base = hoy;
+    if (fp.value && fp.value > hoy) { const f = new Date(fp.value + 'T12:00:00'); f.setDate(f.getDate() - ((f.getDay() + 6) % 7)); base = ymdOf(f) > hoy ? ymdOf(f) : hoy; }
+    const d = new Date(base + 'T12:00:00');
+    while (d.getDay() !== quiere) d.setDate(d.getDate() + 1);
+    fp.value = ymdOf(d);
+    fp.dispatchEvent(new Event('input', { bubbles: true })); fp.dispatchEvent(new Event('change', { bubbles: true }));
+    pintar();
+  }));
+  fr.addEventListener('change', pintar); fp.addEventListener('input', pintar); fp.addEventListener('change', pintar);
+  pintar();
+}
 const partesRb = () => `<div class="chips rb-partes" data-rb-partes role="group" aria-label="Parte que te reembolsan">${PARTES_RB.map((p) => `<button type="button" data-parte="${p}"><span>${p || 'Todo'}</span></button>`).join('')}</div>`;
 function enlazarPartesRb(caja, fp, alCambiar) {
   const marcar = () => $$('[data-parte]', caja).forEach((b) => b.classList.toggle('on', b.dataset.parte === fp.value.trim().replace(/\s+/g, '')));
@@ -2424,7 +2455,7 @@ function recItem(r) {
   return `<div class="ri">
     <div class="ri-date ${esc(r.estado)}">${cajaFecha(r.proxima || today())}</div>
     <div class="ri-main"><div class="ri-t">${esc(r.nombre)}</div>
-      <div class="ri-s">${esc([nomArea(r.area_id), FREQ[r.frecuencia] || '', r.responsable_id ? (esTarea(r) || conTarea(r) ? 'La hace ' : 'Lo paga ') + nomUser(r.responsable_id) : 'Sin encargado'].filter(Boolean).join(' · '))}</div>
+      <div class="ri-s">${esc([nomArea(r.area_id), freqTxt(r), r.responsable_id ? (esTarea(r) || conTarea(r) ? 'La hace ' : 'Lo paga ') + nomUser(r.responsable_id) : 'Sin encargado'].filter(Boolean).join(' · '))}</div>
       <div class="ri-tags"><span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span>${conTarea(r) ? `<span class="mini" data-ct>${ic('check')}tarea con pago</span>` : ''}${(esTarea(r) || v1130()) && r.hora ? `<span class="mini">${ic('clock')}${esc(horario(r))}</span>` : ''}${esTarea(r) && r.vuelo && v1120() ? `<span class="mini">${ic('avion')}${esc(vueloBonito(r.vuelo))}</span>` : ''}${!esTarea(r) && truthy(r.oculto) && verTotales() ? `<span class="mini">${ic('eyeoff')}sobre cerrado</span>` : ''}${rbEncMini(r)}${r.activo ? pedidoMini(recComoPend(r)) : ''}</div></div>
     <div class="ri-r">${montoFila(r)}</div>
     <div class="ri-act">${can('asistente') ? `<button class="btn sm ghost" data-edit-rec="${esc(r.id)}" aria-label="Editar">${ic('edit')}</button>` : ''}${esTarea(r) ? (can('registrador') && r.activo ? `<button class="btn sm" data-hecha="rec:${esc(r.id)}">Marcar hecha</button>` : '')
@@ -3074,7 +3105,7 @@ async function vGastoForm(params, q) {
     const a = areaSel();
     const keep = (n) => (fv(n) ? fv(n).value : '') || g[n] || '';
     const cats = S.cat.categorias.filter((c) => (c.activo || c.id === g.categoria_id) && enArea(c, a)).map((c) => ({ value: c.id, label: c.nombre })).sort((x, y) => x.label.localeCompare(y.label));
-    const rr = recs.filter((r) => !esTarea(r) && (r.activo || r.id === g.recurrente_id) && (!a || r.area_id === a)).map((r) => ({ value: r.id, label: `${r.nombre} · ${FREQ[r.frecuencia] || ''}` }));
+    const rr = recs.filter((r) => !esTarea(r) && (r.activo || r.id === g.recurrente_id) && (!a || r.area_id === a)).map((r) => ({ value: r.id, label: `${r.nombre} · ${freqTxt(r)}` }));
     
     if (g.recurrente_id && !rr.some((x) => x.value === g.recurrente_id)) rr.unshift({ value: g.recurrente_id, label: 'El pago que se encargó (ya hecho)' });
     const kc = keep('categoria_id'), kt = keep('cuenta_id'), kr = keep('recurrente_id');
@@ -3621,7 +3652,7 @@ async function modalVerPago(x) {
   const tarea = esTarea(x);
   const ct = conTarea(x);
   const quien = x.encargado_id ? (x.encargado_id === S.user.id ? (tarea || ct ? 'La haces tú' : 'Lo pagas tú') : (tarea || ct ? 'La hace ' : 'Lo paga ') + nomUser(x.encargado_id)) : '';
-  const cuando = [x.fecha ? fdate(x.fecha) : '', (tarea || v1130()) && x.hora ? horario(x) : '', quien, x.frecuencia && x.frecuencia !== 'unica' ? FREQ[x.frecuencia] || '' : ''].filter(Boolean);
+  const cuando = [x.fecha ? fdate(x.fecha) : '', (tarea || v1130()) && x.hora ? horario(x) : '', quien, x.frecuencia && x.frecuencia !== 'unica' ? freqTxt(x) : ''].filter(Boolean);
   
   const yaComp = !tarea && v160() && (x.tipo === 'sol' || x.frecuencia === 'unica') && docs.some((a) => TIPOS_COMPROBANTE.includes(a.tipo_doc) && !esXml(a.mime));
   modal({
@@ -4354,6 +4385,7 @@ async function formPago(r, pre) {
       ${v160() ? `<label class="chk" data-sin-tope><input type="checkbox" name="oculto" ${truthy(r.oculto) ? 'checked' : ''}><span><b>Sobre cerrado</b><small>Quien lo entrega no ve el monto, ni en la app ni en sus correos</small></span></label>` : ''}
       <div class="grid2 stack"><label class="fld"><span>${ct ? '¿Para qué día? *' : 'Fecha de pago ordenada *'}</span><input type="date" name="proxima" value="${esc(r.proxima || '')}"></label>
         <label class="fld"><span>¿Se repite?</span><select name="frecuencia">${opts(S.cat.frecuencias.map((x) => ({ value: x, label: x === 'unica' ? 'No, es una sola vez' : FREQ[x] })), r.frecuencia)}</select></label></div>
+      ${diasSemana()}
       ${v1130() ? `<label class="fld"><span>¿A qué hora?</span><select name="horario">${opts([{ value: '', label: 'En el transcurso del día' }, { value: 'exacta', label: 'A una hora exacta' }, { value: 'rango', label: 'Entre una hora y otra' }], r.hora_fin ? 'rango' : r.hora ? 'exacta' : '')}</select></label>
       <div class="grid2 stack" data-horas${r.hora ? '' : ' hidden'}><label class="fld"><span data-hl>${r.hora_fin ? 'Desde' : 'Hora'}</span><input type="time" name="hora" value="${esc(r.hora || '')}"></label>
         <label class="fld" data-hfin${r.hora_fin ? '' : ' hidden'}><span>Hasta</span><input type="time" name="hora_fin" value="${esc(r.hora_fin || '')}"></label></div>` : ''}
@@ -4489,6 +4521,7 @@ async function formPago(r, pre) {
     onMount: (el, cerrar) => {
       const q = (k) => $(`[name=${k}]`, el);
       if (nuevo) enlazarCualEncargo(el, cerrar, ct ? 'tarea' : 'pago');
+      enlazarDiasSemana(el); 
       const qp = $('[data-quitar-pago]', el); if (qp) qp.addEventListener('click', () => cambiarEncargo(el, cerrar, 'tarea')); 
       if (v1110()) listaP = listaEditor(el, r.lista, { precios: v1160() });
       if (v1130()) {
@@ -4717,6 +4750,7 @@ async function formTarea(r, pre) {
       <details class="more" ${r.frecuencia && r.frecuencia !== 'unica' ? 'open' : ''}><summary>Más detalles</summary>
         <div class="grid2 stack"><label class="fld"><span>¿Se repite?</span><select name="frecuencia">${opts(S.cat.frecuencias.map((x) => ({ value: x, label: x === 'unica' ? 'No, es una sola vez' : FREQ[x] })), r.frecuencia)}</select></label>
           <label class="fld"><span>Recordar con (días)</span><input name="anticipacion" type="number" min="1" max="28" value="${esc(r.anticipacion || 1)}"></label></div>
+        ${diasSemana()}
         ${nuevo ? '' : `<label class="chk"><input type="checkbox" name="activo" ${r.activo !== false ? 'checked' : ''}><span>Activa</span></label>`}
         ${S.cat.config.calendario === 'si' ? '<p class="hint">También se agenda en tu Google Calendar.</p>' : ''}
       </details>
@@ -4754,6 +4788,7 @@ async function formTarea(r, pre) {
       if (v1110()) listaT = listaEditor(el, r.lista);
       if (v1120()) enlazarHorario(el);
       if (nuevo) enlazarCualEncargo(el, cerrar, 'tarea');
+      enlazarDiasSemana(el); 
       
       const cp = $('[data-con-pago]', el); if (cp) cp.addEventListener('click', () => cambiarEncargo(el, cerrar, 'pago', v1220() ? { con_tarea: true } : null));
       const pintarQuien = () => {

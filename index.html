@@ -932,10 +932,10 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.22.0';
+const APP_VERSION = '1.23.0';
 
 
-const API_APP = 22;
+const API_APP = 23;
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -1401,6 +1401,7 @@ const v1190 = () => !!S.cat && +(S.cat.api || 0) >= 19;
 const v1200 = () => !!S.cat && +(S.cat.api || 0) >= 20;
 const v1210 = () => !!S.cat && +(S.cat.api || 0) >= 21;
 const v1220 = () => !!S.cat && +(S.cat.api || 0) >= 22;
+const v1230 = () => !!S.cat && +(S.cat.api || 0) >= 23;
 
 const conTarea = (x) => !!x && !esTarea(x) && v1220() && truthy(x.con_tarea);
 
@@ -5740,6 +5741,7 @@ function modalCuenta(c) {
         : c.camino ? `<p class="hint" style="margin:0 0 12px">De lo que falta, ${money(c.camino, c.moneda)} ya ${c.camino === c.saldo ? 'está' : 'están'} en camino (pedido o encargado, aún sin pagar)${c.por_encargar > 0 ? ` y ${money(c.por_encargar, c.moneda)} todavía no se encargan` : ''}.</p>`
           : '<p class="hint" style="margin:0 0 12px">De lo que falta todavía no hay nada pedido ni encargado.</p>'}
       ${c.notas ? `<p class="hint" style="margin:0 0 12px">Notas: ${esc(c.notas)}</p>` : ''}
+      ${c.cobrar_a && nomDeu(c.cobrar_a) ? `<p class="hint" data-cx-rb style="margin:0 0 12px">Te reembolsa ${esc(nomDeu(c.cobrar_a))}: ${esc(c.rb_parte && !/^[\d.]+$/.test(c.rb_parte) ? c.rb_parte + ', ' : '')}${money(c.reembolso, c.moneda)} de ${money(c.total, c.moneda)}. Cada pago queda por cobrar en su parte.</p>` : ''}
       <div class="fld" style="margin-bottom:0"><span>Pagos de esta cuenta</span>${c.pagos.length ? `<div class="cx-l">${c.pagos.map(fila).join('')}</div>` : '<p class="hint" style="margin:0">Todavía no tiene pagos.</p>'}</div>`,
     actions: [puede ? { label: 'Editar', onClick: () => { modalCuentaEditar(c); } } : null, '|', { label: 'Volver', cls: 'ghost' },
       puede && c.estado === 'Abierta' ? { label: 'Encargar pago', cls: 'primary', onClick: () => {
@@ -5748,13 +5750,67 @@ function modalCuenta(c) {
   });
 }
 
+const rbCuentaOn = () => v1230() && cobrarOn() && verTotales();
+function cajaRbCuenta(c) {
+  const id = c.cobrar_a && nomDeu(c.cobrar_a) ? c.cobrar_a : '', parte = id ? String(c.rb_parte || '') : '';
+  const val = /^[\d.]+$/.test(parte) ? fmtMonto(+parte) : parte;
+  return `<div class="rb-box" data-rb>
+      <label class="chk"><input type="checkbox" name="reembolsable" ${id ? 'checked' : ''}><span><b>Me lo reembolsan</b><small>Una parte la ponen otros (tus socios) y te la van a pagar</small></span></label>
+      <div data-rb-campos ${id ? '' : 'hidden'}>
+        <div class="grid2 stack">
+          <label class="fld"><span>¿Quién te lo reembolsa? *</span><input name="cobrar_nombre" list="dlDeuCx" maxlength="120" autocomplete="off"${MAY()} placeholder="Escribe o elige" value="${esc(nomDeu(id))}"></label>
+          <label class="fld"><span>¿Cuánto te reembolsa?</span><input name="rb_parte" inputmode="decimal" placeholder="Todo" value="${esc(val)}"></label>
+        </div>
+        ${partesRb()}
+        <datalist id="dlDeuCx">${S.cat.contactos.filter((x) => x.activo || x.id === id).map((x) => `<option value="${esc(x.nombre)}">`).join('')}</datalist>
+        <p class="hint" data-rb-hint></p>
+      </div></div>`;
+}
+
+function enlazarRbCuenta(el, c, leerTotal, mon) {
+  const caja = $('[data-rb]', el);
+  if (!caja) return null;
+  const chk = $('[name=reembolsable]', caja), fn = $('[name=cobrar_nombre]', caja), fp = $('[name=rb_parte]', caja);
+  const id0 = c.cobrar_a && nomDeu(c.cobrar_a) ? c.cobrar_a : '';
+  const pintar = () => {
+    $('[data-rb-campos]', caja).hidden = !chk.checked;
+    const t = leerTotal(), rp = parteReembolso(fp.value, t), pc = fp.value.trim() ? rp.n : t;
+    $('[data-rb-hint]', caja).textContent = rp.mal ? rp.mal : pc > t ? 'No puede ser mayor al total de la cuenta.'
+      : `${rp.parte ? rp.parte + ' de ' + money(t, mon) + ': te' : 'De ' + money(t, mon) + ', te'} reembolsan ${money(pc, mon)}${pc < t ? ` y ${money(t - pc, mon)} cuentan como gasto tuyo` : ''}. Se aplica a sus pagos, los ya hechos y los que vengan.`;
+  };
+  chk.addEventListener('change', () => { pintar(); if (chk.checked && !fn.value) fn.focus(); });
+  fp.addEventListener('input', pintar);
+  fp.addEventListener('blur', () => { const r = parteReembolso(fp.value, 0); if (!r.parte) fp.value = r.n ? fmtMonto(r.n) : ''; });
+  enlazarPartesRb(caja, fp, pintar);
+  pintar();
+  return {
+    pintar,
+    leer: () => {
+      const d = { cobrar_a: '' };
+      if (!chk.checked) return d;
+      const nombre = fn.value.trim(), t = leerTotal(), rp = parteReembolso(fp.value, t);
+      if (!nombre) { fn.focus(); throw new Error('Escribe quién te lo va a reembolsar'); }
+      if (rp.mal) { fp.focus(); throw new Error(rp.mal); }
+      if (!rp.parte && rp.n > t) { fp.focus(); throw new Error('Lo que te reembolsan no puede ser mayor al total de la cuenta'); }
+      const hit = buscarDeudor(nombre);
+      if (id0 && nombre.toLowerCase() === nomDeu(id0).toLowerCase()) d.cobrar_a = id0;
+      else if (hit) d.cobrar_a = hit.id;
+      else { delete d.cobrar_a; d.cobrar_nombre = nombre; }
+      d.rb_parte = rp.parte || (rp.n > 0 ? String(rp.n) : '');
+      return d;
+    }
+  };
+}
+
 function modalCuentaEditar(c) {
+  let rb = null; 
   const guardar = async (cambios, aviso) => { await api('porpagar.save', { cuenta: Object.assign({ id: c.id }, cambios) }); toast(aviso); router(); };
   modal({
     title: 'Editar cuenta por pagar',
     body: `<label class="fld"><span>Descripción *</span><input name="concepto" maxlength="200"${MAY()} value="${esc(c.concepto)}"></label>
       <label class="fld"><span>Total de la cotización *</span><div class="money-in"><input name="total" inputmode="decimal" value="${esc(fmtMonto(c.total))}"><select disabled aria-label="Moneda"><option>${esc(c.moneda)}</option></select></div></label>
       <label class="fld"><span>Notas</span><textarea name="notas" rows="2" maxlength="500" placeholder="Qué incluye, con quién se acordó…">${esc(c.notas || '')}</textarea></label>
+      ${rbCuentaOn() ? cajaRbCuenta(c) : ''}
       <p class="hint">${c.estado === 'Cerrada' ? 'Está cerrada: ya no cuenta en lo que falta por pagar.' : 'Si ya no se va a pagar lo que falta, ciérrala: deja de contar en «Por pagar» y sus pagos se conservan.'}</p>
       <p class="err"></p>`,
     actions: [can('admin') ? { label: 'Quitar', cls: 'danger', onClick: async () => {
@@ -5770,11 +5826,13 @@ function modalCuentaEditar(c) {
         const v = (k) => $(`[name=${k}]`, el).value.trim(), total = parseMonto(v('total'));
         if (!v('concepto')) throw new Error('Escribe la descripción');
         if (!(total > 0)) throw new Error('Escribe el total de la cotización');
-        await guardar({ concepto: v('concepto'), total, notas: v('notas') }, 'Cuenta guardada');
+        await guardar(Object.assign({ concepto: v('concepto'), total, notas: v('notas') }, rb ? rb.leer() : {}), 'Cuenta guardada');
       } }].filter(Boolean),
     onMount: (el) => {
       const ft = $('[name=total]', el);
       ft.addEventListener('blur', () => { const n = parseMonto(ft.value); ft.value = n ? fmtMonto(n) : ''; });
+      rb = enlazarRbCuenta(el, c, () => parseMonto(ft.value), c.moneda);
+      ft.addEventListener('input', () => { if (rb) rb.pintar(); });
       el.addEventListener('input', () => { $('.err', el).textContent = ''; });
     }
   });

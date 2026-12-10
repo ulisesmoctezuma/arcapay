@@ -932,7 +932,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.23.0';
+const APP_VERSION = '1.23.1';
 
 
 const API_APP = 23;
@@ -5030,7 +5030,12 @@ async function avisarGasto(gastoId) {
 
 function modalAvisar(o) {
   const g = o.gasto, av = o.aviso, con = av ? av.contacto : null;
-  const envia = (o.archivos || []).filter((a) => !esXml(a.mime));
+  
+  
+  
+  const docs = (o.archivos || []).filter((a) => !esXml(a.mime));
+  const sello = !av && g.estatus === 'Pagado' ? { id: 'sello', tipo_doc: 'Comprobante con sello «' + (sobreOculto(g) ? 'Entregado' : 'Pagado') + '»', sello: true } : null;
+  const envia = !sello ? docs : docs.every((a) => a.tipo_doc === 'Firma de recibido') ? [sello].concat(docs) : docs.concat([sello]);
   const personas = (S.cat.contactos || []).filter((c) => c.activo && c.telefono);
   let archivo = null, blob = null, nombreArch = '';
   const marcar = async (estado) => { if (av && av.estado !== estado) { try { await api('avisos.resolver', { id: av.id, estado }); } catch (e) { toast(e.message, 'err'); } } };
@@ -5039,7 +5044,7 @@ function modalAvisar(o) {
     body: `${!con && personas.length ? `<label class="fld"><span>¿A quién?</span><select name="para">${opts(personas.map((c) => ({ value: c.id, label: c.nombre })), '', 'Lo elijo en WhatsApp')}</select></label>` : ''}
       <label class="fld"><span>Mensaje (puedes editarlo)</span><textarea name="txt" rows="5">${esc(textoAviso(av ? mensajeAviso(av.mensaje, envia.length > 0) : envia.length ? COMPARTE_DEF : COMPARTE_SIN, g))}</textarea></label>
       ${envia.length ? `<div class="fld"><span>Comprobante que se envía</span>
-        ${envia.length > 1 ? `<select name="arch">${opts(envia.map((a) => ({ value: a.id, label: `${a.tipo_doc} · ${kb(a.bytes)}` })), envia[0].id)}</select>` : `<p style="margin:0;font-size:14px">${esc(envia[0].tipo_doc)} · ${kb(envia[0].bytes)}</p>`}
+        ${envia.length > 1 ? `<select name="arch">${opts(envia.map((a) => ({ value: a.id, label: a.sello ? a.tipo_doc : `${a.tipo_doc} · ${kb(a.bytes)}` })), envia[0].id)}</select>` : `<p style="margin:0;font-size:14px">${esc(envia[0].tipo_doc)}${envia[0].sello ? '' : ' · ' + kb(envia[0].bytes)}</p>`}
         <p class="hint" id="avEstado">Preparando el comprobante…</p></div>` : '<p class="hint">Este pago no tiene comprobante: se envía solo el mensaje.</p>'}
       <p class="err"></p>`,
     actions: [
@@ -5076,9 +5081,9 @@ function modalAvisar(o) {
       const preparar = async (id) => {
         archivo = null; bCon.disabled = true; estado.textContent = 'Preparando el comprobante…';
         try {
-          const d = await api('files.get', { id });
-          blob = b64Blob(d.data, d.mime); nombreArch = d.nombre;
-          const f = new File([blob], d.nombre, { type: d.mime });
+          let f;
+          if (id === 'sello') { f = await reciboDeGasto(g, o.archivos); blob = f; nombreArch = f.name; }
+          else { const d = await api('files.get', { id }); blob = b64Blob(d.data, d.mime); nombreArch = d.nombre; f = new File([blob], d.nombre, { type: d.mime }); }
           if (navigator.canShare && navigator.canShare({ files: [f] })) {
             archivo = f; bCon.disabled = false;
             estado.textContent = (con ? `Al enviar, elige WhatsApp y el chat de ${con.nombre}.` : 'Al enviar, elige WhatsApp y el chat.') + ' El mensaje también queda copiado, por si hay que pegarlo.';
@@ -7920,12 +7925,13 @@ async function reciboPng(info) {
   try { await Promise.all(['400', '500', '700'].map((p) => document.fonts.load(`${p} 20px Montserrat`))); } catch (e) {  }
   const W = 1080, P = 72, firmaImg = info.firma ? await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = info.firma.url; }) : null;
   const area = S.M.area[info.area_id] || {}, logoImg = area.logo ? await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = area.logo; }) : null;
-  const g = info.gasto || {}, cuando = new Date();
+  
+  const g = info.gasto || {}, cuando = info.cuando === undefined ? new Date() : info.cuando;
   const filas = [
-    ['Fecha', `${fdate(g.fecha || today())} · ${cuando.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`],
+    ['Fecha', fdate(g.fecha || today()) + (cuando ? ' · ' + cuando.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }) : '')],
     info.proveedor ? ['Para', info.proveedor] : null,
     info.tipo_pago ? [info.sobre ? 'Forma de entrega' : 'Forma de pago', info.tipo_pago] : null,
-    [info.sobre ? 'Entregó' : 'Pagó', primerNom(S.user.nombre) || S.user.usuario],
+    [info.sobre ? 'Entregó' : 'Pagó', info.pago || primerNom(S.user.nombre) || S.user.usuario],
     g.id ? ['Folio', String(g.id)] : null,
   ].filter(Boolean);
   const c = document.createElement('canvas'); c.width = W; c.height = 10;
@@ -7980,7 +7986,20 @@ async function reciboPng(info) {
   x.font = F('400', 24); x.fillStyle = SUAVE; x.textAlign = 'center';
   x.fillText('Generado con ARCAPAY', W / 2, H - 92);
   const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
-  return new File([blob], `Recibo ${today()}.png`, { type: 'image/png' });
+  return new File([blob], `Comprobante ${g.fecha || today()}.png`, { type: 'image/png' });
+}
+
+async function reciboDeGasto(g, archivos) {
+  const fa = (archivos || []).find((a) => a.tipo_doc === 'Firma de recibido' && /^image\x2F/.test(a.mime || ''));
+  let firma = null;
+  if (fa) {
+    try { const d = await api('files.get', { id: fa.id }); firma = { url: URL.createObjectURL(b64Blob(d.data, d.mime)), firma: '' }; } catch (e) { firma = null; }
+  }
+  const t = g.creado ? new Date(String(g.creado).replace(' ', 'T')) : null;
+  try {
+    return await reciboPng({ concepto: g.concepto, monto: g.monto, moneda: g.moneda || 'MXN', sobre: sobreOculto(g), area_id: g.area_id, proveedor: nomProv(g.proveedor_id),
+      tipo_pago: g.tipo_pago, firma, gasto: g, pago: primerNom(nomUser(g.creado_por)) || '', cuando: t && !isNaN(t) ? t : null });
+  } finally { if (firma) URL.revokeObjectURL(firma.url); }
 }
 async function compartirRecibo(info) {
   const f = await reciboPng(info);

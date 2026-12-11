@@ -446,6 +446,12 @@ a.cx-p{color:inherit;text-decoration:none}
 .lst-ver{list-style:none;margin:0;padding:0}
 .lst-v{display:grid;grid-template-columns:52px 1fr;grid-template-areas:"f n" "f b";column-gap:12px;row-gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .lst-v:first-child{border-top:0}
+.seg-i>svg:first-child{flex:none;width:20px;height:20px;color:var(--accent);margin-right:2px}.seg-i .li-main small{display:block}.seg-s{flex:none;margin-left:auto;padding-left:8px}
+.seg-eb{display:flex;align-items:center;gap:6px}.seg-eb svg{width:16px;height:16px}.seg-m{flex:none;font-weight:600;white-space:nowrap;margin-left:auto;padding-left:8px}
+.lst-g{list-style:none;margin:0;padding:0}.lst-g li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.35}
+.lst-g li:first-child{border-top:0}.lst-g li>svg{flex:none;width:16px;height:16px}.lst-g li>b{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}
+.lst-g li>small{flex:none;color:var(--muted);font-size:13px;white-space:nowrap}.lst-g .g-ok>svg{color:var(--ok)}.lst-g .g-no>svg{color:var(--warn)}.lst-g .g-sin>svg{color:var(--muted)}
+.lst-gh{margin:14px 0 2px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.lst-gh:first-of-type{margin-top:6px}
 .lst-v>.lst-f{grid-area:f;align-self:start}
 .lst-v>.lst-n{grid-area:n;display:grid;gap:2px}
 .lst-v>.lst-n b{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
@@ -938,10 +944,10 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.23.3';
+const APP_VERSION = '1.25.0';
 
 
-const API_APP = 23;
+const API_APP = 25;
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -983,6 +989,9 @@ const ICONS = {
   clip: '<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  minus: '<path d="M5 12h14"/>',
+  salud: '<path d="M19.5 12.6 12 20l-7.5-7.4A4.8 4.8 0 0 1 12 6a4.8 4.8 0 0 1 7.5 6.6z"/><path d="M5 12h3l1.5-2.5 2.5 5 1.5-2.5h5"/>',
+  garantia: '<path d="M12 3 4.5 6v5.5c0 4.4 3.1 8.1 7.5 9.5 4.4-1.4 7.5-5.1 7.5-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.3-4.4"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
@@ -1436,6 +1445,8 @@ const v1200 = () => !!S.cat && +(S.cat.api || 0) >= 20;
 const v1210 = () => !!S.cat && +(S.cat.api || 0) >= 21;
 const v1220 = () => !!S.cat && +(S.cat.api || 0) >= 22;
 const v1230 = () => !!S.cat && +(S.cat.api || 0) >= 23;
+const v1240 = () => !!S.cat && +(S.cat.api || 0) >= 24;
+const v1250 = () => !!S.cat && +(S.cat.api || 0) >= 25;
 
 const conTarea = (x) => !!x && !esTarea(x) && v1220() && truthy(x.con_tarea);
 
@@ -2689,6 +2700,13 @@ async function vInicio(_, q) {
   if (vs < 0) alVer.push(`<div class="alert warn">${ic('alert')}<span>El servidor ya es la versión ${esc(S.cat.version)} y esta pantalla sigue en la ${APP_VERSION}. ${IS_GAS ? 'Reemplaza también <b>Index.html</b> en Apps Script.' : 'Sube el <b>index.html</b> y el <b>sw.js</b> nuevos a GitHub; si ya lo hiciste, cierra la app y vuelve a abrirla.'}</span></div>`);
   const pm = d.pidenMonto || {};
   if (pm.n) al.push(`<a class="alert warn" href="#/pagos" id="aPiden">${ic('monto')}<span>${pm.n === 1 ? `<b>${esc(String(pm.nombre || '').trim().split(/\s+/)[0] || 'Quien paga')}</b> pidió el monto de ${esc(pm.concepto)}` : `<b>${plural(pm.n, 'pago')}</b> esperan que pongas el monto`}</span>${ic('chevR')}</a>`);
+  
+  const pv = v1250() && can('admin') ? (d.porVencer || []) : [];
+  if (pv.length) {
+    const x0 = pv[0], ya = pv.filter((y) => y.dias < 0).length;
+    al.push(pv.length === 1 ? `<a class="alert warn" id="aVence" href="#/${x0.clase}/${esc(x0.id)}">${ic(x0.clase === 'poliza' ? tipoPol(x0.tipo)[1] : 'garantia')}<span>${x0.clase === 'poliza' ? 'La póliza' : 'La garantía de'} <b>${esc(x0.nombre)}</b> ${esc(venceFrase(x0.dias, x0.vence))}</span>${ic('chevR')}</a>`
+      : `<a class="alert warn" id="aVence" href="#/seguros${pv.every((y) => y.clase === 'garantia') ? '?ver=garantias' : ''}">${ic('shield')}<span><b>${plural(pv.length, 'póliza o garantía', 'pólizas y garantías')}</b> por vencer${ya ? ` (${ya === 1 ? '1 ya venció' : ya + ' ya vencieron'})` : ''}</span>${ic('chevR')}</a>`);
+  }
   if (d.avisos) al.push(`<a class="alert warn" href="#" id="aAvisos">${ic('send')}<span><b>${plural(d.avisos, 'aviso')}</b> por enviar por WhatsApp</span>${ic('chevR')}</a>`);
   if (ds.porAutorizar) al.push(`<a class="alert warn" href="#/solicitudes?e=Solicitada">${ic('inbox')}<span><b>${plural(ds.porAutorizar, 'solicitud', 'solicitudes')}</b> de pago por autorizar</span>${ic('chevR')}</a>`);
   if (ds.porPagar && !d.porHacer) al.push(`<a class="alert warn" href="#/solicitudes?e=Autorizada">${ic('send')}<span><b>${plural(ds.porPagar, 'pago')}</b> que te encargaron hacer</span>${ic('chevR')}</a>`);
@@ -3309,6 +3327,22 @@ async function vGastoForm(params, q) {
 }
 
 
+function listaGastoCard(l) {
+  const grupos = [
+    { e: 'ok', t: 'Comprado', cls: 'g-ok', icon: 'check' },
+    { e: 'no', t: 'No había', cls: 'g-no', icon: 'x' },
+    { e: '', t: 'Sin marcar', cls: 'g-sin', icon: 'minus' }
+  ].map((x) => Object.assign(x, { items: l.filter((i) => (i.estado || '') === x.e) })).filter((x) => x.items.length);
+  const ok = l.filter((i) => i.estado === 'ok').length;
+  const res = [`Compró ${ok} de ${l.length}`].concat(grupos.filter((x) => x.e !== 'ok').map((x) => `${x.t.toLowerCase()}: ${x.items.length}`)).join(' · ');
+  const fila = (i, x) => `<li class="${x.cls}">${ic(x.icon)}<b>${esc(i.nombre)}</b><small>${esc(cantTxt(i.c, i.u))}</small></li>`;
+  return `<section class="card" id="lsCard">
+      <div class="card-h"><h3>Lista de compras</h3><span class="tag ${ok === l.length ? 'ok' : 'warn'}">${ok} de ${l.length}</span></div>
+      <p class="hint" style="margin:0 0 4px" data-ls-res>${esc(res)}.</p>
+      ${grupos.map((x) => `${grupos.length > 1 ? `<h4 class="lst-gh">${x.t} (${x.items.length})</h4>` : ''}<ul class="lst-g" data-ls="${x.e || 'sin'}">${x.items.map((i) => fila(i, x)).join('')}</ul>`).join('')}
+    </section>`;
+}
+
 async function vGasto(params) {
   const ok = guard();
   const id = params[0];
@@ -3357,6 +3391,8 @@ async function vGasto(params) {
       <div class="rb-nums"><div><span>Total</span><b>${money(cx.total, cx.moneda)}</b></div><div><span>Pagado</span><b>${money(cx.pagado, cx.moneda)}</b></div><div><span>Falta</span><b>${money(cx.saldo, cx.moneda)}</b></div></div>
       <div class="prog" style="margin-bottom:0"><i style="width:${cx.total > 0 ? Math.min(100, cx.pagado / cx.total * 100).toFixed(1) : 0}%"></i></div>
     </section>` : '';
+  
+  const lsCard = v1240() && Array.isArray(g.lista) && g.lista.length ? listaGastoCard(g.lista) : '';
   view(`<a class="back" href="${listaGastos()[0]}">${ic('chevL')}${listaGastos()[1]}</a>
     <div class="form-cols"><div>
     <section class="card">
@@ -3372,10 +3408,11 @@ async function vGasto(params) {
         ${g.puede_editar ? `<a class="btn sm" href="#/gasto/${esc(g.id)}/editar">${ic('edit')}Editar</a>` : ''}
         ${can('asistente') && g.estatus === 'Pagado' ? `<button class="btn sm" id="bCompartir">${ic('share')}Compartir</button>` : ''}
         ${can('registrador') && !sobreOculto(g) ? `<a class="btn sm" href="#/gasto/nuevo?dup=${esc(g.id)}">${ic('dup')}Duplicar</a>` : ''}
+        ${segurosOn() && can('admin') && !sobreOculto(g) ? `<button class="btn sm" id="bGarantia">${ic('garantia')}Garantía</button>` : ''}
         ${can('admin') ? `<button class="btn sm ghost danger fin" id="bDel">${ic('trash')}Eliminar</button>` : ''}
       </div>
     </section>
-    ${cxCard}${avCard}${rbCard}${prCard}</div>
+    ${lsCard}${cxCard}${avCard}${rbCard}${prCard}</div>
     <section class="card">
       <dl class="kv">
         ${fila('Proveedor', prov ? `${esc(prov.nombre)}${prov.rfc ? `<br><small class="muted">${esc(prov.rfc)}</small>` : ''}` : '')}
@@ -3417,6 +3454,8 @@ async function vGasto(params) {
     try { await api('gastos.delete', { id: g.id }); toast('Registro eliminado'); go('#/gastos', true); } catch (e) { toast(e.message, 'err'); }
   });
   const ba = $('#bAvisar'); if (ba) ba.addEventListener('click', () => modalAvisar({ gasto: g, archivos: r.archivos, aviso: av }));
+  
+  const bga = $('#bGarantia'); if (bga) bga.addEventListener('click', () => formGarantia(null, { articulo: g.concepto, tienda: prov ? prov.nombre : '', compra: g.fecha, monto: g.monto, moneda: g.moneda, area_id: g.area_id, gasto_id: g.id }));
   const bsh = $('#bCompartir'); if (bsh) bsh.addEventListener('click', () => modalAvisar({ gasto: g, archivos: r.archivos, aviso: null }));
   const lc = $('#lCta');
   if (lc) lc.addEventListener('click', (ev) => {
@@ -4564,6 +4603,7 @@ async function formPago(r, pre) {
         d.avisar_msj = !cid || msj === suyo || (!suyo && (v159() ? esAvisoDef(msj) : msj === (S.cat.config.aviso_def || ''))) ? '' : msj;
       }
       const res = await api('rec.save', { rec: d });
+      if (nuevo && pre && typeof pre.alGuardar === 'function') { try { await pre.alGuardar(res.rec); } catch (e) { toast(e.message, 'err'); } } 
       let fallos = 0;
       for (const f of nuevosDocs) { try { await subirArchivo(res.rec.id, f); } catch (e) { fallos++; toast(`No se subió ${f.name}: ${e.message}`, 'err'); } }
       nuevosDocs.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
@@ -5614,6 +5654,290 @@ function modalReporte(pre) {
       });
       botones();
       cargar();
+    }
+  });
+}
+
+
+
+
+
+const segurosOn = () => v1250() && !!S.cat.seguros && !!S.cat.seguros.ver && !esSolicitante();
+const TIPOS_POL = { auto: ['Auto', 'car'], gmm: ['Gastos médicos mayores', 'salud'], vida: ['Vida', 'shield'], hogar: ['Hogar', 'home'], otro: ['Otro seguro', 'shield'] };
+const FORMAS_POL = { anual: 'Anual', semestral: 'Semestral', trimestral: 'Trimestral', mensual: 'Mensual' };
+const PAGOS_AL_ANO = { anual: 1, semestral: 2, trimestral: 4, mensual: 12 };
+const tipoPol = (t) => TIPOS_POL[t] || TIPOS_POL.otro;
+const nomSeguro = (x) => (x.clase === 'poliza' ? x.nombre || x.aseguradora || 'Póliza' : x.articulo);
+
+function venceFrase(dias, v) {
+  if (dias === null || dias === undefined || !v) return 'sin fecha de vencimiento';
+  if (dias < 0) return 'venció ' + cuandoTxt(v);
+  if (dias === 0) return 'vence hoy';
+  if (dias === 1) return 'vence mañana';
+  return 'vence en ' + plural(dias, 'día');
+}
+
+function venceTag(x) {
+  const v = x.clase === 'poliza' ? x.fin : x.vence, d = x.dias;
+  if (!v) return '<span class="tag">Sin vencimiento</span>';
+  if (d < 0) return `<span class="tag danger">${x.clase === 'poliza' ? 'Vencida' : 'Ya venció'}</span>`;
+  if (d <= 30) return `<span class="tag warn">${esc(venceFrase(d, v).replace(/^v/, 'V'))}</span>`;
+  return `<span class="tag ok">${x.clase === 'poliza' ? 'Vigente' : 'Con garantía'}</span>`;
+}
+function seguroSub(x, conTipo = true) {
+  if (x.clase === 'poliza') return [conTipo ? tipoPol(x.tipo)[0] : '', x.nombre ? x.aseguradora : '', x.numero ? 'No. ' + x.numero : ''].filter(Boolean).join(' · ');
+  return [[x.marca, x.modelo].filter(Boolean).join(' '), x.tienda].filter(Boolean).join(' · ');
+}
+function seguroItem(x) {
+  const p = x.clase === 'poliza', v = p ? x.fin : x.vence, pg = p && x.pago;
+  return `<a class="li seg-i" href="#/${p ? 'poliza' : 'garantia'}/${esc(x.id)}" data-seg="${esc(x.id)}">${ic(p ? tipoPol(x.tipo)[1] : 'garantia')}
+    <div class="li-main"><b>${esc(nomSeguro(x))}</b>${seguroSub(x) ? `<small>${esc(seguroSub(x))}</small>` : ''}
+      ${v ? `<small>${p ? 'Vigente hasta el' : 'Garantía hasta el'} ${esc(fdate(v))}</small>` : ''}
+      ${pg && pg.tipo === 'rec' && pg.proxima ? `<small data-prox>Próximo pago: ${money(pg.monto, pg.moneda)}, ${esc(cuandoTxt(pg.proxima))}</small>` : ''}</div>
+    <div class="seg-s">${venceTag(x)}</div>${ic('chevR', 'muted')}</a>`;
+}
+async function vSeguros(_, q) {
+  const ok = guard();
+  if (!segurosOn()) return go('#/inicio', true);
+  const ver = q.ver === 'garantias' ? 'garantias' : 'polizas', adm = can('admin');
+  view(`<header class="ph nw"><div><h1>Pólizas y garantías</h1><p class="sub">${adm ? 'Tus seguros con su pago y sus documentos, y las garantías de lo que compras' : 'Las que te compartieron, para consultarlas'}</p></div>
+      ${adm ? `<div class="ph-actions"><button class="btn sm primary" id="bNuevoSeg">${ic('plus')}<span>${ver === 'garantias' ? 'Nueva garantía' : 'Nueva póliza'}</span></button></div>` : ''}</header>
+    <nav class="tabs"><a href="#/seguros" class="${ver === 'polizas' ? 'on' : ''}" id="tPol">Pólizas</a><a href="#/seguros?ver=garantias" class="${ver === 'garantias' ? 'on' : ''}" id="tGar">Garantías</a></nav>
+    <div id="segs"><div class="skel h200"></div></div>`);
+  const nb = $('#bNuevoSeg'); if (nb) nb.addEventListener('click', () => (ver === 'garantias' ? formGarantia(null) : formPoliza(null)));
+  const r = await api('seguros.list');
+  if (!ok()) return;
+  $('#tPol').textContent = `Pólizas (${r.polizas.length})`; $('#tGar').textContent = `Garantías (${r.garantias.length})`;
+  const lista = ver === 'garantias' ? r.garantias : r.polizas;
+  const vacio = ver === 'garantias' ? (adm ? 'Aún no hay garantías. Guarda aquí la garantía y el ticket de lo que compras (también desde el gasto, con «Garantía»): te aviso 30 días antes de que venza.' : 'No te han compartido garantías')
+    : adm ? 'Aún no hay pólizas. Toca «Nueva póliza» y sube su PDF: aquí verás su vigencia, su pago y a quién llamar en un siniestro. Te aviso 30 días antes de que venza.' : 'No te han compartido pólizas';
+  $('#segs').innerHTML = lista.length ? `<section class="card" style="padding:4px 12px" id="segLista">${lista.map(seguroItem).join('')}</section>` : `<section class="card">${empty(vacio, ver === 'garantias' ? 'garantia' : 'shield')}</section>`;
+}
+async function vSeguro([clase, id]) {
+  const ok = guard();
+  if (!segurosOn()) return go('#/inicio', true);
+  view('<div class="skel h120"></div><div class="skel h200"></div>');
+  const x = (await api('seguros.get', { id })).item;
+  if (!ok()) return;
+  const p = x.clase === 'poliza', t = tipoPol(x.tipo), M = (n) => money(n, x.moneda || 'MXN'), adm = x.puede_editar;
+  const telA = (n, label, id2) => (n ? `<a class="btn sm" id="${id2}" href="tel:${esc(String(n).replace(/[^0-9+]/g, ''))}">${ic('llamada')}${label}</a>` : '');
+  const fila = (k, v) => (v ? `<dt>${k}</dt><dd>${v}</dd>` : '');
+  const vig = p ? (x.inicio && x.fin ? `Del ${fdate(x.inicio)} al ${fdate(x.fin)}` : x.fin ? `Hasta el ${fdate(x.fin)}` : '') : x.vence ? `Garantía hasta el ${fdate(x.vence)}` : '';
+  const multi = (v) => esc(v).replace(/\n/g, '<br>');
+  const datos = p ? [
+    fila('Aseguradora', esc(x.aseguradora)), fila('Número de póliza', x.numero ? `<span data-copiar>${esc(x.numero)}</span>` : ''),
+    fila('Vehículo', x.tipo === 'auto' ? esc(x.vehiculo) : ''), fila('Titular', esc(x.titular)), fila('Asegurados', x.tipo !== 'auto' ? multi(x.asegurados) : ''),
+    fila('Suma asegurada', esc(x.suma)), fila('Deducible', esc(x.deducible)), fila('Coaseguro', esc(x.coaseguro)),
+    fila('Prima', x.prima !== '' && x.prima !== undefined && +x.prima > 0 ? `${M(x.prima)}${x.forma_pago ? `<br><small class="muted">Pago ${esc(FORMAS_POL[x.forma_pago] || x.forma_pago).toLowerCase()}</small>` : ''}` : ''),
+    fila('Agente', x.agente || x.agente_tel ? `${esc(x.agente)}${x.agente_tel ? `<br><a class="link" href="tel:${esc(String(x.agente_tel).replace(/[^0-9+]/g, ''))}">${esc(x.agente_tel)}</a>` : ''}` : ''),
+    fila('Siniestros y asistencia', x.tel_siniestros ? `<a class="link" href="tel:${esc(String(x.tel_siniestros).replace(/[^0-9+]/g, ''))}">${esc(x.tel_siniestros)}</a>` : ''),
+    fila('Área', esc(nomArea(x.area_id))), fila('Notas', multi(x.notas))
+  ] : [
+    fila('Marca y modelo', esc([x.marca, x.modelo].filter(Boolean).join(' '))), fila('Número de serie', esc(x.serie)), fila('Tienda o proveedor', esc(x.tienda)),
+    fila('Fecha de compra', x.compra ? esc(fdate(x.compra)) : ''), fila('Precio', x.monto !== '' && +x.monto > 0 ? M(x.monto) : ''),
+    fila('Compra registrada', x.gasto ? `<a class="link" href="#/gasto/${esc(x.gasto.id)}">${esc(x.gasto.concepto)}</a><br><small class="muted">${esc(fdate(x.gasto.fecha))} · ${money(x.gasto.monto, x.gasto.moneda)}</small>` : ''),
+    fila('Área', esc(nomArea(x.area_id))), fila('Notas', multi(x.notas))
+  ];
+  
+  let pagoCard = '';
+  if (p && adm) {
+    const pg = x.pago, pagos = x.pagos || [];
+    const cab = !pg ? `<p class="hint" style="margin-top:0">Liga esta póliza a su pago programado o a su cuenta por pagar para ver aquí el próximo pago y los que ya se hicieron.</p>
+        <div class="row-btns"><button class="btn sm primary" id="bProgPago">${ic('repeat')}Programar su pago</button><button class="btn sm" id="bLigarPago">${ic('layers')}Ligar un pago que ya existe</button></div>`
+      : pg.tipo === 'rec' ? `<p style="margin:0 0 4px"><b>${esc(pg.nombre)}</b></p><p class="hint" style="margin:0 0 8px" data-pago-prox>${pg.proxima ? `Próximo pago: <b>${money(pg.monto, pg.moneda)}</b>, ${esc(cuandoTxt(pg.proxima))} · ${esc(freqTxt(pg))}` : 'Sin pagos programados por ahora'}</p>
+        <a class="link" href="#/pagos?ver=programados">Ver en Programados</a>`
+        : `<p style="margin:0 0 4px"><b>${esc(pg.concepto)}</b></p><p class="hint" style="margin:0 0 8px" data-pago-prox>${pg.estado === 'Abierta' ? `Falta <b>${money(pg.saldo, pg.moneda)}</b> de ${money(pg.total, pg.moneda)}` : esc(pg.estado)}</p>
+        <a class="link" href="#/porpagar?abre=${esc(pg.id)}">Ver la cuenta por pagar</a>`;
+    pagoCard = `<section class="card" id="segPago"><div class="card-h"><h3>Su pago</h3></div>${cab}
+      ${pg ? `<h4 class="lst-gh">Pagos hechos (${pagos.length})</h4>${pagos.length ? `<div data-pagos>${pagos.map((g) => `<a class="li" href="#/gasto/${esc(g.id)}"><div class="li-main"><b>${esc(fdate(g.fecha))}</b><small>${esc(g.estatus)}</small></div><b class="seg-m">${money(g.monto, g.moneda)}</b>${ic('chevR', 'muted')}</a>`).join('')}</div>` : '<p class="hint" style="margin:4px 0 0">Aún no hay pagos registrados.</p>'}` : ''}</section>`;
+  }
+  const docs = x.archivos || [];
+  view(`<a class="back" href="#/seguros${p ? '' : '?ver=garantias'}">${ic('chevL')}Pólizas y garantías</a>
+    <div class="form-cols"><div>
+    <section class="card" id="segMain">
+      <p class="eyebrow seg-eb">${ic(p ? t[1] : 'garantia')}${esc(p ? t[0] : 'Garantía')}</p>
+      <h1 style="font-size:20px;margin:4px 0 6px">${esc(nomSeguro(x))}</h1>
+      ${seguroSub(x, false) ? `<p class="muted" style="margin:0 0 8px">${esc(seguroSub(x, false))}</p>` : ''}
+      <div class="det-tags">${venceTag(x)}${adm && x.compartida ? '<span class="tag">Compartida</span>' : ''}</div>
+      ${vig ? `<p style="margin:10px 0 0" data-vig>${esc(vig)}</p>` : ''}
+      <div class="actions" style="margin-top:16px">${p ? telA(x.tel_siniestros, 'Llamar a siniestros', 'bTelSin') + telA(x.agente_tel, 'Llamar al agente', 'bTelAg') : ''}
+        ${adm ? `<button class="btn sm" id="bEditSeg">${ic('edit')}Editar</button><button class="btn sm ghost danger fin" id="bDelSeg">${ic('trash')}Eliminar</button>` : ''}</div>
+    </section>
+    ${pagoCard}</div>
+    <section class="card"><dl class="kv">${datos.join('') || '<dt>Datos</dt><dd class="muted">Sin datos</dd>'}</dl></section></div>
+    <section class="card" id="segDocs">
+      <div class="card-h"><h3>Documentos (${docs.length})</h3></div>
+      <div class="files">${docs.map((a) => `<div class="ftile" data-ver="${esc(a.id)}">${ic(a.mime === 'application/pdf' ? 'file' : 'image')}<b>${esc(a.tipo_doc)}</b><small>${kb(a.bytes)} · ${esc(fdateS(String(a.creado).slice(0, 10)))}</small></div>`).join('')}</div>
+      ${docs.length ? '' : empty(p ? (adm ? 'Sube aquí la póliza en PDF, la credencial o tarjeta y los recibos' : 'Sin documentos') : (adm ? 'Sube aquí la garantía, el ticket o la factura y el manual' : 'Sin documentos'), 'clip')}
+      ${adm ? `<div class="row-btns" style="margin-top:12px"><button class="btn" id="bScanSeg">${ic('camera')}Escanear</button><button class="btn" id="bPickSeg">${ic('upload')}Subir archivo</button></div>` : ''}
+    </section>`);
+  $$('[data-ver]').forEach((el) => el.addEventListener('click', () => verArchivo(docs.find((a) => a.id === el.dataset.ver), { puede_editar: adm }, () => router())));
+  const tipos = (p ? S.cat.seguros.docs_poliza : S.cat.seguros.docs_garantia) || ['Otro'];
+  const subir = async (list) => {
+    if (!list || !list.length) return;
+    const elegidos = await elegirTiposSeguro(list, tipos, p);
+    if (!elegidos) return;
+    const b = busy('Subiendo…');
+    try { for (let i = 0; i < elegidos.length; i++) { b.set(`Subiendo ${i + 1} de ${elegidos.length}…`); await subirArchivo(x.id, elegidos[i]); } toastS('listo', elegidos.length === 1 ? 'Documento agregado' : 'Documentos agregados'); }
+    catch (e) { toast(e.message, 'err'); } finally { b.close(); }
+    router();
+  };
+  const bs = $('#bScanSeg'); if (bs) bs.addEventListener('click', async () => { const f = await escanear(); if (f) subir([f]); });
+  const bp = $('#bPickSeg'); if (bp) bp.addEventListener('click', async () => subir(await elegirArchivos()));
+  const be = $('#bEditSeg'); if (be) be.addEventListener('click', () => (p ? formPoliza(x) : formGarantia(x)));
+  const bd = $('#bDelSeg');
+  if (bd) bd.addEventListener('click', async () => {
+    if (!(await confirmar(p ? 'Eliminar póliza' : 'Eliminar garantía', `Se quitará «${nomSeguro(x)}» de la lista. Sus documentos se conservan en tu Drive y queda en la bitácora.${p && x.pago ? ' Su pago no se toca.' : ''}`, 'Eliminar', true))) return;
+    try { await api('seguros.delete', { id: x.id }); toast(p ? 'Póliza eliminada' : 'Garantía eliminada'); go('#/seguros' + (p ? '' : '?ver=garantias'), true); } catch (e) { toast(e.message, 'err'); }
+  });
+  const bpp = $('#bProgPago');
+  if (bpp) bpp.addEventListener('click', () => {
+    const n = PAGOS_AL_ANO[x.forma_pago] || 1, frec = x.forma_pago && S.cat.frecuencias.includes(x.forma_pago) ? x.forma_pago : 'unica';
+    formPago(null, { area_id: x.area_id, nombre: 'Póliza ' + nomSeguro(x) + (x.aseguradora && x.nombre ? ' ' + x.aseguradora : ''), monto: +x.prima > 0 ? Math.round(x.prima / n * 100) / 100 : '', moneda: x.moneda || 'MXN',
+      frecuencia: frec, proxima: x.fin && x.fin >= today() && n === 1 ? x.fin : today(),
+      alGuardar: async (rec) => { await api('seguros.save', { poliza: { id: x.id, rec_id: rec.id } }); } });
+  });
+  const blp = $('#bLigarPago'); if (blp) blp.addEventListener('click', () => formPoliza(x, true));
+}
+function elegirTiposSeguro(list, tipos, poliza) {
+  const sug = (f) => { const m = f.mime || (f.file ? mimeOf(f.file) : ''); return poliza ? (m === 'application/pdf' ? 'Póliza' : 'Credencial o tarjeta') : (m === 'application/pdf' ? 'Garantía' : 'Ticket o factura'); };
+  return new Promise((res) => {
+    let done = false;
+    modal({
+      title: 'Tipo de documento',
+      body: list.map((f, i) => `<label class="fld"><span>${esc(f.name)}</span><select data-i="${i}">${opts(tipos.map((t) => ({ value: t, label: t })), tipos.includes(sug(f)) ? sug(f) : tipos[0])}</select></label>`).join(''),
+      actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Subir', cls: 'primary', onClick: (el) => { $$('[data-i]', el).forEach((s2) => { list[+s2.dataset.i].tipo_doc = s2.value; }); done = true; res(list); } }],
+      onClose: () => { if (!done) res(null); }
+    });
+  });
+}
+const areasOpts = (sel) => opts(S.cat.areas.filter((a) => a.activo || a.id === sel).map((a) => ({ value: a.id, label: a.nombre })), sel);
+
+async function formPoliza(x, soloPago) {
+  const nuevo = !x;
+  x = Object.assign({ tipo: 'auto', area_id: (S.cat.areas.find((a) => a.activo) || S.cat.areas[0] || {}).id || '', moneda: S.cat.config.moneda_def || 'MXN', forma_pago: 'anual', compartida: true }, x || {});
+  const b = busy('Abriendo…');
+  let recs = [], cxps = [];
+  try { [recs, cxps] = await Promise.all([getRecs(true).catch(() => []), cuentasPorPagar()]); } finally { b.close(); }
+  const ligado = x.rec_id ? 'rec:' + x.rec_id : x.cxp_id ? 'cxp:' + x.cxp_id : '';
+  const rOpts = recs.filter((r) => r.tipo !== 'tarea' && (r.activo !== false || 'rec:' + r.id === ligado)).map((r) => `<option value="rec:${esc(r.id)}" ${'rec:' + r.id === ligado ? 'selected' : ''}>${esc(r.nombre)} · ${esc(freqTxt(r))}${+r.monto > 0 ? ' · ' + money(r.monto, r.moneda) : ''}</option>`).join('');
+  const cOpts = cxps.filter((c) => c.estado === 'Abierta' || 'cxp:' + c.id === ligado).map((c) => `<option value="cxp:${esc(c.id)}" ${'cxp:' + c.id === ligado ? 'selected' : ''}>${esc(c.concepto)} · falta ${money(c.saldo, c.moneda)}</option>`).join('');
+  const aseg = [...new Set((S.segAseg || []).concat(['GNP', 'AXA', 'Qualitas', 'HDI', 'Chubb', 'MetLife', 'Allianz', 'Mapfre', 'BUPA', 'Seguros Monterrey']))];
+  const v = (k) => esc(x[k] === undefined || x[k] === null ? '' : x[k]);
+  modal({
+    title: nuevo ? 'Nueva póliza' : 'Editar póliza',
+    body: `<div class="grid2 stack"><label class="fld"><span>Tipo de seguro *</span><select name="tipo">${opts(Object.keys(TIPOS_POL).map((k) => ({ value: k, label: TIPOS_POL[k][0] })), x.tipo)}</select></label>
+        <label class="fld"><span>Área *</span><select name="area_id">${areasOpts(x.area_id)}</select></label></div>
+      <label class="fld"><span>¿Cómo la llamas?</span><input name="nombre" maxlength="80" value="${v('nombre')}" placeholder="Tesla, GMM familia, Casa…"></label>
+      <div class="grid2 stack"><label class="fld"><span>Aseguradora</span><input name="aseguradora" maxlength="80" list="dlAseg" value="${v('aseguradora')}" autocomplete="off"><datalist id="dlAseg">${aseg.map((a) => `<option value="${esc(a)}">`).join('')}</datalist></label>
+        <label class="fld"><span>Número de póliza</span><input name="numero" maxlength="60" value="${v('numero')}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label></div>
+      <div class="grid2 stack"><label class="fld"><span>Vigente desde</span><input type="date" name="inicio" value="${v('inicio')}"></label>
+        <label class="fld"><span>Vence el</span><input type="date" name="fin" value="${v('fin')}"></label></div>
+      <p class="hint" data-vig-tx style="margin:-4px 0 12px"></p>
+      <label class="fld" data-solo-auto><span>Vehículo</span><input name="vehiculo" maxlength="200" value="${v('vehiculo')}" placeholder="Marca, modelo, año y placas"></label>
+      <label class="fld"><span>Titular</span><input name="titular" maxlength="120" value="${v('titular')}" placeholder="Quien la contrata" autocomplete="off"></label>
+      <label class="fld" data-sin-auto><span>Asegurados</span><textarea name="asegurados" rows="3" maxlength="1000" placeholder="Uno por renglón">${v('asegurados')}</textarea></label>
+      <div class="grid2 stack"><label class="fld"><span>Prima total</span><div class="money-in"><input name="prima" inputmode="decimal" placeholder="0.00" value="${+x.prima > 0 ? esc(fmtMonto(x.prima)) : ''}"><select name="moneda">${opts(S.cat.monedas.map((m) => ({ value: m, label: m })), x.moneda)}</select></div></label>
+        <label class="fld"><span>Forma de pago</span><select name="forma_pago">${opts(Object.keys(FORMAS_POL).map((k) => ({ value: k, label: FORMAS_POL[k] })), x.forma_pago, '—')}</select></label></div>
+      <label class="fld" id="fPagoLig"><span>Su pago en ARCAPAY</span><select name="pago"><option value="">Ninguno</option>${rOpts ? `<optgroup label="Pagos programados">${rOpts}</optgroup>` : ''}${cOpts ? `<optgroup label="Cuentas por pagar">${cOpts}</optgroup>` : ''}</select>
+        <small class="hint">${rOpts || cOpts ? 'Así ves en la póliza su próximo pago y los que ya se hicieron. El pago sigue en Pendientes como siempre.' : 'Aún no hay pagos programados. Después de guardar, en la póliza toca «Programar su pago».'}</small></label>
+      <details class="more" ${x.suma || x.deducible || x.coaseguro ? 'open' : ''}><summary>Cobertura</summary>
+        <label class="fld"><span>Suma asegurada</span><input name="suma" maxlength="60" value="${v('suma')}" placeholder="$5,000,000 · Valor comercial"></label>
+        <div class="grid2 stack"><label class="fld"><span>Deducible</span><input name="deducible" maxlength="60" value="${v('deducible')}" placeholder="$25,000 · 5%"></label>
+          <label class="fld"><span>Coaseguro</span><input name="coaseguro" maxlength="60" value="${v('coaseguro')}" placeholder="10%"></label></div></details>
+      <details class="more" ${x.agente || x.agente_tel || x.tel_siniestros ? 'open' : ''}><summary>Agente y teléfonos</summary>
+        <label class="fld"><span>Agente</span><input name="agente" maxlength="120" value="${v('agente')}" autocomplete="off"></label>
+        <div class="grid2 stack"><label class="fld"><span>Teléfono del agente</span><input name="agente_tel" type="tel" inputmode="tel" maxlength="30" value="${v('agente_tel')}" autocomplete="off"></label>
+          <label class="fld"><span>Siniestros y asistencia</span><input name="tel_siniestros" type="tel" inputmode="tel" maxlength="30" value="${v('tel_siniestros')}" autocomplete="off" placeholder="800…"></label></div></details>
+      <label class="chk"><input type="checkbox" name="compartida" ${x.compartida ? 'checked' : ''}><span>Que también la consulte quien registra pagos en esta área (sin poder cambiarla)</span></label>
+      <label class="fld"><span>Notas</span><textarea name="notas" rows="2" maxlength="1000">${v('notas')}</textarea></label>
+      <p class="err"></p>`,
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: nuevo ? 'Guardar póliza' : 'Guardar cambios', cls: 'primary', onClick: async (el) => {
+      const q = (k) => $(`[name=${k}]`, el), val = (k) => q(k).value.trim();
+      const pago = q('pago').value, d = { tipo: q('tipo').value, area_id: q('area_id').value, nombre: val('nombre'), aseguradora: val('aseguradora'), numero: val('numero'),
+        inicio: q('inicio').value, fin: q('fin').value, vehiculo: val('vehiculo'), titular: val('titular'), asegurados: q('asegurados').value.trim(),
+        prima: val('prima') ? parseMonto(val('prima')) : '', moneda: q('moneda').value, forma_pago: q('forma_pago').value,
+        rec_id: pago.startsWith('rec:') ? pago.slice(4) : '', cxp_id: pago.startsWith('cxp:') ? pago.slice(4) : '',
+        suma: val('suma'), deducible: val('deducible'), coaseguro: val('coaseguro'), agente: val('agente'), agente_tel: val('agente_tel'), tel_siniestros: val('tel_siniestros'),
+        compartida: q('compartida').checked, notas: q('notas').value.trim() };
+      if (!d.nombre && !d.aseguradora) throw new Error('Ponle un nombre o escribe la aseguradora');
+      if (d.inicio && d.fin && d.fin < d.inicio) throw new Error('La vigencia termina antes de empezar');
+      if (!nuevo) d.id = x.id;
+      const r = await api('seguros.save', { poliza: d });
+      if (d.aseguradora) S.segAseg = [...new Set([d.aseguradora].concat(S.segAseg || []))];
+      if (!S.cat.seguros.ver) { S.cat.seguros.ver = true; renderShell(); }
+      toastS('listo', nuevo ? 'Póliza guardada' : 'Cambios guardados');
+      if (nuevo) go('#/poliza/' + r.item.id); else router();
+    } }],
+    onMount: (el) => {
+      const q = (k) => $(`[name=${k}]`, el);
+      let tocoComp = !nuevo;
+      q('compartida').addEventListener('change', () => { tocoComp = true; });
+      const pintar = () => {
+        const auto = q('tipo').value === 'auto';
+        $('[data-solo-auto]', el).hidden = !auto; $('[data-sin-auto]', el).hidden = auto;
+        if (!tocoComp) q('compartida').checked = auto; 
+        const a = q('inicio').value, f = q('fin').value, tx = $('[data-vig-tx]', el);
+        tx.textContent = f ? (f < today() ? 'Esta vigencia ya terminó.' : `Te aviso 30 días antes de que venza (el ${fdate(f)}).`) : 'Pon la fecha en que vence para que te avise 30 días antes.';
+        if (a && !f && !q('fin').dataset.toco) { const d = new Date(a + 'T12:00:00'); d.setFullYear(d.getFullYear() + 1); q('fin').value = ymdOf(d); pintar(); }
+      };
+      q('tipo').addEventListener('change', pintar);
+      q('inicio').addEventListener('change', pintar);
+      q('fin').addEventListener('input', () => { q('fin').dataset.toco = '1'; pintar(); });
+      pintar();
+      if (soloPago) setTimeout(() => { const f = $('#fPagoLig', el); f.scrollIntoView({ block: 'center' }); q('pago').focus(); }, 60);
+    }
+  });
+}
+
+function formGarantia(x, pre) {
+  const nuevo = !x;
+  x = Object.assign({ area_id: (S.cat.areas.find((a) => a.activo) || S.cat.areas[0] || {}).id || '', moneda: S.cat.config.moneda_def || 'MXN', compartida: false, compra: today() }, pre || {}, x || {});
+  const v = (k) => esc(x[k] === undefined || x[k] === null ? '' : x[k]);
+  const plazos = [[6, '6 meses'], [12, '1 año'], [24, '2 años'], [36, '3 años'], [60, '5 años']];
+  modal({
+    title: nuevo ? 'Nueva garantía' : 'Editar garantía',
+    body: `<label class="fld"><span>¿Qué es? *</span><input name="articulo" maxlength="120" value="${v('articulo')}" placeholder="Refrigerador, laptop, colchón…"></label>
+      <div class="grid2 stack"><label class="fld"><span>Marca</span><input name="marca" maxlength="80" value="${v('marca')}" autocomplete="off"></label>
+        <label class="fld"><span>Modelo</span><input name="modelo" maxlength="80" value="${v('modelo')}" autocomplete="off"></label></div>
+      <div class="grid2 stack"><label class="fld"><span>Número de serie</span><input name="serie" maxlength="80" value="${v('serie')}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <label class="fld"><span>Tienda o proveedor</span><input name="tienda" maxlength="120" value="${v('tienda')}" list="dlTiendaG" autocomplete="off"><datalist id="dlTiendaG">${S.cat.proveedores.filter((pv) => pv.activo !== false).slice(0, 300).map((pv) => `<option value="${esc(pv.nombre)}">`).join('')}</datalist></label></div>
+      <div class="grid2 stack"><label class="fld"><span>Fecha de compra</span><input type="date" name="compra" value="${v('compra')}"></label>
+        <label class="fld"><span>Garantía hasta</span><input type="date" name="vence" value="${v('vence')}"></label></div>
+      <div class="chips rb-partes" data-plazos role="group" aria-label="Duración de la garantía">${plazos.map(([m, t]) => `<button type="button" data-meses="${m}"><span>${t}</span></button>`).join('')}</div>
+      <p class="hint" data-vence-tx style="margin:6px 0 12px"></p>
+      <div class="grid2 stack"><label class="fld"><span>Precio</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${+x.monto > 0 ? esc(fmtMonto(x.monto)) : ''}"><select name="moneda">${opts(S.cat.monedas.map((m) => ({ value: m, label: m })), x.moneda)}</select></div></label>
+        <label class="fld"><span>Área *</span><select name="area_id">${areasOpts(x.area_id)}</select></label></div>
+      <label class="chk"><input type="checkbox" name="compartida" ${x.compartida ? 'checked' : ''}><span>Que también la consulte quien registra pagos en esta área (sin poder cambiarla)</span></label>
+      <label class="fld"><span>Notas</span><textarea name="notas" rows="2" maxlength="1000" placeholder="Cómo hacerla válida, a quién llamar…">${v('notas')}</textarea></label>
+      ${pre && pre.gasto_id ? '<p class="hint">Queda ligada a este gasto. Después de guardar, sube la garantía y el ticket.</p>' : ''}
+      <p class="err"></p>`,
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: nuevo ? 'Guardar garantía' : 'Guardar cambios', cls: 'primary', onClick: async (el) => {
+      const q = (k) => $(`[name=${k}]`, el), val = (k) => q(k).value.trim();
+      const d = { articulo: val('articulo'), marca: val('marca'), modelo: val('modelo'), serie: val('serie'), tienda: val('tienda'), compra: q('compra').value, vence: q('vence').value,
+        monto: val('monto') ? parseMonto(val('monto')) : '', moneda: q('moneda').value, area_id: q('area_id').value, compartida: q('compartida').checked, notas: q('notas').value.trim() };
+      if (!d.articulo) throw new Error('Escribe qué artículo es');
+      if (d.compra && d.vence && d.vence < d.compra) throw new Error('La garantía no puede vencer antes de la compra');
+      if (nuevo && x.gasto_id) d.gasto_id = x.gasto_id;
+      if (!nuevo) d.id = x.id;
+      const r = await api('seguros.save', { garantia: d });
+      if (!S.cat.seguros.ver) { S.cat.seguros.ver = true; renderShell(); }
+      toastS('listo', nuevo ? 'Garantía guardada' : 'Cambios guardados');
+      if (nuevo) go('#/garantia/' + r.item.id); else router();
+    } }],
+    onMount: (el) => {
+      const q = (k) => $(`[name=${k}]`, el);
+      const pintar = () => {
+        const c = q('compra').value, f = q('vence').value;
+        $$('[data-meses]', el).forEach((b2) => { const d = new Date((c || today()) + 'T12:00:00'); d.setMonth(d.getMonth() + +b2.dataset.meses); b2.classList.toggle('on', !!f && ymdOf(d) === f); });
+        $('[data-vence-tx]', el).textContent = f ? (f < today() ? 'Esta garantía ya venció.' : `Te aviso 30 días antes de que venza (el ${fdate(f)}).`) : 'Elige cuánto dura (desde la compra) o pon la fecha en que vence.';
+      };
+      $$('[data-meses]', el).forEach((b2) => b2.addEventListener('click', () => {
+        const d = new Date((q('compra').value || today()) + 'T12:00:00'); d.setMonth(d.getMonth() + +b2.dataset.meses);
+        q('vence').value = ymdOf(d); pintar();
+      }));
+      q('compra').addEventListener('change', pintar); q('vence').addEventListener('input', pintar); q('vence').addEventListener('change', pintar);
+      pintar();
     }
   });
 }
@@ -6954,7 +7278,7 @@ async function modalBorrarTodo() {
   let n;
   try { n = await api('datos.resumen'); } catch (e) { toast(e.message, 'err'); return; } finally { b.close(); }
   const lista = [[n.gastos, 'gasto o pago registrado', 'gastos y pagos registrados'], [n.solicitudes, 'solicitud de pago', 'solicitudes de pago'], [n.pagos, 'pago por hacer', 'pagos por hacer'],
-    [n.cobros, 'cobro', 'cobros'], [n.archivos, 'comprobante o documento', 'comprobantes y documentos']].filter((x) => x[0]).map((x) => plural(x[0], x[1], x[2]));
+    [n.cobros, 'cobro', 'cobros'], [n.polizas, 'póliza', 'pólizas'], [n.garantias, 'garantía', 'garantías'], [n.archivos, 'comprobante o documento', 'comprobantes y documentos']].filter((x) => x[0]).map((x) => plural(x[0], x[1], x[2]));
   modal({
     title: 'Borrar todo lo registrado',
     body: `<p style="margin-top:0" id="btLista">${lista.length ? `Se borrará: <b>${esc(lista.join(', '))}</b>, además de los avisos y el historial de la bitácora.` : 'No hay registros a la vista. Se limpiarán las hojas, los avisos y el historial de la bitácora.'}</p>
@@ -7075,6 +7399,7 @@ function vMas() {
       ${cobrarOn() && verTotales() ? `<a class="li" href="#/cobrar">${ic('cobrar')}<div class="li-main"><b>Por cobrar</b><small>Lo que te van a reembolsar</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${v160() && verTotales() ? `<a class="li" href="#/porpagar">${ic('parcial')}<div class="li-main"><b>Por pagar</b><small>${v170() ? 'Anticipos, saldos y lo que te prestaron' : 'Anticipos y saldos de lo que se paga en partes'}</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${v1130() && can('admin') ? `<a class="li" href="#/efectivo" id="lEfectivo">${ic('billete')}<div class="li-main"><b>Efectivo</b><small>El que le das a tu equipo y cuánto le queda</small></div>${ic('chevR', 'muted')}</a>` : ''}
+      ${segurosOn() ? `<a class="li" href="#/seguros" id="lSeguros">${ic('shield')}<div class="li-main"><b>Pólizas y garantías</b><small>${can('admin') ? 'Seguros de auto y de gastos médicos, y garantías' : 'Las que te compartieron, para consultarlas'}</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${verTotales() ? `<a class="li" href="#/reportes">${ic('chart')}<div class="li-main"><b>Reportes</b><small>Totales por área, tipo de pago y proveedor</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${avisosOn() ? `<a class="li" href="#/avisos" id="lAvisos">${ic('chat')}<div class="li-main"><b>Avisos por WhatsApp</b><small>Mensajes rápidos, ya escritos</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${can('asistente') ? `<a class="li" href="#/admin">${ic('sliders')}<div class="li-main"><b>${can('admin') ? 'Administración' : 'Proveedores'}</b><small>${can('admin') ? 'Usuarios, áreas, cuentas y configuración' : 'Catálogo de proveedores'}</small></div>${ic('chevR', 'muted')}</a>` : ''}
@@ -8119,6 +8444,7 @@ function navItems() {
   if (cobrarOn() && verTotales()) n.push(['cobrar', '#/cobrar', 'cobrar', 'Por cobrar']);
   if (v160() && verTotales()) n.push(['porpagar', '#/porpagar', 'parcial', 'Por pagar']);
   if (v1130() && can('admin')) n.push(['efectivo', '#/efectivo', 'billete', 'Efectivo']);
+  if (segurosOn()) n.push(['seguros', '#/seguros', 'shield', 'Pólizas y garantías']); 
   if (verTotales()) n.push(['reportes', '#/reportes', 'chart', 'Reportes']);
   if (avisosOn()) n.push(['avisos', '#/avisos', 'chat', 'Avisos']);
   if (can('asistente')) n.push(['admin', '#/admin', 'sliders', can('admin') ? 'Administración' : 'Proveedores']);
@@ -8201,7 +8527,7 @@ document.addEventListener('click', (ev) => {
 function setNav(key) {
   
   
-  const conSol = !!$('.tabbar [data-nav=solicitudes]'), enMas = ['reportes', 'admin', 'password', 'porpagar', 'avisos'].concat(sinPestanaSol() ? ['solicitudes'] : []);
+  const conSol = !!$('.tabbar [data-nav=solicitudes]'), enMas = ['reportes', 'admin', 'password', 'porpagar', 'avisos', 'seguros'].concat(sinPestanaSol() ? ['solicitudes'] : []);
   if (key === 'gastos' && !$('[data-nav=gastos]')) key = 'inicio'; 
   $$('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === key || (!!a.closest('.tabbar') && a.dataset.nav === 'mas' && enMas.includes(key)) ||
     (!!a.closest('.tabbar') && a.dataset.nav === 'pagos' && (key === 'cobrar' || (key === 'solicitudes' && !conSol && !sinPestanaSol())))));
@@ -8213,7 +8539,8 @@ const ROUTES = [
   ['solicitudes', /^\x2Fsolicitudes$/, vSols], ['solicitudes', /^\x2Fsolicitud\x2Fnueva$/, vSolForm],
   ['solicitudes', /^\x2Fsolicitud\x2F([A-Za-z0-9]+)\x2Feditar$/, vSolForm], ['solicitudes', /^\x2Fsolicitud\x2F([A-Za-z0-9]+)$/, vSol],
   ['pagos', /^\x2Fpagos$/, vPagos], ['cobrar', /^\x2Fcobrar$/, vCobrar], ['porpagar', /^\x2Fporpagar$/, vPorPagar], ['reportes', /^\x2Freportes$/, vReportes], ['admin', /^\x2Fadmin(?:\x2F([a-z]+))?$/, vAdmin],
-  ['mas', /^\x2Fmas$/, vMas], ['password', /^\x2Fpassword$/, vPassword], ['avisos', /^\x2Favisos$/, vAvisos], ['efectivo', /^\x2Fefectivo$/, vEfectivo]
+  ['mas', /^\x2Fmas$/, vMas], ['password', /^\x2Fpassword$/, vPassword], ['avisos', /^\x2Favisos$/, vAvisos], ['efectivo', /^\x2Fefectivo$/, vEfectivo],
+  ['seguros', /^\x2Fseguros$/, vSeguros], ['seguros', /^\x2F(poliza|garantia)\x2F([A-Za-z0-9]+)$/, vSeguro] 
 ];
 async function router() {
   if (!S.token || !S.cat || !$('#view')) return;

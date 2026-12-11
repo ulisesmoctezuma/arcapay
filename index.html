@@ -788,7 +788,11 @@ input[data-may]::placeholder{text-transform:none}
 .pv-g{margin-top:6px}.pv-g+.pv-g{margin-top:16px}
 .pv-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -8px;padding:8px 12px;background:var(--surface2);border-radius:10px}
 .pv-n{display:flex;align-items:center;gap:10px;min-width:0}.pv-n svg{flex:none;width:18px;height:18px;color:var(--muted)}
-.pv-nt{display:flex;flex-direction:column;min-width:0}.pv-nt b{font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.pv-nt small{color:var(--muted);font-size:12px}
+.pv-nt{display:flex;flex-direction:column;min-width:0}
+.pv-cnt{display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px}
+.pv-sh{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 2px;background:none;border:0;border-radius:6px;font:inherit;font-size:13px;font-weight:600;color:var(--accent);cursor:pointer}
+.pv-sh svg{width:15px;height:15px}.pv-sh:hover span{text-decoration:underline}.pv-sh:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pv-img{display:block;width:100%;max-width:360px;margin:0 auto 14px;border-radius:12px;border:1px solid var(--line)}.pv-nt b{font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.pv-nt small{color:var(--muted);font-size:12px}
 .pv-g .ri-r b{font-weight:500;color:var(--ink)}
 .pv-g .ri:last-child{border-bottom:0}
 .gh-r .link{background:none;border:0;cursor:pointer;padding:0}
@@ -969,7 +973,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.25.1';
+const APP_VERSION = '1.25.2';
 
 
 const API_APP = 25;
@@ -1725,7 +1729,8 @@ function descargar(blob, nombre) {
   a.download = nombre;
   document.body.appendChild(a);
   a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 30000);
 }
 function b64Blob(b64, mime) {
   const bin = atob(b64), u = new Uint8Array(bin.length);
@@ -3599,8 +3604,123 @@ function filasPorProveedor(l) {
       const n = g.length, cuenta = k === '~tareas' ? plural(n, 'tarea') : plural(n, 'pago');
       
       
-      return `<div class="pv-g" data-prov="${esc(k)}"><div class="pv-h"><span class="pv-n">${ic(k === '~tareas' ? 'tarea' : 'office')}<span class="pv-nt"><b>${esc(nombre(k))}</b><small>${cuenta}</small></span></span>${k === '~tareas' ? '' : montoRes('Subtotal', sumaInfo(g), 'mres-sub', 'data-subtotal')}</div>${g.map((x) => pendItem(x)).join('')}</div>`;
+      
+      const comp = k.charAt(0) === 'p' ? `<button type="button" class="link pv-sh" data-compartir-prov="${esc(k.slice(2))}" data-ks="${esc(g.map((x) => x.tipo + ':' + x.id).join(','))}" aria-label="Compartir con ${esc(nombre(k))} lo que se le va a pagar">${ic('share')}<span>Compartir</span></button>` : '';
+      return `<div class="pv-g" data-prov="${esc(k)}"><div class="pv-h"><span class="pv-n">${ic(k === '~tareas' ? 'tarea' : 'office')}<span class="pv-nt"><b>${esc(nombre(k))}</b><span class="pv-cnt"><small>${cuenta}</small>${comp}</span></span></span>${k === '~tareas' ? '' : montoRes('Subtotal', sumaInfo(g), 'mres-sub', 'data-subtotal')}</div>${g.map((x) => pendItem(x)).join('')}</div>`;
     }).join('');
+}
+
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-compartir-prov]');
+  if (!b) return;
+  ev.preventDefault();
+  const items = b.dataset.ks.split(',').map((k) => PEND.get(k)).filter(Boolean);
+  if (items.length) avisoProveedor(b.dataset.compartirProv, items).catch((e) => toast(e.message, 'err'));
+});
+const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+const diaLargo = (f) => { const d = new Date(f + 'T12:00:00'); return `${['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d.getDay()]} ${d.getDate()} de ${MESES_L[d.getMonth()]}${String(d.getFullYear()) !== today().slice(0, 4) ? ' de ' + d.getFullYear() : ''}`; };
+
+function pagoParaProv(x) {
+  const tope = +(x.tope !== undefined ? x.tope : x.presupuesto) || 0;
+  const monto = sobreOculto(x) ? 'Sobre cerrado' : +x.monto > 0 ? money(x.monto, x.moneda || 'MXN') : tope > 0 && v1130() ? 'hasta ' + money(tope, 'MXN') : 'Por confirmar';
+  const hora = x.hora ? (x.hora_fin ? `De ${x.hora} a ${x.hora_fin}` : `A las ${x.hora}`) : '';
+  const quien = x.encargado_id && x.encargado_id !== S.user.id ? 'Paga ' + primerNom(nomUser(x.encargado_id)) : '';
+  return { concepto: x.concepto, monto, sub: [hora, x.tipo_pago, quien].filter(Boolean).join(' · ') };
+}
+
+async function avisoProvPng(o) {
+  try { await Promise.all(['400', '500', '600', '700'].map((p) => document.fonts.load(`${p} 20px Montserrat`))); } catch (e) {  }
+  const W = 1080, P = 80, ANCHO = W - 2 * P;
+  const areas = [...new Set(o.items.map((x) => x.area_id))], area = areas.length === 1 ? S.M.area[areas[0]] || {} : {};
+  const logoImg = area.logo ? await new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = area.logo; }) : null;
+  const marca = logoImg ? area.nombre : (S.user.nombre || S.user.usuario);
+  const c = document.createElement('canvas'); c.width = W; c.height = 10;
+  let x = c.getContext('2d');
+  const F = (p, t) => `${p} ${t}px Montserrat, system-ui, sans-serif`;
+  const partir = (t, ancho, font, max) => { x.font = font; const out = []; let lin = ''; String(t || '').split(/\s+/).forEach((w) => { const z = lin ? lin + ' ' + w : w; if (x.measureText(z).width > ancho && lin) { out.push(lin); lin = w; } else lin = z; }); if (lin) out.push(lin); return out.length > max ? out.slice(0, max - 1).concat([out.slice(max - 1).join(' ').slice(0, 60) + '…']) : out; };
+  const nomL = partir(o.proveedor, ANCHO, F('700', 46), 2);
+  const filas = o.filas.map((f) => ({ f, l: partir(f.concepto, ANCHO - 300, F('500', 32), 2) }));
+  const altoFila = (r) => 22 + r.l.length * 42 + (r.f.sub ? 36 : 0) + 22;
+  const H = 120 + 110 + 60 + nomL.length * 56 + 70 + 40 + filas.reduce((a, r) => a + altoFila(r), 0) + 40 + (o.filas.length > 1 ? 130 : 30) + (o.nota ? 50 : 0) + 140;
+  c.height = H; x = c.getContext('2d');
+  const VERDE = '#1f5546', TINTA = '#1d2622', SUAVE = '#5d6b65', LINEA = '#e4e0d6';
+  x.fillStyle = '#f4f1ea'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect ? x.roundRect(40, 40, W - 80, H - 80, 36) : x.rect(40, 40, W - 80, H - 80); x.fill();
+  let y = 130;
+  if (logoImg) { const sc = 88 / Math.max(logoImg.width, logoImg.height); x.drawImage(logoImg, P, y - 64, logoImg.width * sc, logoImg.height * sc); }
+  const xm = P + (logoImg ? 112 : 0);
+  x.textAlign = 'left'; x.fillStyle = TINTA; x.font = F('700', 32); x.fillText(String(marca).slice(0, 34), xm, y);
+  x.fillStyle = SUAVE; x.font = F('500', 26); x.fillText('Aviso de pago', xm, y + 38);
+  
+  x.font = F('700', 24); const et = 'PROGRAMADO', ew = x.measureText(et).width + 44;
+  x.strokeStyle = VERDE; x.lineWidth = 3; x.beginPath(); x.roundRect ? x.roundRect(W - P - ew, y - 40, ew, 52, 26) : x.rect(W - P - ew, y - 40, ew, 52); x.stroke();
+  x.fillStyle = VERDE; x.textAlign = 'center'; x.fillText(et, W - P - ew / 2, y - 5); x.textAlign = 'left';
+  y += 110;
+  x.fillStyle = SUAVE; x.font = F('500', 28); x.fillText('Para', P, y); y += 60;
+  x.fillStyle = TINTA; x.font = F('700', 46); nomL.forEach((l) => { x.fillText(l, P, y); y += 56; });
+  y += 14; x.fillStyle = VERDE; x.font = F('600', 32); x.fillText(o.cuandoTitulo, P, y); y += 40;
+  x.strokeStyle = LINEA; x.lineWidth = 2; x.beginPath(); x.moveTo(P, y + 10); x.lineTo(W - P, y + 10); x.stroke(); y += 40;
+  filas.forEach((r, i) => {
+    let yy = y + 22 + 32;
+    x.fillStyle = TINTA; x.font = F('500', 32); r.l.forEach((l) => { x.fillText(l, P, yy); yy += 42; });
+    x.textAlign = 'right'; x.font = F('600', 32); x.fillText(r.f.monto, W - P, y + 22 + 32); x.textAlign = 'left';
+    if (r.f.sub) { x.fillStyle = SUAVE; x.font = F('500', 24); x.fillText(r.f.sub.slice(0, 60), P, yy - 6); }
+    y += altoFila(r);
+    if (i < filas.length - 1) { x.strokeStyle = LINEA; x.lineWidth = 1.5; x.beginPath(); x.moveTo(P, y); x.lineTo(W - P, y); x.stroke(); }
+  });
+  y += 20;
+  if (o.filas.length > 1) {
+    x.strokeStyle = TINTA; x.lineWidth = 3; x.beginPath(); x.moveTo(P, y); x.lineTo(W - P, y); x.stroke();
+    y += 78;
+    x.fillStyle = TINTA; x.font = F('600', 32); x.fillText('Total', P, y);
+    x.textAlign = 'right'; x.font = F('700', 56); x.fillText(o.total, W - P, y + 6); x.textAlign = 'left';
+    y += 52;
+  }
+  if (o.nota) { x.fillStyle = SUAVE; x.font = F('500', 24); x.textAlign = 'right'; x.fillText(o.nota, W - P, y); x.textAlign = 'left'; }
+  x.font = F('400', 24); x.fillStyle = SUAVE; x.textAlign = 'center'; x.fillText('Generado con ARCAPAY', W / 2, H - 92);
+  const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+  
+  const limpio = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ._-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return new File([blob], `Aviso de pago ${limpio(o.proveedor)} ${o.fecha || today()}.png`, { type: 'image/png' });
+}
+
+async function avisoProveedor(pid, items) {
+  const pagos = items.filter((x) => !esTarea(x));
+  if (!pagos.length) return;
+  const prov = S.M.prov[pid] || {}, nombre = prov.nombre || nomProv(pid) || 'Proveedor';
+  const d0 = Math.min(...pagos.map((x) => (x.dias === null || x.dias === undefined ? 9999 : x.dias)));
+  const f0 = (pagos.find((x) => x.dias === d0) || {}).fecha || '';
+  const hoyF = today(), fecha = d0 <= 0 ? hoyF : d0 === 9999 ? '' : f0;
+  const cuando = d0 <= 0 ? 'hoy' : d0 === 1 ? 'mañana' : d0 === 9999 ? 'próximamente' : 'el ' + diaLargo(f0);
+  const cuandoTitulo = d0 <= 0 ? 'Hoy, ' + diaLargo(hoyF) : d0 === 1 ? 'Mañana, ' + diaLargo(f0) : d0 === 9999 ? 'Próximamente' : diaLargo(f0).charAt(0).toUpperCase() + diaLargo(f0).slice(1);
+  const filas = pagos.map(pagoParaProv), suma = sumaInfo(pagos);
+  const total = (suma.hasta ? 'hasta ' : '') + (suma.txt || 'Por confirmar');
+  const nota = suma.pc && suma.txt ? `+ ${plural(suma.pc, 'pago por confirmar', 'pagos por confirmar')}` : '';
+  const texto = `Hola, ${cuando} te mandaré a pagar:\n` + filas.map((f) => `• ${f.concepto}: ${f.monto}${f.sub ? ' (' + f.sub + ')' : ''}`).join('\n') + (filas.length > 1 ? `\nTotal: ${total}${nota ? ' ' + nota : ''}` : '');
+  const b = busy('Preparando la imagen…');
+  let file;
+  try { file = await avisoProvPng({ proveedor: nombre, cuandoTitulo, filas, total, nota, items: pagos, fecha }); } finally { b.close(); }
+  const url = URL.createObjectURL(file);
+  let puede = false;
+  try { puede = !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (e) { puede = false; }
+  const tel = prov.telefono || '';
+  modal({
+    title: 'Compartir con ' + nombre,
+    body: `<img src="${url}" alt="Aviso de pago para ${esc(nombre)}: ${esc(filas.length === 1 ? filas[0].monto : 'total ' + total)}" class="pv-img" id="pvImg">
+      <label class="fld"><span>Mensaje</span><textarea name="txt" rows="${Math.min(9, filas.length * 2 + 2)}">${esc(texto)}</textarea></label>
+      <p class="hint" id="pvEstado">${puede ? 'Al compartir, elige WhatsApp y el chat del proveedor. El mensaje también queda copiado, por si hay que pegarlo.' : 'Desde aquí no se puede mandar la imagen junto con el mensaje: descárgala y adjúntala en el chat.'}</p>`,
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, tel ? { label: 'Solo el mensaje', onClick: (el) => { window.open(waUrl(tel, $('[name=txt]', el).value.trim()), '_blank', 'noopener'); return false; } } : null,
+      puede ? { label: 'Compartir', cls: 'primary', onClick: async (el) => {
+        const t = $('[name=txt]', el).value.trim();
+        copiarYa(t);
+        try { await navigator.share({ files: [file], text: t }); }
+        catch (e) { if (e && e.name === 'AbortError') return false; throw new Error('No se pudo abrir el menú para compartir. Descarga la imagen y adjúntala en el chat.'); }
+        toast('Listo');
+      } } : { label: 'Descargar imagen', cls: 'primary', onClick: (el) => { copiarYa($('[name=txt]', el).value.trim()); descargar(file, file.name); toast('Imagen descargada; el mensaje quedó copiado'); return false; } }
+    ].filter(Boolean),
+    onClose: () => setTimeout(() => URL.revokeObjectURL(url), 1000)
+  });
 }
 
 document.addEventListener('click', (ev) => {

@@ -790,6 +790,21 @@ input[data-may]::placeholder{text-transform:none}
 .pv-n{display:flex;align-items:center;gap:10px;min-width:0}.pv-n svg{flex:none;width:18px;height:18px;color:var(--muted)}
 .pv-nt{display:flex;flex-direction:column;min-width:0}
 .pv-cnt{display:flex;align-items:center;flex-wrap:wrap;gap:2px 12px}
+/* (1.25.3) Casilla para sumar proveedores y la barra con la suma */
+.pv-ck{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;margin:-4px -6px -4px -6px;cursor:pointer;border-radius:8px}
+.pv-ck input{width:20px;height:20px;margin:0;accent-color:var(--accent);cursor:pointer}
+.pv-ck:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.pv-g.sel .pv-h{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
+.pv-sel{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 0;padding:12px 14px 12px 18px;border-radius:14px;background:var(--ink);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.pv-sel[hidden]{display:none}
+.pv-sel-i{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.pv-sel-i small{font-size:12px;color:rgba(255,255,255,.78)}
+.pv-sel-i b{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pv-sel-i .mres-h{color:rgba(255,255,255,.78)}
+.pv-sel .btn{flex:none;background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+.pv-sel .btn:hover{border-color:#fff}
+.pv-sel .btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (min-width:900px){.pv-sel{bottom:16px}}
 .pv-sh{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 2px;background:none;border:0;border-radius:6px;font:inherit;font-size:13px;font-weight:600;color:var(--accent);cursor:pointer}
 .pv-sh svg{width:15px;height:15px}.pv-sh:hover span{text-decoration:underline}.pv-sh:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pv-img{display:block;width:100%;max-width:360px;margin:0 auto 14px;border-radius:12px;border:1px solid var(--line)}.pv-nt b{font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.pv-nt small{color:var(--muted);font-size:12px}
@@ -973,7 +988,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.25.2';
+const APP_VERSION = '1.25.3';
 
 
 const API_APP = 25;
@@ -3590,7 +3605,7 @@ function montoRes(etiqueta, info, cls, attr) {
   return `<span class="mres ${cls}"><small class="mres-l">${etiqueta}</small><b ${attr}>${info.hasta ? '<i class="mres-h">hasta </i>' : ''}${info.txt || (info.pc ? 'Por confirmar' : '—')}</b>${info.pc && info.txt ? `<small class="mres-pc">+ ${plural(info.pc, 'por confirmar', 'por confirmar')}</small>` : ''}</span>`;
 }
 
-function filasPorProveedor(l) {
+function filasPorProveedor(l, dia) {
   const gs = new Map();
   l.forEach((x) => {
     const k = esTarea(x) ? '~tareas' : x.proveedor_id ? 'p:' + x.proveedor_id : '~sin';
@@ -3606,9 +3621,37 @@ function filasPorProveedor(l) {
       
       
       const comp = k.charAt(0) === 'p' ? `<button type="button" class="link pv-sh" data-compartir-prov="${esc(k.slice(2))}" data-ks="${esc(g.map((x) => x.tipo + ':' + x.id).join(','))}" aria-label="Compartir con ${esc(nombre(k))} lo que se le va a pagar">${ic('share')}<span>Compartir</span></button>` : '';
-      return `<div class="pv-g" data-prov="${esc(k)}"><div class="pv-h"><span class="pv-n">${ic(k === '~tareas' ? 'tarea' : 'office')}<span class="pv-nt"><b>${esc(nombre(k))}</b><span class="pv-cnt"><small>${cuenta}</small>${comp}</span></span></span>${k === '~tareas' ? '' : montoRes('Subtotal', sumaInfo(g), 'mres-sub', 'data-subtotal')}</div>${g.map((x) => pendItem(x)).join('')}</div>`;
+      
+      const sk = (dia || '') + '|' + k, ks = g.map((x) => x.tipo + ':' + x.id).join(',');
+      const ck = k === '~tareas' ? ic('tarea') : `<label class="pv-ck"><input type="checkbox" data-sel-prov="${esc(sk)}" data-ks="${esc(ks)}" ${SEL_PROV.has(sk) ? 'checked' : ''} aria-label="Sumar ${esc(nombre(k))}${dia ? ' (' + esc(dia.toLowerCase()) + ')' : ''}"></label>`;
+      return `<div class="pv-g${SEL_PROV.has(sk) && k !== '~tareas' ? ' sel' : ''}" data-prov="${esc(k)}"><div class="pv-h"><span class="pv-n">${ck}<span class="pv-nt"><b>${esc(nombre(k))}</b><span class="pv-cnt"><small>${cuenta}</small>${comp}</span></span></span>${k === '~tareas' ? '' : montoRes('Subtotal', sumaInfo(g), 'mres-sub', 'data-subtotal')}</div>${g.map((x) => pendItem(x)).join('')}</div>`;
     }).join('');
 }
+
+const SEL_PROV = new Set();
+function pintarSel() {
+  const bar = $('#pvSel');
+  if (!bar) return;
+  const marcadas = $$('[data-sel-prov]').filter((c) => c.checked);
+  SEL_PROV.clear(); marcadas.forEach((c) => SEL_PROV.add(c.dataset.selProv));
+  $$('[data-sel-prov]').forEach((c) => { const g = c.closest('.pv-g'); if (g) g.classList.toggle('sel', c.checked); });
+  if (!marcadas.length) { bar.hidden = true; return; }
+  const items = [...new Set(marcadas.flatMap((c) => c.dataset.ks.split(',')))].map((k) => PEND.get(k)).filter(Boolean);
+  const si = sumaInfo(items), provs = new Set(marcadas.map((c) => c.dataset.selProv.split('|').slice(1).join('|'))).size;
+  $('[data-sel-tit]', bar).textContent = provs === 1 && marcadas.length === 1 ? 'Seleccionaste 1 proveedor' : `Suma de ${plural(provs, 'proveedor', 'proveedores')}`;
+  $('[data-sel-total]', bar).innerHTML = (si.hasta ? '<i class="mres-h">hasta </i>' : '') + (si.txt || 'Por confirmar');
+  const dias = new Set(marcadas.map((c) => c.dataset.selProv.split('|')[0])).size;
+  $('[data-sel-det]', bar).textContent = [plural(si.n, 'pago'), dias > 1 ? 'de ' + plural(dias, 'día') : '', si.pc && si.txt ? `+ ${plural(si.pc, 'por confirmar', 'por confirmar')}` : ''].filter(Boolean).join(' · ');
+  bar.hidden = false;
+}
+document.addEventListener('change', (ev) => { if (ev.target && ev.target.matches && ev.target.matches('[data-sel-prov]')) pintarSel(); });
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-sel-limpiar]');
+  if (!b) return;
+  $$('[data-sel-prov]').forEach((c) => { c.checked = false; });
+  pintarSel();
+  const pri = $('[data-sel-prov]'); if (pri) pri.focus();
+});
 
 document.addEventListener('click', (ev) => {
   const b = ev.target.closest && ev.target.closest('[data-compartir-prov]');
@@ -3775,8 +3818,10 @@ function gruposPend(items, vacio) {
         <small class="pv-res-s">${plural(todo.n, 'pago')} · ${plural(provs, 'proveedor', 'proveedores')}${todo.pc ? ` · ${plural(todo.pc, 'por confirmar', 'por confirmar')}` : ''}</small></div>
       ${llenos.length > 1 ? `<ul class="pv-res-d">${llenos.map((gp, i) => { const si = sumaInfo(gp[1]); return si.n ? `<li><a href="#" data-ir-grupo="${i}"><span>${gp[0]}</span><b>${si.hasta ? '<i class="mres-h">hasta </i>' : ''}${si.txt || 'Por confirmar'}</b></a></li>` : ''; }).join('')}</ul>` : ''}</section>`;
   })() : '';
-  return modo + resumen + (llenos.map((gp, gi) => `<section class="card" data-grupo data-pg data-gi="${gi}"><div class="card-h"><h3>${gp[0]}</h3><span class="gh-r">${porProv ? (sumaInfo(gp[1]).n ? montoRes(etiquetaTotal(gp[0]), sumaInfo(gp[1]), 'mres-dia', 'data-total-dia') : '') : `<span class="muted" style="font-size:13px">${totalGrupo(gp[1])}</span>`}${acomoda && gp[1].length > 1 ? '<button type="button" class="link" data-ordenar>Ordenar</button>' : ''}</span></div><div data-filas>${porProv ? filasPorProveedor(gp[1]) : gp[1].map((x) => pendItem(x)).join('')}</div></section>`).join('')
-    || `<section class="card" data-pg>${empty(vacio, 'check')}</section>`);
+  return modo + resumen + (llenos.map((gp, gi) => `<section class="card" data-grupo data-pg data-gi="${gi}"><div class="card-h"><h3>${gp[0]}</h3><span class="gh-r">${porProv ? (sumaInfo(gp[1]).n ? montoRes(etiquetaTotal(gp[0]), sumaInfo(gp[1]), 'mres-dia', 'data-total-dia') : '') : `<span class="muted" style="font-size:13px">${totalGrupo(gp[1])}</span>`}${acomoda && gp[1].length > 1 ? '<button type="button" class="link" data-ordenar>Ordenar</button>' : ''}</span></div><div data-filas>${porProv ? filasPorProveedor(gp[1], gp[0]) : gp[1].map((x) => pendItem(x)).join('')}</div></section>`).join('')
+    + (porProv && llenos.length ? `<div class="pv-sel" id="pvSel" data-pg role="status" aria-live="polite" hidden><div class="pv-sel-i"><small data-sel-tit>Suma de lo seleccionado</small><b data-sel-total></b><small data-sel-det></small></div>
+      <button type="button" class="btn sm" data-sel-limpiar>Quitar selección</button></div>` : '')
+    || `<section class="card" data-pg>${empty(vacio, 'check')}</section>`) + (porProv ? (setTimeout(pintarSel, 0), '') : '');
 }
 
 

@@ -995,7 +995,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.25.4';
+const APP_VERSION = '1.25.5';
 
 
 const API_APP = 25;
@@ -6100,7 +6100,7 @@ const PL_ROTULO = /^(NOMBRE|CODIGO|CLAVE|R\.?F\.?C|DIRECCION|DOMICILIO|FECHA|MON
 const PL_ASEG = [[/GRUPO NACIONAL PROVINCIAL|\bGNP\b/, 'GNP'], [/\bAXA\b/, 'AXA'], [/QUALITAS/, 'Qualitas'], [/\bHDI\b/, 'HDI'], [/\bCHUBB\b/, 'Chubb'], [/METLIFE/, 'MetLife'],
   [/ALLIANZ/, 'Allianz'], [/MAPFRE/, 'Mapfre'], [/\bBUPA\b/, 'BUPA'], [/SEGUROS MONTERREY|NEW YORK LIFE/, 'Seguros Monterrey'], [/INBURSA/, 'Inbursa'], [/BANORTE/, 'Banorte'],
   [/ZURICH/, 'Zurich'], [/SEGUROS ATLAS/, 'Seguros Atlas'], [/\bSURA\b/, 'SURA'], [/PLAN SEGURO/, 'Plan Seguro'], [/AFIRME/, 'Afirme'], [/EL POTOSI/, 'El Potosí'], [/\bGMX\b/, 'GMX']];
-const plN = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+const plN = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-').toUpperCase().replace(/\s+/g, ' ').trim();
 
 function plFecha(t) {
   for (const m of String(t).matchAll(/(\d{4})-(\d{2})-(\d{2})|(\d{1,2})\s?[/.\- ]\s?([A-Z]{3,10}|\d{1,2})\s?[/.\- ]\s?(\d{4})|(\d{1,2}) DE ([A-Z]+) DEL? (\d{4})/g)) {
@@ -6112,8 +6112,13 @@ function plFecha(t) {
   }
   return '';
 }
-const plMonto = (s) => { const m = String(s).replace(/\s/g, '').match(/^\$?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)$/); return m ? +m[1].replace(/,/g, '') : 0; };
-const plDinero = (s) => { const n = plMonto(s); return n ? '$' + n.toLocaleString('es-MX', { maximumFractionDigits: 2 }) : ''; };
+
+function plCifra(s) {
+  const m = plN(s).replace(/ ?\(\d\)$/, '').match(/^(US)?\$? ?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?) ?(PESOS|M\.?N\.?|MXN|DLS\.?|USD|DOLARES)?$/);
+  return m ? { n: +m[2].replace(/,/g, ''), usd: !!m[1] || /DLS|USD|DOLAR/.test(m[3] || '') } : null;
+}
+const plMonto = (s) => { const c = plCifra(s); return c ? c.n : 0; };
+const plDinero = (s) => { const c = plCifra(s); return c && c.n ? (c.usd ? 'US$' : '$') + c.n.toLocaleString('es-MX', { maximumFractionDigits: 2 }) : ''; };
 const plPct = (s) => { const m = plN(s).match(/^(\d{1,3}(?:\.\d+)?)\s?%$/); return m ? m[1] + '%' : ''; };
 
 const plTitulo = (s) => (s !== s.toUpperCase() ? s : s.toLowerCase().replace(/(^|[\s.'-])(\p{L})/gu, (x, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y) /g, (x) => x.toLowerCase()));
@@ -6157,17 +6162,52 @@ function plValor(M, re, ok) {
 function plCoberturas(M) {
   const cab = M.lineas.find((l) => l.items.some((i) => /^SUMA ASEGURADA$/.test(i.n)) && l.items.some((i) => /^DEDUCIBLE$/.test(i.n)));
   if (!cab) return [];
-  const cx = (re) => { const i = cab.items.find((o) => re.test(o.n)); return i.x + i.w / 2; };
-  const xs = cx(/^SUMA ASEGURADA$/), xd = cx(/^DEDUCIBLE$/), out = [];
+  const col = (k, re) => { const i = cab.items.find((o) => re.test(o.n)); return i ? { k, c: i.x + i.w / 2, x: i.x, fin: i.x + i.w } : null; };
+  const cols = [col('suma', /^SUMA ASEGURADA$/), col('ded', /^DEDUCIBLE$/), col('coa', /^COASEGURO$/)].filter(Boolean);
+  
+  const x0 = Math.min(...cols.map((c) => c.x)) - 2, xMax = Math.max(...cols.map((c) => c.fin)) + 12;
+  const out = [], conector = /\b(DE|DEL|EL|LA|LOS|LAS|EN|POR|Y|A|PARA|CON)$/;
+  let pend = [], antes = cab.y;
   for (const l of M.lineas.filter((o) => o.pg === cab.pg && o.y < cab.y - 3)) {
-    const [nom, ...vals] = l.items;
-    if (!vals.length || !/^[A-Z]/.test(nom.n) || /^TOTAL/.test(nom.n) || nom.x + nom.w > Math.min(xs, xd)) break;
-    const f = { nombre: nom.s, n: nom.n, suma: '', ded: '' };
-    vals.forEach((v) => { const c = v.x + v.w / 2; if (Math.abs(c - xs) <= Math.abs(c - xd)) f.suma = f.suma || v.s; else f.ded = f.ded || v.s; });
+    const items = l.items.filter((i) => i.x < xMax);
+    if (!items.length) continue;
+    if (antes - l.y > 40 || out.length >= 30) break;
+    antes = l.y;
+    const nom = items.filter((i) => i.x + i.w <= x0), vals = items.filter((i) => i.x + i.w > x0);
+    const txt = nom.map((i) => i.s).join(' ').replace(/^[-\u2010-\u2015\u2212]\s*/, '').trim(), n = plN(txt);
+    if (/^TOTAL/.test(n) || items.some((i) => /^TOTAL/.test(i.n))) break;
+    if (!vals.length) {
+      if (!n) continue;
+      
+      const ult = out[out.length - 1];
+      if (ult && !pend.length && (/^[a-záéíóúñ]/.test(txt) || conector.test(ult.n))) { ult.nombre += ' ' + txt; ult.n = plN(ult.nombre); } else pend.push(txt);
+      continue;
+    }
+    const nombre = pend.concat(txt ? [txt] : []).join(' ').trim();
+    pend = [];
+    if (!nombre) continue;
+    const f = { nombre, n: plN(nombre), suma: '', ded: '', coa: '' };
+    vals.forEach((v) => { const c = v.x + v.w / 2, k = cols.slice().sort((a, b) => Math.abs(a.c - c) - Math.abs(b.c - c))[0].k; f[k] = f[k] || v.s; });
     out.push(f);
-    if (out.length >= 30) break;
   }
   return out;
+}
+
+function plAsegurados(M) {
+  const lista = M.todas.find((x) => /^(ASEGURADO ?\(S\)|ASEGURADOS|LISTADO DE ASEGURADOS|RELACION DE ASEGURADOS)$/.test(x.n) && M.todas.some((o) => o.pg === x.pg && o.y < x.y && x.y - o.y < 60 && /^NOMBRE( DEL ASEGURADO)?$/.test(o.n)));
+  if (!lista) return [];
+  const et = M.todas.filter((o) => o.pg === lista.pg && o.y < lista.y && lista.y - o.y < 60 && /^NOMBRE( DEL ASEGURADO)?$/.test(o.n)).sort((a, b) => b.y - a.y)[0];
+  const nombres = [];
+  let antes = et.y;
+  for (const l of M.lineas.filter((o) => o.pg === et.pg && o.y < et.y - 3)) {
+    if (antes - l.y > 25 || nombres.length >= 20) break;
+    const n = l.items.find((o) => o.x < et.x + et.w + 6 && o.x + o.w > et.x - 6 && plNombre(o));
+    if (!n) { if (nombres.length) break; continue; }
+    antes = l.y;
+    nombres.push(n.s);
+  }
+  const marca = M.todas.find((x) => /\(TITULAR\)$/.test(x.n)), tit = marca && plAbajo(M, marca).find(plNombre);
+  return nombres.map((s) => plTitulo(s) + (tit && plN(tit.s) === plN(s) ? ' (titular)' : ''));
 }
 
 function plTel(M, re) {
@@ -6189,7 +6229,7 @@ function leerPoliza(hojas) {
   if (aseg) o.aseguradora = aseg[0];
   
   const veh = /VEHICULO ASEGURADO|DATOS DEL VEHICULO|\bPLACAS?\b/.test(T);
-  o.tipo = veh ? 'auto' : /GASTOS MEDICOS MAYORES|\bGMM\b/.test(T) ? 'gmm' : /SEGURO DE VIDA|\bVIDA (INDIVIDUAL|ENTERA|TEMPORAL)/.test(T) ? 'vida' : /\bHOGAR\b|CASA HABITACION/.test(T) ? 'hogar' : '';
+  o.tipo = veh ? 'auto' : /GASTOS MEDICOS MAYORES|\bGMM\b|SEGURO MEDICO|GASTOS MEDICOS/.test(T) ? 'gmm' : /SEGURO DE VIDA|\bVIDA (INDIVIDUAL|ENTERA|TEMPORAL)/.test(T) ? 'vida' : /\bHOGAR\b|CASA HABITACION/.test(T) ? 'hogar' : '';
   if (!o.tipo) delete o.tipo;
   
   o.numero = plValor(M, /^(NO\.?|NUM\.?|NUMERO|N[°º])? ?(DE )?POLIZA:?$|^POLIZA (NO\.?|NUM(ERO)?\.?|#):?$/, (x) => /^[A-Z0-9][A-Z0-9/ -]{3,}$/.test(x.n) && /\d/.test(x.n));
@@ -6209,7 +6249,11 @@ function leerPoliza(hojas) {
   const dura = (p) => new Date(p[1]) - new Date(p[0]);
   if (pares.length) [o.inicio, o.fin] = pares.sort((a, b) => dura(b) - dura(a))[0];
   
-  const prima = [/^IMPORTE TOTAL ACTUAL:?$/, /^PRIMA TOTAL( ANUAL)?:?$/, /^IMPORTE POR PAGAR:?$/, /^(IMPORTE )?TOTAL A PAGAR:?$/, /^IMPORTE TOTAL:?$/].map((re) => plValor(M, re, (x) => plMonto(x.s) > 0)).find(Boolean);
+  
+  const pagar = M.todas.find((x) => x.n === 'PAGAR' && M.todas.some((o) => o.pg === x.pg && /^IMPORTE TOTAL A$/.test(o.n) && o.y > x.y && o.y - x.y < 16 && Math.abs(o.x - x.x) < 4));
+  const pagarV = pagar ? (plDerecha(M, pagar).find((x) => plMonto(x.s) > 0) || {}).s : '';
+  const prima = [/^IMPORTE TOTAL ACTUAL:?$/, /^PRIMA TOTAL( ANUAL)?:?$/, /^IMPORTE POR PAGAR:?$/].map((re) => plValor(M, re, (x) => plMonto(x.s) > 0)).find(Boolean) || pagarV
+    || [/^(IMPORTE )?TOTAL A PAGAR:?$/, /^TOTAL FACTURADO:?$/, /^IMPORTE TOTAL:?$/].map((re) => plValor(M, re, (x) => plMonto(x.s) > 0)).find(Boolean);
   if (prima) o.prima = plMonto(prima);
   else { const m = T.match(/(?:PRIMA TOTAL|IMPORTE POR PAGAR|TOTAL A PAGAR) ?:? ?\$? ?(\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2})/); if (m) o.prima = plMonto(m[1]); }
   const mon = plN(plValor(M, /^MONEDA:?$/, (x) => /NACIONAL|PESOS|M\.?N\.?|MXN|DOLAR|USD|DLLS/.test(x.n)) || (T.match(/MONEDA:? (NACIONAL|PESOS|DOLARES|USD|MXN)/) || [])[1] || '');
@@ -6218,13 +6262,13 @@ function leerPoliza(hojas) {
   o.forma_pago = formas(plN(plValor(M, /^FORMA DE PAGO:?$/, (x) => !!formas(x.n)))) || formas((T.match(/FORMA DE PAGO:? ([A-Z ]{5,20})/) || [])[1] || '');
   const plazo = +((plN(plValor(M, /^PLAZO (PARA|DE) (EL )?PAGO:?$/, (x) => /^\d+ ?DIAS?\b/.test(x.n))).match(/^\d+/) || [])[0] || (T.match(/PLAZO (?:PARA|DE) (?:EL )?PAGO:? (\d+) ?DIAS/) || [])[1] || 0);
   
-  const tit = plValor(M, /^NOMBRE( DEL CONTRATANTE)?:?$/, plNombre) || plValor(M, /^(CONTRATANTE|ASEGURADO( TITULAR)?|TITULAR|NOMBRE DEL ASEGURADO):?$/, plNombre);
+  const tit = plValor(M, /^(CONTRATANTE|NOMBRE DEL CONTRATANTE):?$/, plNombre) || plValor(M, /^NOMBRE:?$/, plNombre) || plValor(M, /^(ASEGURADO( TITULAR)?|TITULAR|NOMBRE DEL ASEGURADO):?$/, plNombre);
   if (tit) o.titular = plTitulo(tit);
   
   const ag = plValor(M, /^(AGENTE|NOMBRE DEL AGENTE|AGENTE DE SEGUROS):?$/, (x) => plNombre({ n: x.n.replace(/^\d+ /, '') }));
   if (ag) o.agente = plTitulo(ag.replace(/^\d+\s+/, ''));
   o.agente_tel = plTel(M, /^(TEL(EFONO)?|CEL(ULAR)?)\.?:? (DEL )?AGENTE|^(AGENTE|NOMBRE DEL AGENTE):? .*\b(TEL|TELEFONO|CEL|CELULAR|WHATSAPP)\b/);
-  o.tel_siniestros = plTel(M, /SINIESTRO|CABINA|EMERGENCIA|ACCIDENTE|ASISTENCIA VIAL/);
+  o.tel_siniestros = plTel(M, /SINIESTRO|CABINA|EMERGENCIA|ACCIDENTE|ASISTENCIA VIAL/) || plTel(M, /LINEA UNICA DE ATENCION|LINEA [A-Z]+ AL\b/);
   const notas = [];
   if (o.tipo === 'auto') {
     
@@ -6256,10 +6300,38 @@ function leerPoliza(hojas) {
     });
     if (otras.length) notas.push('Coberturas: ' + otras.join(' · '));
   } else {
-    o.suma = plDinero(plValor(M, /^SUMA ASEGURADA( TOTAL)?:?$/, (x) => plMonto(x.s) > 0)) || plDinero((T.match(/SUMA ASEGURADA:? ?\$? ?(\d{1,3}(?:,\d{3})+(?:\.\d{2})?)/) || [])[1] || '');
-    const d = plValor(M, /^DEDUCIBLE:?$/, (x) => plMonto(x.s) > 0 || !!plPct(x.s));
+    
+    const cob = plCoberturas(M), base = cob.find((f) => plMonto(f.suma) > 0);
+    o.suma = plDinero(base ? base.suma : plValor(M, /^SUMA ASEGURADA( TOTAL)?:?$/, (x) => plMonto(x.s) > 0)) || plDinero((T.match(/SUMA ASEGURADA:? ?\$? ?(\d{1,3}(?:,\d{3})+(?:\.\d{2})?)/) || [])[1] || '');
+    if (o.suma && base && /\(1\) UNICA POR PADECIMIENTO/.test(T)) o.suma += ' · única por padecimiento';
+    const d = base && (plMonto(base.ded) > 0 || plPct(base.ded)) ? base.ded : plValor(M, /^DEDUCIBLE:?$/, (x) => plMonto(x.s) > 0 || !!plPct(x.s));
     o.deducible = plDinero(d) || plPct(d);
-    o.coaseguro = plPct(plValor(M, /^COASEGURO:?$/, (x) => !!plPct(x.s)) || (T.match(/COASEGURO:? (\d{1,3} ?%)/) || [])[1] || '');
+    o.coaseguro = plPct(base && plPct(base.coa) ? base.coa : plValor(M, /^COASEGURO:?$/, (x) => !!plPct(x.s)) || (T.match(/COASEGURO:? (\d{1,3} ?%)/) || [])[1] || '');
+    
+    const pct = o.coaseguro && M.todas.find((x) => x.n.replace(/ /g, '') === o.coaseguro && M.todas.some((c) => c.pg === x.pg && /^COASEGURO CONTRATADO$/.test(c.n) && c.y > x.y && c.y - x.y < 30));
+    const tope = pct && plAbajo(M, pct).find((x) => plMonto(x.s) > 0);
+    if (tope) o.coaseguro += ' · tope ' + plDinero(tope.s);
+    
+    const plan = [['', /^PLAN:?$/], ['', /^BENEFICIOS:?$/], ['Tabulador médico ', /^NIVEL DE TABULADOR( MEDICO)?:?$/], ['Acceso hospitalario ', /^ACCESO HOSPITALARIO:?$/], ['Participación ', /^PARTICIPACION:?$/]]
+      .map(([pre, re]) => { const v = plValor(M, re, (x) => !/:$/.test(x.n)); return v ? pre + (pre ? (v.length <= 2 ? v : v.toLowerCase()) : plTitulo(v).replace(/\bGnp\b/, 'GNP')) : ''; }).filter(Boolean);
+    if (plan.length) notas.push((/^PLAN:?$/.test(plN(plan[0])) ? '' : 'Plan ') + plan.join(' · '));
+    const otras = cob.filter((f) => f !== base).map((f) => {
+      const s = plDinero(f.suma), dd = plDinero(f.ded) || plPct(f.ded), cc = plPct(f.coa);
+      const det = [dd && 'deducible ' + dd, cc && 'coaseguro ' + cc].filter(Boolean).join(', ');
+      return plFrase(f.nombre) + (s ? ' ' + s : '') + (det ? ` (${det})` : '');
+    });
+    if (otras.length) notas.push('Coberturas: ' + otras.join(' · '));
+    const parto = T.match(/PARTO NORMAL O CESAREA:? ?\$? ?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?)/);
+    if (parto) notas.push('Maternidad (parto o cesárea): ' + plDinero(parto[1]));
+    
+    const aseg = plAsegurados(M);
+    if (aseg.length) o.asegurados = aseg.join('\n');
+    if (o.tipo === 'gmm' && aseg.length) {
+      const pal = aseg.map((s) => s.replace(/ \(titular\)$/, '').split(' ')), ap = {};
+      pal.forEach((w) => { if (w.length >= 3) { const k = w[w.length - 2]; ap[k] = (ap[k] || 0) + 1; } });
+      const [fam, cuantos] = Object.entries(ap).sort((a, b) => b[1] - a[1])[0] || [];
+      o.nombre = aseg.length > 1 && cuantos > 1 ? 'GMM familia ' + fam : 'GMM ' + pal[0][0] + (pal[0].length >= 3 ? ' ' + pal[0][pal[0].length - 2] : '');
+    }
   }
   if (plazo > 0 && plazo < 120) {
     const lim = o.inicio ? new Date(o.inicio + 'T12:00:00') : null;
@@ -6300,7 +6372,7 @@ async function formPoliza(x, soloPago) {
       <p class="hint" data-vig-tx style="margin:-4px 0 12px"></p>
       <label class="fld" data-solo-auto><span>Vehículo</span><input name="vehiculo" maxlength="200" value="${v('vehiculo')}" placeholder="Marca, modelo, año y placas"></label>
       <label class="fld"><span>Titular</span><input name="titular" maxlength="120" value="${v('titular')}" placeholder="Quien la contrata" autocomplete="off"></label>
-      <label class="fld" data-sin-auto><span>Asegurados</span><textarea name="asegurados" rows="3" maxlength="1000" placeholder="Uno por renglón">${v('asegurados')}</textarea></label>
+      <label class="fld" data-sin-auto><span>Asegurados</span><textarea name="asegurados" rows="${Math.min(8, Math.max(3, String(x.asegurados || '').split('\n').length))}" maxlength="1000" placeholder="Uno por renglón">${v('asegurados')}</textarea></label>
       <div class="grid2 stack"><label class="fld"><span>Prima total</span><div class="money-in"><input name="prima" inputmode="decimal" placeholder="0.00" value="${+x.prima > 0 ? esc(fmtMonto(x.prima)) : ''}"><select name="moneda">${opts(S.cat.monedas.map((m) => ({ value: m, label: m })), x.moneda)}</select></div></label>
         <label class="fld"><span>Forma de pago</span><select name="forma_pago">${opts(Object.keys(FORMAS_POL).map((k) => ({ value: k, label: FORMAS_POL[k] })), x.forma_pago, '—')}</select></label></div>
       <label class="fld" id="fPagoLig"><span>Su pago en ARCAPAY</span><select name="pago"><option value="">Ninguno</option>${rOpts ? `<optgroup label="Pagos programados">${rOpts}</optgroup>` : ''}${cOpts ? `<optgroup label="Cuentas por pagar">${cOpts}</optgroup>` : ''}</select>
@@ -6380,6 +6452,7 @@ async function formPoliza(x, soloPago) {
           if (!inp || val === undefined || val === '' || ((k === 'nombre' || k === 'notas') && inp.value.trim())) return;
           if (inp.tagName === 'SELECT' && ![...inp.options].some((op) => op.value === val)) return;
           inp.value = val; marcar(k); hechos.add(inp.closest('.fld'));
+          if (inp.tagName === 'TEXTAREA') inp.rows = Math.min(8, Math.max(inp.rows, String(val).split('\n').length));
         };
         poner('tipo', o.tipo);
         pintar();

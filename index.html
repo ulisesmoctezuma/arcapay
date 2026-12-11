@@ -757,6 +757,9 @@ input[data-may]::placeholder{text-transform:none}
 .hecho-o .ic{width:14px;height:14px;stroke-width:2.4}
 .mto-tarea,.mto-sobre{display:block;font-size:12px;font-weight:600;line-height:1.3;color:var(--muted);text-align:right}
 .gh-r{display:flex;align-items:center;gap:12px}
+.pend-modo{max-width:340px}.pv-g+.pv-g{margin-top:6px}.pv-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0 4px;border-bottom:1px solid var(--line)}
+.pv-n{display:flex;align-items:center;gap:8px;min-width:0}.pv-n svg{flex:none;width:16px;height:16px;color:var(--muted)}.pv-n b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.pv-n small{flex:none;color:var(--muted);font-size:12px}.pv-t{flex:none;font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 .gh-r .link{background:none;border:0;cursor:pointer;padding:0}
 .ord-b{display:inline-flex;gap:6px}
 .ord-b .icon-btn{border-color:var(--line);background:var(--surface)}
@@ -935,7 +938,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.23.2';
+const APP_VERSION = '1.23.3';
 
 
 const API_APP = 23;
@@ -3495,17 +3498,69 @@ async function cargarPendientes(todos) {
   return out;
 }
 
+const MODO_PEND_K = 'cg_pend_modo';
+let ULT_PEND = null;
+const modoPend = () => { try { return localStorage.getItem(MODO_PEND_K) === 'proveedor' ? 'proveedor' : 'dia'; } catch (e) { return 'dia'; } };
+
+function sumaPend(l) {
+  const t = {};
+  l.forEach((x) => { if (esTarea(x) || sobreOculto(x) || !(+x.monto > 0)) return; const m = x.moneda || 'MXN'; t[m] = (t[m] || 0) + +x.monto; });
+  return Object.keys(t).sort((a, b) => (a === 'MXN' ? -1 : b === 'MXN' ? 1 : a.localeCompare(b))).map((m) => money(t[m], m)).join(' + ');
+}
+
+function filasPorProveedor(l) {
+  const gs = new Map();
+  l.forEach((x) => {
+    const k = esTarea(x) ? '~tareas' : x.proveedor_id ? 'p:' + x.proveedor_id : '~sin';
+    if (!gs.has(k)) gs.set(k, []);
+    gs.get(k).push(x);
+  });
+  const mxn = (g) => g.reduce((a, x) => a + (esTarea(x) || sobreOculto(x) || (x.moneda || 'MXN') !== 'MXN' ? 0 : +x.monto || 0), 0);
+  const nombre = (k) => (k === '~tareas' ? 'Tareas' : k === '~sin' ? 'Sin proveedor' : nomProv(k.slice(2)) || 'Proveedor');
+  return [...gs.entries()].sort((a, b) => (a[0].charAt(0) === '~') - (b[0].charAt(0) === '~') || (a[0] === '~tareas') - (b[0] === '~tareas') || mxn(b[1]) - mxn(a[1]) || nombre(a[0]).localeCompare(nombre(b[0])))
+    .map(([k, g]) => {
+      const t = k === '~tareas' ? '' : sumaPend(g), n = g.length;
+      const cuenta = k === '~tareas' ? plural(n, 'tarea') : plural(n, 'pago');
+      return `<div class="pv-g" data-prov="${esc(k)}"><div class="pv-h"><span class="pv-n">${ic(k === '~tareas' ? 'tarea' : 'office')}<b>${esc(nombre(k))}</b><small>${cuenta}</small></span>${k === '~tareas' ? '' : `<b class="pv-t" data-subtotal>${t || 'Por confirmar'}</b>`}</div>${g.map((x) => pendItem(x)).join('')}</div>`;
+    }).join('');
+}
+
+document.addEventListener('change', (ev) => {
+  const t = ev.target;
+  if (!t || t.name !== 'pmodo' || !ULT_PEND) return;
+  try { localStorage.setItem(MODO_PEND_K, t.value); } catch (e) {  }
+  const caja = t.closest('[data-pend-modo]');
+  if (!caja || !caja.parentElement) return;
+  const padre = caja.parentElement, marca = document.createElement('i');
+  caja.before(marca);
+  [...padre.children].filter((e) => e.hasAttribute('data-pg')).forEach((e) => e.remove());
+  marca.insertAdjacentHTML('afterend', gruposPend(ULT_PEND.items, ULT_PEND.vacio));
+  marca.remove();
+  const nuevo = $('[data-pend-modo] input:checked', padre);
+  if (nuevo) nuevo.focus();
+});
+
 function gruposPend(items, vacio) {
   
+  ULT_PEND = { items, vacio };
   const sinFecha = (x) => x.dias === null || x.dias === undefined;
-  const grupos = [['Atrasados', items.filter((x) => !sinFecha(x) && x.dias < 0)], ['Para hoy', items.filter((x) => x.dias === 0)],
-    ['Próximos días', items.filter((x) => !sinFecha(x) && x.dias > 0)], ['Sin fecha', items.filter(sinFecha)]];
+  
+  const pagosP = items.filter((x) => !esTarea(x)), conModo = pagosP.length >= 2 && pagosP.some((x) => x.proveedor_id);
+  const porProv = conModo && modoPend() === 'proveedor';
+  const proximos = items.filter((x) => !sinFecha(x) && x.dias > 0);
+  const diaTit = (f) => { const d = new Date(f + 'T12:00:00'), dd = Math.round((d - new Date(today() + 'T12:00:00')) / 864e5); return dd === 1 ? 'Mañana' : ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()] + ' ' + fdate(f).replace(/ \d{4}$/, ''); };
+  const grupos = [['Atrasados', items.filter((x) => !sinFecha(x) && x.dias < 0)], ['Para hoy', items.filter((x) => x.dias === 0)]]
+    .concat(porProv ? [...new Set(proximos.map((x) => x.fecha))].sort().map((f) => [diaTit(f), proximos.filter((x) => x.fecha === f)]) : [['Próximos días', proximos]])
+    .concat([['Sin fecha', items.filter(sinFecha)]]);
   
   const totalGrupo = (l) => { const t = l.reduce((a, x) => a + (x.moneda === 'MXN' ? +x.monto || 0 : 0), 0); return t > 0 ? money(t) : ''; };
   
-  const acomoda = v160() && can('asistente');
-  return (grupos.filter((gp) => gp[1].length).map((gp) => `<section class="card" data-grupo><div class="card-h"><h3>${gp[0]}</h3><span class="gh-r"><span class="muted" style="font-size:13px">${totalGrupo(gp[1])}</span>${acomoda && gp[1].length > 1 ? '<button type="button" class="link" data-ordenar>Ordenar</button>' : ''}</span></div><div data-filas>${gp[1].map((x) => pendItem(x)).join('')}</div></section>`).join('')
-    || `<section class="card">${empty(vacio, 'check')}</section>`);
+  const acomoda = v160() && can('asistente') && !porProv;
+  const modo = conModo ? `<div class="seg pend-modo" data-pend-modo data-pg role="radiogroup" aria-label="Cómo ver los pendientes">
+      <label><input type="radio" name="pmodo" value="dia" ${porProv ? '' : 'checked'}><span>Por día</span></label>
+      <label><input type="radio" name="pmodo" value="proveedor" ${porProv ? 'checked' : ''}><span>Por proveedor</span></label></div>` : '';
+  return modo + (grupos.filter((gp) => gp[1].length).map((gp) => `<section class="card" data-grupo data-pg><div class="card-h"><h3>${gp[0]}</h3><span class="gh-r"><span class="muted" style="font-size:13px">${totalGrupo(gp[1])}</span>${acomoda && gp[1].length > 1 ? '<button type="button" class="link" data-ordenar>Ordenar</button>' : ''}</span></div><div data-filas>${porProv ? filasPorProveedor(gp[1]) : gp[1].map((x) => pendItem(x)).join('')}</div></section>`).join('')
+    || `<section class="card" data-pg>${empty(vacio, 'check')}</section>`);
 }
 
 

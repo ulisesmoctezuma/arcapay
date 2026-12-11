@@ -452,6 +452,13 @@ a.cx-p{color:inherit;text-decoration:none}
 .lst-v{display:grid;grid-template-columns:52px 1fr;grid-template-areas:"f n" "f b";column-gap:12px;row-gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .lst-v:first-child{border-top:0}
 .seg-i>svg:first-child{flex:none;width:20px;height:20px;color:var(--accent);margin-right:2px}.seg-i .li-main small{display:block}.seg-s{flex:none;margin-left:auto;padding-left:8px}
+.pol-pdf{border:1px dashed var(--field);border-radius:var(--r-sm);padding:0 12px;margin-bottom:16px;background:var(--surface2)}
+.pol-pdf .sheet-opt{border-bottom:0;padding:12px 0}.pol-pdf.leyendo .sheet-opt{opacity:.6;cursor:progress}
+.pol-pdf-f{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.pol-pdf-f>.ic{flex:none;width:20px;height:20px;color:var(--accent)}
+.pol-pdf-f .pf-main{flex:1;min-width:0}.pol-pdf-f .pf-main b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.pol-pdf-f .pf-main small{display:block;color:var(--muted);font-size:12px}
+.pol-pdf [data-pdf-msg]{margin:0 0 12px;font-size:13px}
+.fld.del-pdf :is(input,select,textarea):not([type=checkbox]){background-color:var(--ok-soft)}.fld.del-pdf :is(input,select,textarea):not(:focus){border-color:var(--ok)}
+.pdf-tag{font-style:normal;font-weight:600;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .seg-eb{display:flex;align-items:center;gap:6px}.seg-eb svg{width:16px;height:16px}.seg-m{flex:none;font-weight:600;white-space:nowrap;margin-left:auto;padding-left:8px}
 .lst-g{list-style:none;margin:0;padding:0}.lst-g li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.35}
 .lst-g li:first-child{border-top:0}.lst-g li>svg{flex:none;width:16px;height:16px}.lst-g li>b{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}
@@ -988,7 +995,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.25.3';
+const APP_VERSION = '1.25.4';
 
 
 const API_APP = 25;
@@ -5932,7 +5939,7 @@ async function vSeguros(_, q) {
   $('#tPol').textContent = `Pólizas (${r.polizas.length})`; $('#tGar').textContent = `Garantías (${r.garantias.length})`;
   const lista = ver === 'garantias' ? r.garantias : r.polizas;
   const vacio = ver === 'garantias' ? (adm ? 'Aún no hay garantías. Guarda aquí la garantía y el ticket de lo que compras (también desde el gasto, con «Garantía»): te aviso 30 días antes de que venza.' : 'No te han compartido garantías')
-    : adm ? 'Aún no hay pólizas. Toca «Nueva póliza» y sube su PDF: aquí verás su vigencia, su pago y a quién llamar en un siniestro. Te aviso 30 días antes de que venza.' : 'No te han compartido pólizas';
+    : adm ? 'Aún no hay pólizas. Toca «Nueva póliza» y sube su PDF: lleno sus datos por ti y aquí verás su vigencia, su pago y a quién llamar en un siniestro. Te aviso 30 días antes de que venza.' : 'No te han compartido pólizas';
   $('#segs').innerHTML = lista.length ? `<section class="card" style="padding:4px 12px" id="segLista">${lista.map(seguroItem).join('')}</section>` : `<section class="card">${empty(vacio, ver === 'garantias' ? 'garantia' : 'shield')}</section>`;
 }
 async function vSeguro([clase, id]) {
@@ -6033,6 +6040,236 @@ function elegirTiposSeguro(list, tipos, poliza) {
     });
   });
 }
+
+
+
+const PDFJS = { lib: 'pdfjs.min.mjs', worker: 'pdfjs.worker.min.mjs', huellaLib: 'sha384-YzR7Q88uWohu1vX4vuDiPCeT46Pk8qPXuDLcDO7a/LOb6syUvYvYYcQclRT2VSPT',
+  huellaWorker: 'sha384-xmo046yHKZIFB8fX6VJCV8nUAOARH/5lJdjB/bgsbvRwnVXay7R4ebX/EkVjhHoT', red: 'https:\u002F/cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/legacy/build/' };
+function b64DeBytes(buf) {
+  const u = new Uint8Array(buf);
+  let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+async function traeConHuella(fuentes, huella) {
+  for (const u of fuentes) {
+    try {
+      const r = await fetch(u, { credentials: 'omit' });
+      if (!r.ok) continue;
+      const buf = await r.arrayBuffer();
+      if ('sha384-' + b64DeBytes(await crypto.subtle.digest('SHA-384', buf)) !== huella) continue;
+      return URL.createObjectURL(new Blob([buf], { type: 'text/javascript' }));
+    } catch (e) {  }
+  }
+  throw new Error('No pude cargar el lector de PDF. Revisa tu conexión e inténtalo otra vez.');
+}
+let pdfJsP = null;
+function cargarPdfJs() {
+  if (pdfJsP) return pdfJsP;
+  
+  const fuentes = (archivo, enRed) => { const f = [], suya = IS_GAS ? archivoDeApp(S.cat && S.cat.config.url_app, archivo) : archivo; if (suya) f.push(suya); f.push(PDFJS.red + enRed); return f; };
+  pdfJsP = (async () => {
+    const [lib, wk] = await Promise.all([traeConHuella(fuentes(PDFJS.lib, 'pdf.min.mjs'), PDFJS.huellaLib), traeConHuella(fuentes(PDFJS.worker, 'pdf.worker.min.mjs'), PDFJS.huellaWorker)]);
+    const m = await import(lib);
+    m.GlobalWorkerOptions.workerSrc = wk;
+    return m;
+  })().catch((e) => { pdfJsP = null; throw e; });
+  return pdfJsP;
+}
+
+async function piezasPdf(file, maxHojas) {
+  const pdfjs = await cargarPdfJs();
+  const tarea = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false, disableFontFace: true, verbosity: 0 });
+  let doc;
+  try { doc = await tarea.promise; }
+  catch (e) { tarea.destroy(); throw new Error(e && e.name === 'PasswordException' ? 'El PDF tiene contraseña y no lo pude abrir.' : 'No pude abrir ese PDF.'); }
+  try {
+    const hojas = [];
+    for (let p = 1; p <= Math.min(doc.numPages, maxHojas || 8); p++) {
+      const tc = await (await doc.getPage(p)).getTextContent();
+      hojas.push(tc.items.filter((it) => it.str && it.str.trim()).map((it) => ({ s: it.str.normalize('NFC').replace(/\s+/g, ' ').trim(), x: it.transform[4], y: it.transform[5], w: it.width })));
+    }
+    return hojas;
+  } finally { tarea.destroy(); }
+}
+
+
+const PL_MESES = { ENE: 1, JAN: 1, FEB: 2, MAR: 3, ABR: 4, APR: 4, MAY: 5, JUN: 6, JUL: 7, AGO: 8, AUG: 8, SEP: 9, SET: 9, OCT: 10, NOV: 11, DIC: 12, DEC: 12 };
+const PL_ROTULO = /^(NOMBRE|CODIGO|CLAVE|R\.?F\.?C|DIRECCION|DOMICILIO|FECHA|MONEDA|FORMA|PLAZO|CONDUCTO|AGENTE|POLIZA|NO\.|NUMERO|VIGENCIA|DESDE|HASTA|CATEGORIA|DESCRIPCION|SERIE|MODELO|PLACAS?|MOTOR|USO|PROCEDENCIA|SUMA|DEDUCIBLE|COASEGURO|EDAD|SEXO|REFERENCIA|TELEFONO|CORREO|PRIMA|IMPORTE|TOTAL|CONTRATANTE|ASEGURADO|BENEFICIARIO|CONDUCTOR)\b/;
+const PL_ASEG = [[/GRUPO NACIONAL PROVINCIAL|\bGNP\b/, 'GNP'], [/\bAXA\b/, 'AXA'], [/QUALITAS/, 'Qualitas'], [/\bHDI\b/, 'HDI'], [/\bCHUBB\b/, 'Chubb'], [/METLIFE/, 'MetLife'],
+  [/ALLIANZ/, 'Allianz'], [/MAPFRE/, 'Mapfre'], [/\bBUPA\b/, 'BUPA'], [/SEGUROS MONTERREY|NEW YORK LIFE/, 'Seguros Monterrey'], [/INBURSA/, 'Inbursa'], [/BANORTE/, 'Banorte'],
+  [/ZURICH/, 'Zurich'], [/SEGUROS ATLAS/, 'Seguros Atlas'], [/\bSURA\b/, 'SURA'], [/PLAN SEGURO/, 'Plan Seguro'], [/AFIRME/, 'Afirme'], [/EL POTOSI/, 'El Potosí'], [/\bGMX\b/, 'GMX']];
+const plN = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+
+function plFecha(t) {
+  for (const m of String(t).matchAll(/(\d{4})-(\d{2})-(\d{2})|(\d{1,2})\s?[/.\- ]\s?([A-Z]{3,10}|\d{1,2})\s?[/.\- ]\s?(\d{4})|(\d{1,2}) DE ([A-Z]+) DEL? (\d{4})/g)) {
+    const [a, mm, d] = m[1] ? [+m[1], m[2], +m[3]] : m[4] ? [+m[6], m[5], +m[4]] : [+m[9], m[8], +m[7]];
+    const mes = /^\d+$/.test(mm) ? +mm : PL_MESES[mm.slice(0, 3)];
+    if (!mes || a < 1990 || a > 2100) continue;
+    const f = `${a}-${String(mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    if (ymdOf(new Date(f + 'T12:00:00')) === f) return f;
+  }
+  return '';
+}
+const plMonto = (s) => { const m = String(s).replace(/\s/g, '').match(/^\$?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)$/); return m ? +m[1].replace(/,/g, '') : 0; };
+const plDinero = (s) => { const n = plMonto(s); return n ? '$' + n.toLocaleString('es-MX', { maximumFractionDigits: 2 }) : ''; };
+const plPct = (s) => { const m = plN(s).match(/^(\d{1,3}(?:\.\d+)?)\s?%$/); return m ? m[1] + '%' : ''; };
+
+const plTitulo = (s) => (s !== s.toUpperCase() ? s : s.toLowerCase().replace(/(^|[\s.'-])(\p{L})/gu, (x, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y) /g, (x) => x.toLowerCase()));
+const plFrase = (s) => { const t = String(s).toLowerCase(); return (t.charAt(0).toUpperCase() + t.slice(1)).replace(/\b(gnp|rc|dm|axa|hdi)\b/g, (x) => x.toUpperCase()); };
+const plNombre = (o) => { const w = o.n.split(' '); return w.length >= 2 && w.length <= 8 && /^[A-ZÑ][A-ZÑ0-9&.,' -]+$/.test(o.n) && (o.n.match(/[A-ZÑ]/g) || []).length >= o.n.length * 0.7 && !PL_ROTULO.test(o.n); };
+function plModelo(hojas) {
+  const todas = [], lineas = [];
+  hojas.forEach((items, pg) => {
+    let cur = null;
+    items.map((it) => Object.assign({ pg, n: plN(it.s) }, it)).filter((it) => it.n).sort((a, b) => b.y - a.y || a.x - b.x).forEach((it) => {
+      todas.push(it);
+      if (cur && Math.abs(cur.y - it.y) <= 3) cur.items.push(it); else { cur = { pg, y: it.y, items: [it] }; lineas.push(cur); }
+    });
+  });
+  lineas.forEach((l) => { l.items.sort((a, b) => a.x - b.x); l.t = l.items.map((i) => i.n).join(' '); });
+  return { todas, lineas, texto: lineas.map((l) => l.t).join('\n') };
+}
+const plDerecha = (M, it, max) => M.todas.filter((o) => o !== it && o.pg === it.pg && Math.abs(o.y - it.y) <= 3 && o.x >= it.x + it.w - 2 && o.x - (it.x + it.w) <= (max || 260)).sort((a, b) => a.x - b.x);
+function plAbajo(M, it) {
+  const c = M.todas.filter((o) => o !== it && o.pg === it.pg && o.y < it.y - 3 && o.y > it.y - 30 && o.x < it.x + it.w + 6 && o.x + o.w > it.x - 6);
+  if (!c.length) return [];
+  const y = Math.max(...c.map((o) => o.y));
+  return c.filter((o) => y - o.y <= 3).sort((a, b) => a.x - b.x);
+}
+
+function plValor(M, re, ok) {
+  for (const it of M.todas) {
+    if (!re.test(it.n)) continue;
+    for (const o of [plDerecha(M, it)[0], plAbajo(M, it)[0]]) if (o && !PL_ROTULO.test(o.n) && (!ok || ok(o))) return o.s;
+  }
+  
+  for (const it of M.todas) {
+    const k = it.n.indexOf(':');
+    if (k < 1 || !re.test(it.n.slice(0, k))) continue;
+    const s = it.s.slice(k + 1).trim(), o = { s, n: plN(s) };
+    if (o.n && !PL_ROTULO.test(o.n) && (!ok || ok(o))) return s;
+  }
+  return '';
+}
+
+function plCoberturas(M) {
+  const cab = M.lineas.find((l) => l.items.some((i) => /^SUMA ASEGURADA$/.test(i.n)) && l.items.some((i) => /^DEDUCIBLE$/.test(i.n)));
+  if (!cab) return [];
+  const cx = (re) => { const i = cab.items.find((o) => re.test(o.n)); return i.x + i.w / 2; };
+  const xs = cx(/^SUMA ASEGURADA$/), xd = cx(/^DEDUCIBLE$/), out = [];
+  for (const l of M.lineas.filter((o) => o.pg === cab.pg && o.y < cab.y - 3)) {
+    const [nom, ...vals] = l.items;
+    if (!vals.length || !/^[A-Z]/.test(nom.n) || /^TOTAL/.test(nom.n) || nom.x + nom.w > Math.min(xs, xd)) break;
+    const f = { nombre: nom.s, n: nom.n, suma: '', ded: '' };
+    vals.forEach((v) => { const c = v.x + v.w / 2; if (Math.abs(c - xs) <= Math.abs(c - xd)) f.suma = f.suma || v.s; else f.ded = f.ded || v.s; });
+    out.push(f);
+    if (out.length >= 30) break;
+  }
+  return out;
+}
+
+function plTel(M, re) {
+  for (let i = 0; i < M.lineas.length; i++) {
+    const m0 = M.lineas[i].t.match(re);
+    if (!m0) continue;
+    const t = M.lineas[i].t.slice(m0.index) + ' ' + (M.lineas[i + 1] && M.lineas[i + 1].pg === M.lineas[i].pg ? M.lineas[i + 1].t : '');
+    const m = t.match(/(?:\+?52[ .-]?)?(?:\(?\d{2,3}\)?[ .-])?\d{3,4}[ .-]\d{4}\b/);
+    if (m && m[0].replace(/\D/g, '').length >= 10) return m[0].trim();
+  }
+  return '';
+}
+
+function leerPoliza(hojas) {
+  const M = plModelo(hojas), T = M.texto, o = {};
+  if (!M.todas.length) return o;
+  
+  const aseg = PL_ASEG.map(([re, nom]) => [nom, (T.match(new RegExp(re.source, 'g')) || []).length]).filter((x) => x[1]).sort((a, b) => b[1] - a[1])[0];
+  if (aseg) o.aseguradora = aseg[0];
+  
+  const veh = /VEHICULO ASEGURADO|DATOS DEL VEHICULO|\bPLACAS?\b/.test(T);
+  o.tipo = veh ? 'auto' : /GASTOS MEDICOS MAYORES|\bGMM\b/.test(T) ? 'gmm' : /SEGURO DE VIDA|\bVIDA (INDIVIDUAL|ENTERA|TEMPORAL)/.test(T) ? 'vida' : /\bHOGAR\b|CASA HABITACION/.test(T) ? 'hogar' : '';
+  if (!o.tipo) delete o.tipo;
+  
+  o.numero = plValor(M, /^(NO\.?|NUM\.?|NUMERO|N[°º])? ?(DE )?POLIZA:?$|^POLIZA (NO\.?|NUM(ERO)?\.?|#):?$/, (x) => /^[A-Z0-9][A-Z0-9/ -]{3,}$/.test(x.n) && /\d/.test(x.n));
+  if (!o.numero) for (const m of T.matchAll(/POLIZA ?(?:NO\.?|NUM(?:ERO)?\.?|#)? ?:? ?([A-Z0-9][A-Z0-9/-]{4,})/g)) if (/\d/.test(m[1])) { o.numero = m[1]; break; }
+  
+  const pares = [];
+  for (let i = T.indexOf('DESDE'); i >= 0; i = T.indexOf('DESDE', i + 1)) {
+    const a = plFecha(T.slice(i, i + 60)), j = T.indexOf('HASTA', i);
+    const b = a && j > i && j - i < 400 ? plFecha(T.slice(j, j + 60)) : '';
+    if (b > a) pares.push([a, b]);
+  }
+  
+  for (let i = T.indexOf('VIGENCIA'); !pares.length && i >= 0; i = T.indexOf('VIGENCIA', i + 1)) {
+    const t = T.slice(i, i + 160).replace(/\n/g, ' '), m = [...t.matchAll(/\d{1,2} ?[/.\- ] ?(?:[A-Z]{3,10}|\d{1,2}) ?[/.\- ] ?\d{4}|\d{4}-\d{2}-\d{2}/g)].map((x) => plFecha(x[0])).filter(Boolean);
+    if (m.length >= 2 && m[1] > m[0]) pares.push([m[0], m[1]]);
+  }
+  const dura = (p) => new Date(p[1]) - new Date(p[0]);
+  if (pares.length) [o.inicio, o.fin] = pares.sort((a, b) => dura(b) - dura(a))[0];
+  
+  const prima = [/^IMPORTE TOTAL ACTUAL:?$/, /^PRIMA TOTAL( ANUAL)?:?$/, /^IMPORTE POR PAGAR:?$/, /^(IMPORTE )?TOTAL A PAGAR:?$/, /^IMPORTE TOTAL:?$/].map((re) => plValor(M, re, (x) => plMonto(x.s) > 0)).find(Boolean);
+  if (prima) o.prima = plMonto(prima);
+  else { const m = T.match(/(?:PRIMA TOTAL|IMPORTE POR PAGAR|TOTAL A PAGAR) ?:? ?\$? ?(\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2})/); if (m) o.prima = plMonto(m[1]); }
+  const mon = plN(plValor(M, /^MONEDA:?$/, (x) => /NACIONAL|PESOS|M\.?N\.?|MXN|DOLAR|USD|DLLS/.test(x.n)) || (T.match(/MONEDA:? (NACIONAL|PESOS|DOLARES|USD|MXN)/) || [])[1] || '');
+  if (mon) o.moneda = /DOLAR|USD|DLLS/.test(mon) ? 'USD' : 'MXN';
+  const formas = (s) => (/ANUAL|CONTADO|UNA EXHIBICION|PAGO UNICO/.test(s) ? 'anual' : /SEMESTRAL/.test(s) ? 'semestral' : /TRIMESTRAL/.test(s) ? 'trimestral' : /MENSUAL/.test(s) ? 'mensual' : '');
+  o.forma_pago = formas(plN(plValor(M, /^FORMA DE PAGO:?$/, (x) => !!formas(x.n)))) || formas((T.match(/FORMA DE PAGO:? ([A-Z ]{5,20})/) || [])[1] || '');
+  const plazo = +((plN(plValor(M, /^PLAZO (PARA|DE) (EL )?PAGO:?$/, (x) => /^\d+ ?DIAS?\b/.test(x.n))).match(/^\d+/) || [])[0] || (T.match(/PLAZO (?:PARA|DE) (?:EL )?PAGO:? (\d+) ?DIAS/) || [])[1] || 0);
+  
+  const tit = plValor(M, /^NOMBRE( DEL CONTRATANTE)?:?$/, plNombre) || plValor(M, /^(CONTRATANTE|ASEGURADO( TITULAR)?|TITULAR|NOMBRE DEL ASEGURADO):?$/, plNombre);
+  if (tit) o.titular = plTitulo(tit);
+  
+  const ag = plValor(M, /^(AGENTE|NOMBRE DEL AGENTE|AGENTE DE SEGUROS):?$/, (x) => plNombre({ n: x.n.replace(/^\d+ /, '') }));
+  if (ag) o.agente = plTitulo(ag.replace(/^\d+\s+/, ''));
+  o.agente_tel = plTel(M, /^(TEL(EFONO)?|CEL(ULAR)?)\.?:? (DEL )?AGENTE|^(AGENTE|NOMBRE DEL AGENTE):? .*\b(TEL|TELEFONO|CEL|CELULAR|WHATSAPP)\b/);
+  o.tel_siniestros = plTel(M, /SINIESTRO|CABINA|EMERGENCIA|ACCIDENTE|ASISTENCIA VIAL/);
+  const notas = [];
+  if (o.tipo === 'auto') {
+    
+    const cab = M.todas.find((x) => /^(VEHICULO ASEGURADO|DATOS DEL VEHICULO)$/.test(x.n));
+    let desc = '';
+    if (cab) {
+      const et = M.todas.filter((x) => x.pg === cab.pg && x.y < cab.y && cab.y - x.y < 45 && /^(DESCRIPCION|VEHICULO|MARCA Y MODELO|UNIDAD):?$/.test(x.n)).sort((a, b) => b.y - a.y)[0];
+      const v = et && [plAbajo(M, et)[0], plDerecha(M, et)[0]].find((x) => x && !PL_ROTULO.test(x.n));
+      if (v) desc = v.s;
+    }
+    if (!desc) desc = plValor(M, /^(DESCRIPCION DEL VEHICULO|VEHICULO|MARCA Y MODELO|UNIDAD):?$/, (x) => /[A-Z]{3}/.test(x.n));
+    if (!desc) desc = [plValor(M, /^MARCA:?$/), plValor(M, /^(SUBMARCA|LINEA|VERSION):?$/)].filter(Boolean).join(' ');
+    const anio = plValor(M, /^(MODELO|ANO|ANO MODELO):?$/, (x) => /^(19|20)\d{2}$/.test(x.n));
+    const placas = plValor(M, /^(PLACAS?|NO\.? DE PLACAS?):?$/, (x) => /^[A-Z0-9-]{5,10}$/.test(x.n) && /\d/.test(x.n) && /[A-Z]/.test(x.n));
+    const serie = plValor(M, /^(SERIE|NO\.? DE SERIE|NUMERO DE SERIE|NIV|VIN):?$/, (x) => /^[A-HJ-NPR-Z0-9]{17}$/.test(x.n));
+    o.vehiculo = [desc && desc + (anio && !desc.includes(anio) ? ' ' + anio : ''), placas && 'Placas ' + placas, serie && 'Serie ' + serie].filter(Boolean).join(' · ');
+    if (desc) o.nombre = plTitulo(plN(desc).split(' ').slice(0, 2).join(' ')) + (anio ? ' ' + anio : '');
+    
+    const cob = plCoberturas(M), dm = cob.find((f) => /^DANOS MATERIALES( PERDIDA TOTAL)?$/.test(f.n)) || cob.find((f) => /^DANOS MATERIALES/.test(f.n)), robo = cob.find((f) => /^ROBO/.test(f.n));
+    const ded = (s) => plDinero(s) || plPct(s);
+    const valor = /VALOR CONVENIDO/.test(T) ? 'Valor convenido' : /VALOR COMERCIAL/.test(T) ? 'Valor comercial' : /VALOR FACTURA/.test(T) ? 'Valor factura' : '';
+    if (dm && plDinero(dm.suma)) o.suma = [plDinero(dm.suma), valor].filter(Boolean).join(' · ');
+    o.deducible = [dm && ded(dm.ded) && 'DM ' + ded(dm.ded), robo && ded(robo.ded) && 'Robo ' + ded(robo.ded)].filter(Boolean).join(' · ');
+    const paquete = /\bAMPLIA PLUS\b/.test(T) ? 'Cobertura amplia plus' : /\bAMPLIA\b/.test(T) ? 'Cobertura amplia' : /\bLIMITADA\b/.test(T) ? 'Cobertura limitada' : '';
+    if (paquete || valor) notas.push([paquete, valor].filter(Boolean).join(' · '));
+    const otras = cob.filter((f) => !/^DANOS MATERIALES|^ROBO/.test(f.n)).map((f) => {
+      const s = plDinero(f.suma) || (/AMPARAD/.test(plN(f.suma)) ? '' : f.suma), d = ded(f.ded);
+      return plFrase(f.nombre) + (s ? ' ' + s : '') + (d ? ` (deducible ${d})` : '');
+    });
+    if (otras.length) notas.push('Coberturas: ' + otras.join(' · '));
+  } else {
+    o.suma = plDinero(plValor(M, /^SUMA ASEGURADA( TOTAL)?:?$/, (x) => plMonto(x.s) > 0)) || plDinero((T.match(/SUMA ASEGURADA:? ?\$? ?(\d{1,3}(?:,\d{3})+(?:\.\d{2})?)/) || [])[1] || '');
+    const d = plValor(M, /^DEDUCIBLE:?$/, (x) => plMonto(x.s) > 0 || !!plPct(x.s));
+    o.deducible = plDinero(d) || plPct(d);
+    o.coaseguro = plPct(plValor(M, /^COASEGURO:?$/, (x) => !!plPct(x.s)) || (T.match(/COASEGURO:? (\d{1,3} ?%)/) || [])[1] || '');
+  }
+  if (plazo > 0 && plazo < 120) {
+    const lim = o.inicio ? new Date(o.inicio + 'T12:00:00') : null;
+    if (lim) lim.setDate(lim.getDate() + plazo);
+    notas.push(`Plazo para pagar: ${plazo} días${lim ? ` desde el inicio (hasta el ${fdate(ymdOf(lim))})` : ''}`);
+  }
+  if (notas.length) o.notas = notas.join('\n');
+  Object.keys(o).forEach((k) => { if (o[k] === '' || o[k] === undefined || o[k] === null) delete o[k]; });
+  return o;
+}
 const areasOpts = (sel) => opts(S.cat.areas.filter((a) => a.activo || a.id === sel).map((a) => ({ value: a.id, label: a.nombre })), sel);
 
 async function formPoliza(x, soloPago) {
@@ -6046,9 +6283,14 @@ async function formPoliza(x, soloPago) {
   const cOpts = cxps.filter((c) => c.estado === 'Abierta' || 'cxp:' + c.id === ligado).map((c) => `<option value="cxp:${esc(c.id)}" ${'cxp:' + c.id === ligado ? 'selected' : ''}>${esc(c.concepto)} · falta ${money(c.saldo, c.moneda)}</option>`).join('');
   const aseg = [...new Set((S.segAseg || []).concat(['GNP', 'AXA', 'Qualitas', 'HDI', 'Chubb', 'MetLife', 'Allianz', 'Mapfre', 'BUPA', 'Seguros Monterrey']))];
   const v = (k) => esc(x[k] === undefined || x[k] === null ? '' : x[k]);
+  let pdfPol = null; 
   modal({
     title: nuevo ? 'Nueva póliza' : 'Editar póliza',
-    body: `<div class="grid2 stack"><label class="fld"><span>Tipo de seguro *</span><select name="tipo">${opts(Object.keys(TIPOS_POL).map((k) => ({ value: k, label: TIPOS_POL[k][0] })), x.tipo)}</select></label>
+    body: `${soloPago ? '' : `<div class="pol-pdf" id="polPdf">
+        <button type="button" class="sheet-opt" id="bPdfPol">${ic('upload')}<span data-pdf-tit>${nuevo ? 'Subir el PDF de la póliza' : 'Actualizar con el PDF de la póliza'}<small>Lleno los datos por ti y se guarda con la póliza</small></span></button>
+        <div class="pol-pdf-f" data-pdf-file hidden></div>
+        <p class="hint" data-pdf-msg role="status" aria-live="polite" hidden></p></div>`}
+      <div class="grid2 stack"><label class="fld"><span>Tipo de seguro *</span><select name="tipo">${opts(Object.keys(TIPOS_POL).map((k) => ({ value: k, label: TIPOS_POL[k][0] })), x.tipo)}</select></label>
         <label class="fld"><span>Área *</span><select name="area_id">${areasOpts(x.area_id)}</select></label></div>
       <label class="fld"><span>¿Cómo la llamas?</span><input name="nombre" maxlength="80" value="${v('nombre')}" placeholder="Tesla, GMM familia, Casa…"></label>
       <div class="grid2 stack"><label class="fld"><span>Aseguradora</span><input name="aseguradora" maxlength="80" list="dlAseg" value="${v('aseguradora')}" autocomplete="off"><datalist id="dlAseg">${aseg.map((a) => `<option value="${esc(a)}">`).join('')}</datalist></label>
@@ -6088,7 +6330,13 @@ async function formPoliza(x, soloPago) {
       const r = await api('seguros.save', { poliza: d });
       if (d.aseguradora) S.segAseg = [...new Set([d.aseguradora].concat(S.segAseg || []))];
       if (!S.cat.seguros.ver) { S.cat.seguros.ver = true; renderShell(); }
-      toastS('listo', nuevo ? 'Póliza guardada' : 'Cambios guardados');
+      
+      let pdfOk = false;
+      if (pdfPol) {
+        try { await subirArchivo(r.item.id, Object.assign({}, pdfPol, { tipo_doc: 'Póliza' })); pdfOk = true; }
+        catch (e) { toast(`${nuevo ? 'La póliza se guardó' : 'Los cambios se guardaron'}, pero el PDF no se subió: súbelo desde la póliza. ${e.message}`, 'err'); }
+      }
+      if (!pdfPol || pdfOk) toastS('listo', pdfOk ? (nuevo ? 'Póliza y PDF guardados' : 'Cambios y PDF guardados') : nuevo ? 'Póliza guardada' : 'Cambios guardados');
       if (nuevo) go('#/poliza/' + r.item.id); else router();
     } }],
     onMount: (el) => {
@@ -6108,6 +6356,72 @@ async function formPoliza(x, soloPago) {
       q('fin').addEventListener('input', () => { q('fin').dataset.toco = '1'; pintar(); });
       pintar();
       if (soloPago) setTimeout(() => { const f = $('#fPagoLig', el); f.scrollIntoView({ block: 'center' }); q('pago').focus(); }, 60);
+      
+      const bPdf = $('#bPdfPol', el);
+      if (!bPdf) return;
+      const caja = $('#polPdf', el), msg = $('[data-pdf-msg]', el), ficha = $('[data-pdf-file]', el);
+      const aviso = (t, cls) => { msg.hidden = !t; msg.textContent = t || ''; msg.className = 'hint' + (cls ? ' ' + cls : ''); };
+      const marcar = (k) => {
+        const f = q(k).closest('.fld');
+        f.classList.add('del-pdf');
+        if (!f.querySelector('.pdf-tag')) f.querySelector(':scope > span').insertAdjacentHTML('beforeend', ' <em class="pdf-tag">del PDF</em>');
+      };
+      el.addEventListener('input', (ev) => {
+        if (ev.detail && ev.detail.pdf) return;
+        const f = ev.target.closest && ev.target.closest('.fld.del-pdf');
+        if (f) { f.classList.remove('del-pdf'); const t = f.querySelector('.pdf-tag'); if (t) t.remove(); }
+      });
+      
+      const hayTrabajo = () => q('numero').dispatchEvent(new CustomEvent('input', { bubbles: true, detail: { pdf: true } }));
+      const llenar = (o) => {
+        const hechos = new Set(); 
+        const poner = (k, val) => {
+          const inp = q(k);
+          if (!inp || val === undefined || val === '' || ((k === 'nombre' || k === 'notas') && inp.value.trim())) return;
+          if (inp.tagName === 'SELECT' && ![...inp.options].some((op) => op.value === val)) return;
+          inp.value = val; marcar(k); hechos.add(inp.closest('.fld'));
+        };
+        poner('tipo', o.tipo);
+        pintar();
+        ['nombre', 'aseguradora', 'numero', 'inicio', 'fin', 'titular', 'moneda', 'forma_pago', 'suma', 'deducible', 'coaseguro', 'agente', 'agente_tel', 'tel_siniestros', 'notas'].forEach((k) => poner(k, o[k]));
+        if (o.fin) q('fin').dataset.toco = '1';
+        if (o.prima > 0) poner('prima', fmtMonto(o.prima));
+        if (q('tipo').value === 'auto') poner('vehiculo', o.vehiculo); else poner('asegurados', o.asegurados);
+        pintar();
+        $$('details.more', el).forEach((dt) => { if (dt.querySelector('.del-pdf')) dt.open = true; });
+        return hechos.size;
+      };
+      const quitar = () => {
+        pdfPol = null; ficha.hidden = true; ficha.innerHTML = ''; aviso('');
+        $('[data-pdf-tit]', el).firstChild.textContent = nuevo ? 'Subir el PDF de la póliza' : 'Actualizar con el PDF de la póliza';
+        $('[data-pdf-tit] small', el).hidden = false;
+        bPdf.focus();
+      };
+      bPdf.addEventListener('click', async () => {
+        const [file] = await pickFiles({ accept: 'application/pdf,.pdf' });
+        if (!file) return;
+        let p;
+        try { p = await prepararArchivo(file); } catch (e) { return aviso(e.message, 'bad'); }
+        if (p.mime !== 'application/pdf') return aviso('Elige el PDF de la póliza.', 'bad');
+        pdfPol = p;
+        hayTrabajo();
+        ficha.innerHTML =`${ic('file')}<div class="pf-main"><b>${esc(p.name)}</b><small>${kb(p.file.size)} · se guarda con la póliza</small></div><button type="button" class="btn sm ghost" data-pdf-quitar>Quitar</button>`;
+        ficha.hidden = false;
+        $('[data-pdf-quitar]', ficha).addEventListener('click', quitar);
+        $('[data-pdf-tit]', el).firstChild.textContent = 'Elegir otro PDF';
+        $('[data-pdf-tit] small', el).hidden = true;
+        caja.classList.add('leyendo'); bPdf.disabled = true;
+        aviso('Leyendo el PDF…');
+        try {
+          const leido = leerPoliza(await piezasPdf(p.file));
+          if (pdfPol !== p) return;
+          const n = llenar(leido), sinTel = ['auto', 'gmm'].includes(q('tipo').value) && !q('tel_siniestros').value.trim();
+          aviso(n ? `Llené ${n} ${n === 1 ? 'dato' : 'datos'} del PDF: revisa los marcados antes de guardar.${sinTel ? ' No trae el teléfono de siniestros: agrégalo en «Agente y teléfonos».' : ''}`
+            : 'No encontré datos que reconozca en este PDF (quizá es una imagen escaneada). Llénalos a mano; el PDF se guarda con la póliza.', n ? 'ok' : '');
+        } catch (e) {
+          if (pdfPol === p) aviso(`${e.message} Llena los datos a mano; el PDF se guarda con la póliza.`, 'bad');
+        } finally { caja.classList.remove('leyendo'); bPdf.disabled = false; }
+      });
     }
   });
 }

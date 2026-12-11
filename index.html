@@ -260,6 +260,11 @@ details.more summary::-webkit-details-marker{display:none}
   .ri-main{display:block;flex:1;min-width:0}
   .ri-act{flex:none;flex-wrap:nowrap;margin-top:0}
 }
+/* (1.25.1) Por proveedor en pantalla ancha: el monto de cada pago va en la última columna, alineado con el subtotal y el total del día. */
+@container (min-width:560px){
+  .pv-g .ri-act{order:2}
+  .pv-g .ri-r{order:3;min-width:112px}
+}
 .ri:last-child{border-bottom:0}
 /* (1.16.0) Compras: la tarjeta de una lista (sin monto a la derecha) con cómo va el carrito y el presupuesto */
 .ri-compra .ri-t{grid-column:2 / -1}
@@ -763,9 +768,29 @@ input[data-may]::placeholder{text-transform:none}
 .hecho-o .ic{width:14px;height:14px;stroke-width:2.4}
 .mto-tarea,.mto-sobre{display:block;font-size:12px;font-weight:600;line-height:1.3;color:var(--muted);text-align:right}
 .gh-r{display:flex;align-items:center;gap:12px}
-.pend-modo{max-width:340px}.pv-g+.pv-g{margin-top:6px}.pv-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0 4px;border-bottom:1px solid var(--line)}
-.pv-n{display:flex;align-items:center;gap:8px;min-width:0}.pv-n svg{flex:none;width:16px;height:16px;color:var(--muted)}.pv-n b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
-.pv-n small{flex:none;color:var(--muted);font-size:12px}.pv-t{flex:none;font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pend-modo{max-width:340px}
+/* (1.25.1) Por proveedor: cuatro niveles que se distinguen por tamaño, peso, etiqueta y lugar.
+   Total general (arriba, 28px) > total del día (encabezado de la tarjeta, 17px) > subtotal del proveedor (franja, 15px) > cada pago (14px, ligero). */
+.pv-res{padding:16px}.pv-res-h{display:grid;grid-template-columns:1fr;gap:2px}
+.pv-res-l{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pv-res-t{font-size:28px;line-height:1.15;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pv-res-s{font-size:13px;color:var(--muted)}
+.pv-res-d{list-style:none;margin:12px 0 0;padding:8px 0 0;border-top:1px solid var(--line)}
+.pv-res-d a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:40px;padding:4px 0;color:inherit;text-decoration:none;font-size:14px;border-radius:8px}
+.pv-res-d a span{color:var(--muted)}.pv-res-d a b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pv-res-d a:hover span,.pv-res-d a:focus-visible span{color:var(--ink);text-decoration:underline}
+.pv-res-d a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mres{display:flex;flex-direction:column;align-items:flex-end;text-align:right;flex:none;line-height:1.2}
+.mres-l{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.mres b{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.mres-dia{padding-right:4px}.mres-dia b{font-size:17px;font-weight:700}.mres-sub b{font-size:15px;font-weight:700}
+.mres-h{font-style:normal;font-size:12px;font-weight:500;color:var(--muted)}.mres-pc{font-size:11px;color:var(--muted)}
+.pv-g{margin-top:6px}.pv-g+.pv-g{margin-top:16px}
+.pv-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -8px;padding:8px 12px;background:var(--surface2);border-radius:10px}
+.pv-n{display:flex;align-items:center;gap:10px;min-width:0}.pv-n svg{flex:none;width:18px;height:18px;color:var(--muted)}
+.pv-nt{display:flex;flex-direction:column;min-width:0}.pv-nt b{font-size:15px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.pv-nt small{color:var(--muted);font-size:12px}
+.pv-g .ri-r b{font-weight:500;color:var(--ink)}
+.pv-g .ri:last-child{border-bottom:0}
 .gh-r .link{background:none;border:0;cursor:pointer;padding:0}
 .ord-b{display:inline-flex;gap:6px}
 .ord-b .icon-btn{border-color:var(--line);background:var(--surface)}
@@ -944,7 +969,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.25.0';
+const APP_VERSION = '1.25.1';
 
 
 const API_APP = 25;
@@ -3541,10 +3566,23 @@ const MODO_PEND_K = 'cg_pend_modo';
 let ULT_PEND = null;
 const modoPend = () => { try { return localStorage.getItem(MODO_PEND_K) === 'proveedor' ? 'proveedor' : 'dia'; } catch (e) { return 'dia'; } };
 
-function sumaPend(l) {
-  const t = {};
-  l.forEach((x) => { if (esTarea(x) || sobreOculto(x) || !(+x.monto > 0)) return; const m = x.moneda || 'MXN'; t[m] = (t[m] || 0) + +x.monto; });
-  return Object.keys(t).sort((a, b) => (a === 'MXN' ? -1 : b === 'MXN' ? 1 : a.localeCompare(b))).map((m) => money(t[m], m)).join(' + ');
+function sumaInfo(l) {
+  const t = {}; let hasta = false, pc = 0, n = 0;
+  l.forEach((x) => {
+    if (esTarea(x)) return;
+    n++;
+    if (sobreOculto(x)) return;
+    const m = x.moneda || 'MXN', tope = +(x.tope !== undefined ? x.tope : x.presupuesto) || 0;
+    if (+x.monto > 0) t[m] = (t[m] || 0) + +x.monto;
+    else if (tope > 0 && v1130()) { t.MXN = (t.MXN || 0) + tope; hasta = true; }
+    else if (montoPend(x)) pc++;
+  });
+  const txt = Object.keys(t).sort((a, b) => (a === 'MXN' ? -1 : b === 'MXN' ? 1 : a.localeCompare(b))).map((m) => money(t[m], m)).join(' + ');
+  return { txt, hasta, pc, n };
+}
+
+function montoRes(etiqueta, info, cls, attr) {
+  return `<span class="mres ${cls}"><small class="mres-l">${etiqueta}</small><b ${attr}>${info.hasta ? '<i class="mres-h">hasta </i>' : ''}${info.txt || (info.pc ? 'Por confirmar' : '—')}</b>${info.pc && info.txt ? `<small class="mres-pc">+ ${plural(info.pc, 'por confirmar', 'por confirmar')}</small>` : ''}</span>`;
 }
 
 function filasPorProveedor(l) {
@@ -3558,11 +3596,20 @@ function filasPorProveedor(l) {
   const nombre = (k) => (k === '~tareas' ? 'Tareas' : k === '~sin' ? 'Sin proveedor' : nomProv(k.slice(2)) || 'Proveedor');
   return [...gs.entries()].sort((a, b) => (a[0].charAt(0) === '~') - (b[0].charAt(0) === '~') || (a[0] === '~tareas') - (b[0] === '~tareas') || mxn(b[1]) - mxn(a[1]) || nombre(a[0]).localeCompare(nombre(b[0])))
     .map(([k, g]) => {
-      const t = k === '~tareas' ? '' : sumaPend(g), n = g.length;
-      const cuenta = k === '~tareas' ? plural(n, 'tarea') : plural(n, 'pago');
-      return `<div class="pv-g" data-prov="${esc(k)}"><div class="pv-h"><span class="pv-n">${ic(k === '~tareas' ? 'tarea' : 'office')}<b>${esc(nombre(k))}</b><small>${cuenta}</small></span>${k === '~tareas' ? '' : `<b class="pv-t" data-subtotal>${t || 'Por confirmar'}</b>`}</div>${g.map((x) => pendItem(x)).join('')}</div>`;
+      const n = g.length, cuenta = k === '~tareas' ? plural(n, 'tarea') : plural(n, 'pago');
+      
+      
+      return `<div class="pv-g" data-prov="${esc(k)}"><div class="pv-h"><span class="pv-n">${ic(k === '~tareas' ? 'tarea' : 'office')}<span class="pv-nt"><b>${esc(nombre(k))}</b><small>${cuenta}</small></span></span>${k === '~tareas' ? '' : montoRes('Subtotal', sumaInfo(g), 'mres-sub', 'data-subtotal')}</div>${g.map((x) => pendItem(x)).join('')}</div>`;
     }).join('');
 }
+
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest && ev.target.closest('[data-ir-grupo]');
+  if (!a) return;
+  ev.preventDefault();
+  const c = document.querySelector(`[data-grupo][data-gi="${a.dataset.irGrupo}"]`);
+  if (c) { c.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); const h = c.querySelector('h3'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
+});
 
 document.addEventListener('change', (ev) => {
   const t = ev.target;
@@ -3598,7 +3645,17 @@ function gruposPend(items, vacio) {
   const modo = conModo ? `<div class="seg pend-modo" data-pend-modo data-pg role="radiogroup" aria-label="Cómo ver los pendientes">
       <label><input type="radio" name="pmodo" value="dia" ${porProv ? '' : 'checked'}><span>Por día</span></label>
       <label><input type="radio" name="pmodo" value="proveedor" ${porProv ? 'checked' : ''}><span>Por proveedor</span></label></div>` : '';
-  return modo + (grupos.filter((gp) => gp[1].length).map((gp) => `<section class="card" data-grupo data-pg><div class="card-h"><h3>${gp[0]}</h3><span class="gh-r"><span class="muted" style="font-size:13px">${totalGrupo(gp[1])}</span>${acomoda && gp[1].length > 1 ? '<button type="button" class="link" data-ordenar>Ordenar</button>' : ''}</span></div><div data-filas>${porProv ? filasPorProveedor(gp[1]) : gp[1].map((x) => pendItem(x)).join('')}</div></section>`).join('')
+  
+  const llenos = grupos.filter((gp) => gp[1].length);
+  const etiquetaTotal = (t) => (t === 'Atrasados' ? 'Total atrasado' : t === 'Sin fecha' ? 'Total' : 'Total del día');
+  const resumen = porProv && llenos.length ? (() => {
+    const todo = sumaInfo(items), provs = new Set(items.filter((x) => !esTarea(x)).map((x) => x.proveedor_id || '~sin')).size;
+    return `<section class="card pv-res" id="pvResumen" data-pg><div class="pv-res-h"><span class="pv-res-l">Total por pagar</span>
+        <b class="pv-res-t" data-total>${todo.hasta ? '<i class="mres-h">hasta </i>' : ''}${todo.txt || '—'}</b>
+        <small class="pv-res-s">${plural(todo.n, 'pago')} · ${plural(provs, 'proveedor', 'proveedores')}${todo.pc ? ` · ${plural(todo.pc, 'por confirmar', 'por confirmar')}` : ''}</small></div>
+      ${llenos.length > 1 ? `<ul class="pv-res-d">${llenos.map((gp, i) => { const si = sumaInfo(gp[1]); return si.n ? `<li><a href="#" data-ir-grupo="${i}"><span>${gp[0]}</span><b>${si.hasta ? '<i class="mres-h">hasta </i>' : ''}${si.txt || 'Por confirmar'}</b></a></li>` : ''; }).join('')}</ul>` : ''}</section>`;
+  })() : '';
+  return modo + resumen + (llenos.map((gp, gi) => `<section class="card" data-grupo data-pg data-gi="${gi}"><div class="card-h"><h3>${gp[0]}</h3><span class="gh-r">${porProv ? (sumaInfo(gp[1]).n ? montoRes(etiquetaTotal(gp[0]), sumaInfo(gp[1]), 'mres-dia', 'data-total-dia') : '') : `<span class="muted" style="font-size:13px">${totalGrupo(gp[1])}</span>`}${acomoda && gp[1].length > 1 ? '<button type="button" class="link" data-ordenar>Ordenar</button>' : ''}</span></div><div data-filas>${porProv ? filasPorProveedor(gp[1]) : gp[1].map((x) => pendItem(x)).join('')}</div></section>`).join('')
     || `<section class="card" data-pg>${empty(vacio, 'check')}</section>`);
 }
 

@@ -260,14 +260,15 @@ details.more summary::-webkit-details-marker{display:none}
   .ri-main{display:block;flex:1;min-width:0}
   .ri-act{flex:none;flex-wrap:nowrap;margin-top:0}
 }
-/* (1.25.1) Por proveedor en pantalla ancha: el monto de cada pago va en la última columna, alineado con el subtotal y el total del día. */
+/* (1.25.1) Por proveedor en pantalla ancha: el monto de cada pago va en la última columna, alineado con el subtotal y el total del día.
+   (1.27.1) Igual en «Por día» y en «Programados»: los botones de todos los renglones terminan en la misma línea y los montos van en una sola columna. */
 @container (min-width:560px){
-  .pv-g .ri-act{order:2}
-  .pv-g .ri-r{order:3;min-width:112px}
+  .ri-act{order:2}
+  .ri-r{order:3;min-width:112px}
 }
 .ri:last-child{border-bottom:0}
 /* (1.16.0) Compras: la tarjeta de una lista (sin monto a la derecha) con cómo va el carrito y el presupuesto */
-.ri-compra .ri-t{grid-column:2 / -1}
+.ri-compra .ri-t{grid-column:2}
 .ri-compra .cp-av{grid-column:2 / -1;grid-row:4;display:flex;align-items:center;gap:10px;margin-top:8px;font-size:12.5px;color:var(--muted)}
 .ri-compra .cp-pres{grid-column:2 / -1;grid-row:5;margin-top:4px;font-size:12.5px;font-weight:600;color:var(--ink)}
 .ri-compra .ri-act{grid-row:6}
@@ -1023,7 +1024,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.27.0';
+const APP_VERSION = '1.27.1';
 
 
 const API_APP = 26; 
@@ -2554,6 +2555,7 @@ function compraItem(x, k, o) {
       <div class="ri-tags"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${o.hora}</div>
       <div class="cp-av"><span class="cp-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${ok} de ${va.length} en el carrito${no ? ` · ${no} no había` : ''}</span></div>
       ${presTxt ? `<div class="cp-pres">${esc(presTxt)}</div>` : ''}</div>
+    <div class="ri-r">${montoFila(x)}</div>
     <div class="ri-act">${o.ver}${fin}<button class="btn sm primary" data-compras="${esc(k)}" aria-label="Abrir la lista: ${ok} de ${va.length} en el carrito">${ic('carrito')}Abrir lista</button></div>
   </div>`;
 }
@@ -2562,13 +2564,16 @@ function nominaItem(x, k, o) {
   const va = (x.nomina || []).filter((p) => p.estado !== 'fuera'), pag = va.filter((p) => p.estado === 'pagado').length, mon = x.moneda || 'MXN';
   const pct = va.length ? Math.round(pag * 100 / va.length) : 0, total = +x.monto_total || va.reduce((t, p) => t + (+p.m || 0), 0);
   const quien = String(o.quien || '').replace(/^Lo paga /, 'La paga ').replace(/^Lo pagas tú$/, 'La pagas tú');
-  const av = !va.length ? 'Nadie va esta vez' : pag ? `${pag} de ${va.length} ${va.length === 1 ? 'pagada' : 'pagadas'} · faltan ${money(+x.monto || 0, mon)}` : `${plural(va.length, 'persona')} · ${money(total, mon)}`;
+  const av = !va.length ? 'Nadie va esta vez' : pag ? `${pag} de ${va.length} ${va.length === 1 ? 'pagada' : 'pagadas'}` : plural(va.length, 'persona');
+  
+  const mto = !va.length ? '' : pag ? `<span class="mto-tope"><small>faltan</small><b>${money(+x.monto || 0, mon)}</b></span>` : `<b>${money(total, mon)}</b>`;
   return `<div class="ri ri-compra ri-nom" data-k="${esc(k)}" data-dia="${esc(x.fecha || '')}">
     <div class="ri-date ${esc(x.estado || '')}">${x.fecha ? cajaFecha(x.fecha) : ic('users')}</div>
     <div class="ri-main"><div class="ri-t">${esc(x.concepto)}</div>
       <div class="ri-s">${esc([nomArea(x.area_id), nomCat(x.categoria_id), quien].filter(Boolean).join(' · '))}</div>
       <div class="ri-tags"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span><span class="mini">${ic('users')}nómina</span>${o.tags}</div>
       <div class="cp-av"><span class="cp-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${esc(av)}</span></div></div>
+    <div class="ri-r">${mto}</div>
     <div class="ri-act"><button class="btn sm primary" data-nomina="${esc(k)}" aria-label="Abrir la nómina: ${esc(av)}">${ic('users')}${x.puede_pagar ? 'Abrir nómina' : 'Ver nómina'}</button></div>
   </div>`;
 }

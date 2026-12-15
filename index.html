@@ -9,10 +9,11 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="config.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
+<link rel="preload" href="montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Montserrat va junto con la app (no espera a Google al abrir); si no está, la toma de Google. */
+@font-face{font-family:'Montserrat';font-style:normal;font-weight:400 700;font-display:swap;src:url(montserrat-latin-ext.woff2) format('woff2'),url(https://fonts.gstatic.com/s/montserrat/v31/JTUSjIg1_i6t8kCHKm459Wdhyzbi.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Montserrat';font-style:normal;font-weight:400 700;font-display:swap;src:url(montserrat-latin.woff2) format('woff2'),url(https://fonts.gstatic.com/s/montserrat/v31/JTUSjIg1_i6t8kCHKm459Wlhyw.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
   --bg:#f5f4f0;--surface:#fff;--surface2:#faf9f6;--ink:#1d1f1c;--muted:#6b6f68;--faint:#9a9d96;--line:#e5e2db;
   --accent:#1f5546;--accent-ink:#fff;--accent-soft:#e4ede9;
@@ -995,7 +996,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.25.5';
+const APP_VERSION = '1.25.6';
 
 
 const API_APP = 25;
@@ -9350,8 +9351,22 @@ function instalar() {
 }
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.installEvt = e; });
 const API_RE = /^https:\x2F\x2Fscript\.google\.com\x2Fmacros\x2Fs\x2F[\w-]+\x2Fexec$/;
+
+let nuevaAvisada = false;
+function avisarNuevaVersion() {
+  if (IS_GAS || nuevaAvisada) return;
+  nuevaAvisada = true;
+  toast('Hay una versión nueva de ARCAPAY', '', { label: 'Actualizar', ms: 20000, fn: async () => {
+    const ff = $('#fg, #fs, #fa');
+    if (ff && ff.dataset.sucio === '1' && ff.dataset.guardado !== '1' && !(await confirmar('¿Actualizar sin guardar?', 'Se perderá lo que capturaste en este formulario.', 'Actualizar', true))) { nuevaAvisada = false; return; }
+    location.reload();
+  } });
+}
 async function boot() {
-  if (!IS_GAS && 'serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if (!IS_GAS && 'serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.addEventListener('message', (ev) => { if (ev.data && ev.data.tipo === 'arcapay-nueva') avisarNuevaVersion(); });
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
   const qp = new URLSearchParams(location.search);
   if (!IS_GAS && qp.get('api')) {
     

@@ -1,9 +1,11 @@
-/* ARCAPAY — service worker: abre rápido, funciona como app y recibe archivos de "Compartir". */
-const CACHE = 'cg-shell-v55';
-const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon-avisos-192.png'];
+/* ARCAPAY — service worker: abre al instante, funciona como app y recibe archivos de "Compartir". */
+const CACHE = 'cg-shell-v56';
+const SHELL = ['./index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon-avisos-192.png', './montserrat-latin.woff2'];
+const RAIZ = new URL('./', self.location).pathname;
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // "reload": toma los archivos recién subidos, no una copia vieja del navegador.
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
@@ -16,11 +18,11 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(recibirCompartido(req));
     return;
   }
-  // La API (script.google.com) y las fuentes van directo a la red; nunca se guardan datos en caché.
+  // La API (script.google.com) y lo de otros sitios van directo a la red; nunca se guardan datos en caché.
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then((r) => { const copia = r.clone(); caches.open(CACHE).then((c) => c.put('./index.html', copia)); return r; })
-      .catch(() => caches.match('./index.html')));
+    if (url.pathname === RAIZ || url.pathname === RAIZ + 'index.html') { e.respondWith(abrirApp(e)); return; }
+    e.respondWith(fetch(req).catch(() => caches.match('./index.html')));
     return;
   }
   e.respondWith(caches.match(req).then((hit) => {
@@ -28,6 +30,29 @@ self.addEventListener('fetch', (e) => {
     return hit || red;
   }));
 });
+// La pantalla sale de inmediato de lo guardado en el teléfono; la versión nueva se baja por detrás
+// y la app avisa «Hay una versión nueva» para tomarla con un toque.
+async function abrirApp(e) {
+  const c = await caches.open(CACHE);
+  const guardada = await c.match('./index.html');
+  if (!guardada) {
+    return fetch(e.request).then((r) => { if (r.ok && !r.redirected) c.put('./index.html', r.clone()); return r; })
+      .catch(() => caches.match('./index.html').then((x) => x || Response.error()));
+  }
+  e.waitUntil(ponerAlDia(c, guardada.clone()));
+  return guardada;
+}
+async function ponerAlDia(c, anterior) {
+  try {
+    const r = await fetch('./index.html', { cache: 'no-cache' });
+    if (!r.ok || r.redirected) return;
+    const [nueva, vieja] = await Promise.all([r.clone().text(), anterior.text()]);
+    if (nueva === vieja) return;
+    await c.put('./index.html', r);
+    const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    cs.forEach((cl) => cl.postMessage({ tipo: 'arcapay-nueva' }));
+  } catch (err) { /* sin red: se queda la guardada */ }
+}
 async function recibirCompartido(req) {
   const fd = await req.formData();
   const c = await caches.open('cg-share');

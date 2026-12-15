@@ -995,7 +995,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.25.5';
+const APP_VERSION = '1.26.0';
 
 
 const API_APP = 25;
@@ -1286,13 +1286,18 @@ function busy(msg) {
 
 
 function apiUrl() { return String(window.CG_API_URL || LS.get('cg_api') || '').trim(); }
-function apiRaw(req) {
+
+function apiRaw(req, ms) {
   if (IS_GAS) {
     return new Promise((res, rej) => google.script.run.withSuccessHandler((t) => res(JSON.parse(t))).withFailureHandler(rej).api(JSON.stringify(req)));
   }
-  return fetch(apiUrl(), { method: 'POST', body: JSON.stringify(req), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
-    .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  const ctl = ms && window.AbortController ? new AbortController() : null, corte = ctl ? setTimeout(() => ctl.abort(), ms) : 0;
+  return fetch(apiUrl(), { method: 'POST', body: JSON.stringify(req), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: ctl ? ctl.signal : undefined })
+    .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .catch((e) => { const er = new Error(e && e.name === 'AbortError' ? 'El servidor no contestó a tiempo.' : (e && e.message) || 'Sin conexión'); er.red = true; er.tiempo = !!(e && e.name === 'AbortError'); throw er; })
+    .finally(() => clearTimeout(corte));
 }
+const ESPERA_CONSULTA = 30000; 
 async function api(action, payload) {
   let r;
   
@@ -1320,8 +1325,12 @@ async function api(action, payload) {
   const leer = escribe && v1190() && CM.activo() ? CM.paraLeer() : null;
   const req = { action, payload: payload || {}, token: tok };
   if (leer && leer.length) req.leer = leer.map((x) => ({ action: x.a, payload: x.p }));
-  try { r = await apiRaw(req); }
-  catch (e) { throw new Error(navigator.onLine === false ? 'Sin conexión a internet' : 'No se pudo conectar con el servidor. Intenta de nuevo.'); }
+  try { r = await apiRaw(req, escribe ? 0 : action === 'files.get' ? 2 * ESPERA_CONSULTA : ESPERA_CONSULTA); }
+  catch (e) {
+    const er = new Error(navigator.onLine === false ? 'Sin conexión a internet.' : e.tiempo ? 'El servidor no contestó a tiempo: revisa tu internet e inténtalo otra vez.' : 'No se pudo conectar con el servidor. Intenta de nuevo.');
+    er.red = true;
+    throw er;
+  }
   anotarTiempo(action, performance.now() - t0, r && r.ms);
   
   if (r && !r.ok && r.code === 401 && tok && S.token && tok !== S.token) return api(action, payload);
@@ -1383,7 +1392,7 @@ async function pulso() {
   let cambio = false, ajeno = null;
   try {
     for (const v of Array.from(PULSO.vistas.values())) {
-      const r = await apiRaw({ action: v.action, payload: v.payload, token });
+      const r = await apiRaw({ action: v.action, payload: v.payload, token }, ESPERA_CONSULTA);
       if (nav !== S.nav || token !== S.token || !r || !r.ok) return;
       if (CM.LEER.includes(v.action)) CM.guardar(v.action, v.payload, r.data);
       if (JSON.stringify(r.data) !== v.json) {
@@ -8602,7 +8611,7 @@ const CM = {
     if (this.vuelo.has(k)) return;
     const nav = S.nav, token = S.token, t0 = performance.now(), gen0 = this.gen;
     this.n++; indicadorRefresco();
-    const pr = apiRaw({ action: a, payload: p || {}, token }).then((r) => {
+    const pr = apiRaw({ action: a, payload: p || {}, token }, ESPERA_CONSULTA).then((r) => {
       anotarTiempo(a, performance.now() - t0, r && r.ms);
       if (token !== S.token || gen0 !== this.gen) return; 
       if (!r || !r.ok) {
@@ -8641,7 +8650,7 @@ let despertado = 0;
 function despertar() {
   if (IS_GAS || !apiUrl() || Date.now() - despertado < 60000) return;
   despertado = Date.now();
-  apiRaw({ action: 'ping' }).catch(() => {});
+  apiRaw({ action: 'ping' }, 15000).catch(() => {});
 }
 
 async function precargar() {
@@ -8650,7 +8659,7 @@ async function precargar() {
   if (rol === 'solicitante') acc.push({ action: 'sol.list', payload: {} });
   else if (rol) acc.push({ action: 'dash', payload: { mes: today().slice(0, 7) } });
   try {
-    const t0 = performance.now(), r = await apiRaw({ action: 'lote', payload: { acciones: acc }, token: S.token });
+    const t0 = performance.now(), r = await apiRaw({ action: 'lote', payload: { acciones: acc }, token: S.token }, ESPERA_CONSULTA);
     anotarTiempo('lote', performance.now() - t0, r && r.ms);
     if (!r || !r.ok || !r.data || !Array.isArray(r.data.res)) return; 
     r.data.res.forEach((x, i) => { if (x && x.ok) CM.guardar(acc[i].action, acc[i].payload, x.data); });
@@ -8690,7 +8699,7 @@ async function precargarTodo() {
     }
     if (!acc.length) return;
     const gen = CM.gen, token = S.token, t0 = performance.now();
-    const r = await apiRaw({ action: 'lote', payload: { acciones: acc.slice(0, 10) }, token });
+    const r = await apiRaw({ action: 'lote', payload: { acciones: acc.slice(0, 10) }, token }, ESPERA_CONSULTA);
     anotarTiempo('lote', performance.now() - t0, r && r.ms);
     if (!r || !r.ok || !r.data || !Array.isArray(r.data.res) || gen !== CM.gen || token !== S.token) return;
     r.data.res.forEach((x, i) => { if (x && x.ok && acc[i]) CM.guardar(acc[i].action, acc[i].payload, x.data); });
@@ -9304,6 +9313,13 @@ async function montarGoogle() {
   box.innerHTML = '<p class="muted" style="text-align:center;font-size:12px;margin:16px 0 10px">o entra con tu cuenta</p><div id="gbtn" style="display:flex;justify-content:center;min-height:44px"></div>';
   window.google.accounts.id.renderButton($('#gbtn'), { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: 'es', width: Math.min(340, box.clientWidth || 320) });
 }
+function renderSinRed(msg) {
+  $('#app').innerHTML = `<div class="auth"><div class="auth-card" role="alert">${LOGO}<h1>Sin conexión</h1>
+    <p class="muted">${esc(msg)}</p><p class="muted">Revisa tu internet (prueba con datos móviles si estás en Wi‑Fi) y vuelve a intentarlo.</p>
+    <button class="btn primary block" type="button" id="bReintentar">Reintentar</button></div></div>`;
+  $('#bReintentar').addEventListener('click', () => location.reload());
+  $('#bReintentar').focus();
+}
 function renderConectar() {
   $('#app').innerHTML = `<div class="auth"><form class="auth-card" id="fc">${LOGO}
     <h1>Conectar</h1><p class="muted">Pega la dirección de tu aplicación web de Apps Script (termina en <b>/exec</b>).</p>
@@ -9363,7 +9379,8 @@ async function boot() {
   despertar();
   if (!S.token) return renderLogin(undefined, true);
   $('#app').innerHTML = `<div class="auth"><div style="text-align:center">${LOGO.replace('class="logo"', 'class="logo" style="width:48px;height:48px"')}<p class="muted"><span class="spin"></span></p></div></div>`;
-  const arrancar = async () => { try { await entrar(); } catch (e) { if (e.code === 401) renderLogin(); else renderLogin(e.message); } };
+  
+  const arrancar = async () => { try { await entrar(); } catch (e) { if (e.code === 401) renderLogin(); else if (e.red) renderSinRed(e.message); else renderLogin(e.message); } };
   
   
   const reabierta = (performance.getEntriesByType('navigation')[0] || {}).type !== 'navigate';

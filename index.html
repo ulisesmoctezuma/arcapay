@@ -481,6 +481,34 @@ a.cx-p{color:inherit;text-decoration:none}
 .lst-sum{display:flex;gap:8px;align-items:flex-start}
 .lst-sum>.ic{flex:none;width:16px;height:16px;margin-top:2px}
 @media (min-width:700px){.lst-v{grid-template-columns:52px 1fr auto;grid-template-areas:"f n b"}.lst-v>.lst-b{flex-wrap:nowrap}.lst-v.con-va{grid-template-columns:auto 52px 1fr auto;grid-template-areas:"v f n b"}}
+/* (1.27.0) Nómina: la lista de personas (con la forma de la lista de compras) y el editor de personas del encargo */
+.nm-p{grid-template-areas:"f n" "f b" "d d"}
+.nm-p.con-va{grid-template-areas:"v f n" "v f b" "v d d"}
+.nm-p>.lst-n .nm-m{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+.nm-p>.lst-n small.warn{color:var(--warn);font-weight:600}
+.nm-p>.lst-f{color:var(--ink);font-weight:600}
+.nm-p.e-pagado>.lst-f{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.nm-p.e-pagado>.lst-f .ic{width:22px;height:22px}
+.nm-p.e-pagado>.lst-n small{color:var(--ok);font-weight:600}
+.nm-p.e-fuera>.lst-f,.nm-p.e-fuera>.lst-n{opacity:.45}
+.nm-p>.nm-d{grid-area:d}
+.nm-p>.nm-d .pay-box{margin:2px 0 0}
+@media (min-width:700px){.nm-p{grid-template-areas:"f n b" "d d d"}.nm-p.con-va{grid-template-areas:"v f n b" "v d d d"}}
+.nm-ant li>.btn{flex:none}
+.nm-ed-l{list-style:none;margin:0 0 6px;padding:0;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface)}
+.nm-e{display:flex;align-items:center;gap:10px;padding:8px 6px 8px 10px;border-top:1px solid var(--line)}
+.nm-e:first-child{border-top:0}
+.nm-e>.lst-f{color:var(--ink);font-weight:600}
+.nm-e-n{flex:1;min-width:0;display:grid;gap:2px;text-align:left;background:none;border:0;padding:4px 0;font:inherit;color:inherit;cursor:pointer;min-height:44px}
+.nm-e-n b{font-size:14.5px;font-weight:600;overflow-wrap:anywhere}
+.nm-e-n small{font-size:12.5px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.nm-e-n small.warn{color:var(--warn);font-weight:600}
+.nm-e-n:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.nm-e-m{flex:none;font-weight:600;font-variant-numeric:tabular-nums;font-size:14.5px}
+.nm-tot{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.ri-nom .cp-bar{width:64px}
+.nm-tot b{color:var(--ink);font-variant-numeric:tabular-nums}
+.nm-bh{margin:4px 0 10px;font-size:13px;font-weight:600}
 .tk-auto{background-color:var(--accent-soft)!important;transition:background-color .6s}
 @media (prefers-reduced-motion:reduce){.tk-auto{transition:none}}
 /* (1.9.1) Periodo del inicio: carrusel de meses (como los estados de cuenta del banco) y «Elegir varios» para sumar meses */
@@ -995,10 +1023,10 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.26.0';
+const APP_VERSION = '1.27.0';
 
 
-const API_APP = 25;
+const API_APP = 26; 
 const IS_GAS = !!(window.google && google.script && google.script.run);
 const LS = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -1507,6 +1535,9 @@ const v1220 = () => !!S.cat && +(S.cat.api || 0) >= 22;
 const v1230 = () => !!S.cat && +(S.cat.api || 0) >= 23;
 const v1240 = () => !!S.cat && +(S.cat.api || 0) >= 24;
 const v1250 = () => !!S.cat && +(S.cat.api || 0) >= 25;
+const v1270 = () => !!S.cat && +(S.cat.api || 0) >= 26;
+
+const esNomina = (x) => !!x && v1270() && truthy(x.es_nomina);
 
 const conTarea = (x) => !!x && !esTarea(x) && v1220() && truthy(x.con_tarea);
 
@@ -2400,7 +2431,8 @@ function recComoPend(r) {
     fecha: r.proxima || '', dias: r.dias === 9999 ? null : r.dias, estado: r.estado, encargado_id: r.responsable_id || '', urgente: false, pide_comprobante: truthy(r.pide_comprobante), pide_firma: truthy(r.pide_firma),
     tipo_pago: r.tipo_pago || '', notas: r.notas || '', archivos: v15() ? -1 : 0, avisar: '', frecuencia: r.frecuencia, puede_pagar: can('registrador') && !!r.activo,
     cobrar_a: r.cobrar_a || '', por_cobrar: +r.por_cobrar || 0, monto_variable: truthy(r.monto_variable), pidio: r.pidio || null,
-    orden: +r.orden || 0, oculto: truthy(r.oculto), tarea: truthy(r.tarea), con_tarea: truthy(r.con_tarea), hora: r.hora || '', comprobante_previo: false, cxp_id: r.cxp_id || '', prestamo: false
+    orden: +r.orden || 0, oculto: truthy(r.oculto), tarea: truthy(r.tarea), con_tarea: truthy(r.con_tarea), hora: r.hora || '', comprobante_previo: false, cxp_id: r.cxp_id || '', prestamo: false,
+    es_nomina: truthy(r.es_nomina), nomina: Array.isArray(r.nomina) ? r.nomina : [] 
   };
 }
 
@@ -2487,6 +2519,7 @@ function pendItem(x, ordenando) {
   const lstVa = lst ? vaLista(lst) : [];
   const lstBtn = lst ? `<button class="btn sm" data-compras="${esc(k)}" aria-label="Lista de compras: ${lstVa.filter((i) => i.estado).length} de ${lstVa.length} marcados">${ic('carrito')}${lstVa.filter((i) => i.estado).length}/${lstVa.length}</button>` : '';
   if (lst && !ordenando) return compraItem(x, k, { quien, ver, hora: hora + comp + sobre + parcial + efe + rbEncMini(x) + estadoMonto(x), tarea, lstVa });
+  if (esNomina(x) && !ordenando) return nominaItem(x, k, { quien, tags: hora + comp + efe });
   
   const acciones = ordenando ? `<span class="ord-b"><button type="button" class="icon-btn" data-mover="-1" aria-label="Subir ${esc(x.concepto)}">${ic('chevU')}</button><button type="button" class="icon-btn" data-mover="1" aria-label="Bajar ${esc(x.concepto)}">${ic('chevD')}</button></span>`
     : tarea ? `${ver}${vueloBtn}${lstBtn}${x.puede_pagar ? `<button class="btn sm primary" data-hecha="${esc(k)}">Marcar hecha</button>` : ''}`
@@ -2525,23 +2558,40 @@ function compraItem(x, k, o) {
   </div>`;
 }
 
+function nominaItem(x, k, o) {
+  const va = (x.nomina || []).filter((p) => p.estado !== 'fuera'), pag = va.filter((p) => p.estado === 'pagado').length, mon = x.moneda || 'MXN';
+  const pct = va.length ? Math.round(pag * 100 / va.length) : 0, total = +x.monto_total || va.reduce((t, p) => t + (+p.m || 0), 0);
+  const quien = String(o.quien || '').replace(/^Lo paga /, 'La paga ').replace(/^Lo pagas tú$/, 'La pagas tú');
+  const av = !va.length ? 'Nadie va esta vez' : pag ? `${pag} de ${va.length} ${va.length === 1 ? 'pagada' : 'pagadas'} · faltan ${money(+x.monto || 0, mon)}` : `${plural(va.length, 'persona')} · ${money(total, mon)}`;
+  return `<div class="ri ri-compra ri-nom" data-k="${esc(k)}" data-dia="${esc(x.fecha || '')}">
+    <div class="ri-date ${esc(x.estado || '')}">${x.fecha ? cajaFecha(x.fecha) : ic('users')}</div>
+    <div class="ri-main"><div class="ri-t">${esc(x.concepto)}</div>
+      <div class="ri-s">${esc([nomArea(x.area_id), nomCat(x.categoria_id), quien].filter(Boolean).join(' · '))}</div>
+      <div class="ri-tags"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span><span class="mini">${ic('users')}nómina</span>${o.tags}</div>
+      <div class="cp-av"><span class="cp-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${esc(av)}</span></div></div>
+    <div class="ri-act"><button class="btn sm primary" data-nomina="${esc(k)}" aria-label="Abrir la nómina: ${esc(av)}">${ic('users')}${x.puede_pagar ? 'Abrir nómina' : 'Ver nómina'}</button></div>
+  </div>`;
+}
+
 function recItem(r) {
   PEND.set('rec:' + r.id, recComoPend(r));
   return `<div class="ri">
     <div class="ri-date ${esc(r.estado)}">${cajaFecha(r.proxima || today())}</div>
     <div class="ri-main"><div class="ri-t">${esc(r.nombre)}</div>
       <div class="ri-s">${esc([nomArea(r.area_id), freqTxt(r), r.responsable_id ? (esTarea(r) || conTarea(r) ? 'La hace ' : 'Lo paga ') + nomUser(r.responsable_id) : 'Sin encargado'].filter(Boolean).join(' · '))}</div>
-      <div class="ri-tags"><span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span>${conTarea(r) ? `<span class="mini" data-ct>${ic('check')}tarea con pago</span>` : ''}${(esTarea(r) || v1130()) && r.hora ? `<span class="mini">${ic('clock')}${esc(horario(r))}</span>` : ''}${esTarea(r) && r.vuelo && v1120() ? `<span class="mini">${ic('avion')}${esc(vueloBonito(r.vuelo))}</span>` : ''}${!esTarea(r) && truthy(r.oculto) && verTotales() ? `<span class="mini">${ic('eyeoff')}sobre cerrado</span>` : ''}${rbEncMini(r)}${r.activo ? pedidoMini(recComoPend(r)) : ''}</div></div>
+      <div class="ri-tags"><span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span>${conTarea(r) ? `<span class="mini" data-ct>${ic('check')}tarea con pago</span>` : ''}${(esTarea(r) || v1130()) && r.hora ? `<span class="mini">${ic('clock')}${esc(horario(r))}</span>` : ''}${esTarea(r) && r.vuelo && v1120() ? `<span class="mini">${ic('avion')}${esc(vueloBonito(r.vuelo))}</span>` : ''}${!esTarea(r) && truthy(r.oculto) && verTotales() ? `<span class="mini">${ic('eyeoff')}sobre cerrado</span>` : ''}${esNomina(r) ? `<span class="mini">${ic('users')}nómina de ${plural(r.nomina.length, 'persona')}</span>` : ''}${rbEncMini(r)}${r.activo ? pedidoMini(recComoPend(r)) : ''}</div></div>
     <div class="ri-r">${montoFila(r)}</div>
     <div class="ri-act">${can('asistente') ? `<button class="btn sm ghost" data-edit-rec="${esc(r.id)}" aria-label="Editar">${ic('edit')}</button>` : ''}${esTarea(r) ? (can('registrador') && r.activo ? `<button class="btn sm" data-hecha="rec:${esc(r.id)}">Marcar hecha</button>` : '')
+      : esNomina(r) ? `<button class="btn sm" data-nomina="rec:${esc(r.id)}">${ic('users')}Ver nómina</button>`
       : r.activo && puedePonerMonto(recComoPend(r)) ? `<button class="btn sm primary" data-poner-monto="rec:${esc(r.id)}">Poner monto</button>`
         : can('registrador') && r.activo ? `<button class="btn sm" data-pagar="rec:${esc(r.id)}">${sobreOculto(r) ? 'Registrar entrega' : conTarea(r) ? 'Hecha y pagada' : 'Registrar pago'}</button>` : ''}</div>
   </div>`;
 }
 document.addEventListener('click', async (ev) => {
-  const t = ev.target.closest && ev.target.closest('[data-pagar],[data-edit-rec],[data-ver-pago],[data-poner-monto],[data-pedir-monto],[data-hecha],[data-compras],[data-vuelo]');
+  const t = ev.target.closest && ev.target.closest('[data-pagar],[data-edit-rec],[data-ver-pago],[data-poner-monto],[data-pedir-monto],[data-hecha],[data-compras],[data-vuelo],[data-nomina]');
   if (!t) return;
   ev.preventDefault();
+  if (t.dataset.nomina) { const xn = PEND.get(t.dataset.nomina); if (xn) modalNomina(xn); return; } 
   if (t.dataset.compras) { const xl = PEND.get(t.dataset.compras); if (xl) modalLista(xl); return; }
   if (t.dataset.vuelo) { const xv = PEND.get(t.dataset.vuelo); if (xv) modalVuelo(xv); return; }
   if (t.dataset.hecha) { const th = PEND.get(t.dataset.hecha); if (th) modalHecha(th); return; }
@@ -2553,7 +2603,7 @@ document.addEventListener('click', async (ev) => {
   if (r) editarEncargo(r);
 });
 
-const editarEncargo = (r) => (esTarea(r) ? formTarea(r) : formPago(r));
+const editarEncargo = (r) => (esTarea(r) ? formTarea(r) : esNomina(r) ? formNomina(r) : formPago(r));
 
 
 function saludo() { const h = new Date().getHours(); return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'; }
@@ -3955,7 +4005,8 @@ async function vPagos(_, q) {
 
 const cualEncargo = (actual) => (v160() ? `<div class="seg" data-que role="radiogroup" aria-label="¿Qué quieres encargar?">
     <label><input type="radio" name="que" value="pago" ${actual === 'pago' ? 'checked' : ''}><span>Un pago</span></label>
-    <label><input type="radio" name="que" value="tarea" ${actual === 'tarea' ? 'checked' : ''}><span>Una tarea</span></label></div>` : '');
+    <label><input type="radio" name="que" value="tarea" ${actual === 'tarea' ? 'checked' : ''}><span>Una tarea</span></label>${v1270() ? `
+    <label><input type="radio" name="que" value="nomina" ${actual === 'nomina' ? 'checked' : ''}><span>Una nómina</span></label>` : ''}</div>` : '');
 function enlazarCualEncargo(el, cerrar, actual) {
   $$('[name=que]', el).forEach((x) => x.addEventListener('change', () => {
     if (!x.checked || x.value === actual) return;
@@ -3971,7 +4022,7 @@ function cambiarEncargo(el, cerrar, a, extra) {
   const lb = $('[data-lst]', el); 
   if (lb && lb.listaCruda) { const l = lb.listaCruda(); if (l.length) pre.lista = l; }
   cerrar();
-  if (a === 'tarea') formTarea(null, pre); else formPago(null, pre);
+  if (a === 'tarea') formTarea(null, pre); else if (a === 'nomina') formNomina(null, pre); else formPago(null, pre);
 }
 
 async function modalVerPago(x) {
@@ -4063,7 +4114,7 @@ async function modalPagar(x) {
   const edPago = v1170() && (x.tipo === 'rec' || (v1200() && x.tipo === 'sol')) ? String(x.efectivo_de || '') : ''; 
   const ct = conTarea(x); 
   modal({
-    title: sobre ? 'Registrar entrega' : ct ? 'Hecha y pagada' : 'Registrar pago',
+    title: x.nominaB ? `Pagar a ${x.nominaNombre || 'esta persona'}` : sobre ? 'Registrar entrega' : ct ? 'Hecha y pagada' : 'Registrar pago',
     body: `<p class="pg-t"><b>${esc(x.concepto)}</b><br><small class="muted">${esc([nomArea(x.area_id), nomCat(x.categoria_id), nomProv(x.proveedor_id)].filter(Boolean).join(' · '))}</small></p>
       ${x.notas ? `<p class="hint" style="margin:0 0 12px">Indicaciones: ${esc(x.notas)}</p>` : ''}
       ${listaResumen(x)}
@@ -4103,9 +4154,19 @@ async function modalPagar(x) {
         for (const f of files.slice(0, 5)) archivos.push({ tipo_doc: f.tipo_doc, mime: f.mime, nombre: f.name, data: await fileB64(f.file) });
         const pp = { tipo: x.tipo, id: x.id, monto, fecha: v('fecha'), tipo_pago: v('tipo_pago'), notas: v('notas'), archivos };
         if (delFondo) pp.del_fondo = true;
-        r = await api('pagos.pagar', pp);
+        if (x.nominaB) { pp.b = x.nominaB; delete pp.tipo; } 
+        r = await api(x.nominaB ? 'nomina.pagar' : 'pagos.pagar', pp);
       } catch (e) { mo.fallo(); throw e; }
       S.recs = null;
+      if (x.nominaB) {
+        
+        const faltan = (r.nomina || []).filter((q) => !q.estado).length;
+        mo.ok(r, (r.recurrente ? `Listo, ya se le pagó a todos${r.recurrente.proxima ? '. La siguiente nómina es el ' + fdate(r.recurrente.proxima) : ''}` : `Listo. ${faltan === 1 ? 'Falta 1 persona' : faltan ? `Faltan ${faltan} personas` : 'Quedó registrado'}`)
+          + (r.efectivo ? `. ${fondoTxt(r.efectivo.saldo)}` : ''));
+        mo.alCerrar(() => { files.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); }); });
+        if (x.alNominar) x.alNominar(r);
+        return;
+      }
       mo.ok(r, (r.recurrente && r.recurrente.proxima ? `Listo. El siguiente es el ${fdate(r.recurrente.proxima)}${r.recurrente.por_confirmar ? ', con monto por confirmar' : ''}` : (sobre ? 'Listo, quedó registrada la entrega' : ct ? 'Listo, quedó hecha y pagada' : 'Listo, quedó registrado')) + (rbEncOn() && r.heredado ? `. Queda por cobrar a ${r.heredado.nombre}` : '')
         + (r.efectivo ? `. ${fondoTxt(r.efectivo.saldo)}` : ''));
       mo.alCerrar(() => {
@@ -4653,6 +4714,284 @@ function modalAjustePres(x, info, tope, e, alGuardar) {
         await guardar(n === base ? 0 : n);
       } }].filter(Boolean),
     onMount: (el) => { const inp = $('[name=monto]', el); setTimeout(() => { inp.focus(); inp.select(); }, 60); }
+  });
+}
+
+
+
+
+const inicialNom = (n) => esc(String(n || '?').trim().charAt(0).toUpperCase());
+
+function modalNomina(x) {
+  const encarga = can('asistente'), paga = !!x.puede_pagar && x.activo !== false, mon = x.moneda || 'MXN';
+  let l = (x.nomina || []).map((p) => Object.assign({}, p)), recientes = [], cambio = false, cola = Promise.resolve();
+  const va = () => l.filter((p) => p.estado !== 'fuera');
+  const progTxt = () => {
+    const v = va(), pag = v.filter((p) => p.estado === 'pagado'), falta = v.filter((p) => !p.estado).reduce((t, p) => t + (+p.m || 0), 0), fuera = l.length - v.length;
+    const base = !v.length ? 'Nadie va esta vez' : !pag.length ? `${plural(v.length, 'persona')} · ${money(v.reduce((t, p) => t + (+p.m || 0), 0), mon)}`
+      : pag.length === v.length ? `Ya se le pagó a ${v.length === 1 ? 'la persona' : `las ${v.length} personas`}` : `Pagado a ${pag.length} de ${v.length} · faltan ${money(falta, mon)}`;
+    return base + (encarga && fuera ? ` · ${fuera} no ${fuera === 1 ? 'va' : 'van'} esta vez` : '');
+  };
+  const fila = (p) => {
+    const fuera = p.estado === 'fuera', pagado = p.estado === 'pagado', puede = paga && !pagado && !fuera;
+    const sub = pagado ? `Pagado${+p.pagado !== +p.m ? ' ' + money(p.pagado, mon) : ''}${p.fecha && p.fecha !== today() ? ' el ' + fdate(p.fecha) : ''}`
+      : fuera ? 'No va esta vez' : p.pago ? resumenCorto(p.pago) || 'Con datos para pagar' : 'Sin datos para pagar';
+    return `<li class="lst-v nm-p${p.estado ? ' e-' + p.estado : ''}${encarga ? ' con-va' : ''}" data-b="${esc(p.b)}">
+      ${encarga ? `<label class="lst-va" title="Esta vez"><input type="checkbox" data-va ${fuera ? '' : 'checked'}${pagado ? ' disabled' : ''} aria-label="${esc(p.nombre)}: va esta vez"><span>Esta vez</span></label>` : ''}
+      <span class="lst-f big" aria-hidden="true">${pagado ? ic('check') : `<b>${inicialNom(p.nombre)}</b>`}</span>
+      <span class="lst-n"><b>${esc(p.nombre)}</b><span class="nm-m">${esc(money(pagado ? p.pagado : p.m, mon))}</span><small${!pagado && !fuera && !p.pago ? ' class="warn"' : ''}>${esc(sub)}</small></span>
+      <span class="lst-b">${!pagado && !fuera && p.pago ? `<button type="button" class="btn sm" data-nm-datos aria-expanded="false">${ic('copy')}Datos para pagar</button>` : ''}
+        ${puede ? `<button type="button" class="btn sm primary" data-nm-pagar>Pagar</button>` : ''}
+        ${pagado && encarga && p.g ? `<button type="button" class="btn sm" data-nm-compartir aria-label="Compartir su comprobante con ${esc(p.nombre)}">${ic('send')}Compartir</button>` : ''}</span>
+      ${!pagado && !fuera && p.pago ? `<div class="nm-d" hidden>${bloquePago(p.pago, { monto: p.m, moneda: mon }, true)}</div>` : ''}
+    </li>`;
+  };
+  const recHtml = () => {
+    const ya = new Set(l.map((p) => p.g).filter(Boolean)), antes = recientes.filter((g) => !ya.has(g.id));
+    if (!antes.length) return '';
+    return `<p class="lst-gh">Pagado antes · para compartir su comprobante</p><ul class="lst-g nm-ant">${antes.slice(0, 20).map((g) => `<li data-g="${esc(g.id)}">${ic(g.archivos ? 'clip' : 'check')}
+      <b>${esc(g.nombre || '—')}</b><small>${esc(fdateS(g.fecha))} · ${esc(money(g.monto, g.moneda || mon))}</small>
+      <button type="button" class="btn sm" data-nm-compartir aria-label="Compartir su comprobante con ${esc(g.nombre)}">${ic('send')}Compartir</button></li>`).join('')}</ul>`;
+  };
+  const acciones = [];
+  if (encarga && x.tipo === 'rec') acciones.push({ label: 'Editar', onClick: async () => { const r = (await getRecs(true).catch(() => [])).find((y) => y.id === x.id); if (r) setTimeout(() => editarEncargo(r), 0); } }, '|');
+  acciones.push({ label: 'Cerrar', cls: 'primary' });
+  const m = modal({
+    title: x.concepto || 'Nómina',
+    body: `<p class="lst-prog" data-prog role="status"></p>
+      <ul class="lst-ver nm-l" data-nm></ul>
+      ${encarga ? '<p class="hint">Quita la palomita de <b>Esta vez</b> a quien no se le paga esta vez: a quien paga ya no le aparece. La siguiente vez la lista vuelve completa.</p>' : ''}
+      ${paga ? `<p class="hint">Toca <b>Pagar</b> en cada persona${x.pide_comprobante ? ' y sube su comprobante' : ''}. Con la última, la nómina queda lista.</p>` : ''}
+      ${encarga ? '<div data-nm-rec></div>' : ''}`,
+    actions: acciones,
+    onClose: () => { if (cambio) router(); }
+  });
+  const ul = $('[data-nm]', m.el), cajaRec = $('[data-nm-rec]', m.el);
+  const pintar = () => { ul.innerHTML = l.map(fila).join('') || empty('Esta nómina no tiene personas', 'users'); $('[data-prog]', m.el).textContent = progTxt(); if (cajaRec) cajaRec.innerHTML = recHtml(); };
+  pintar();
+  
+  api('nomina.ver', { id: x.id }).then((r) => {
+    if (!m.el.isConnected || !r) return;
+    if (r.es_nomina) l = (r.nomina || []).map((p) => Object.assign({}, p));
+    recientes = r.recientes || [];
+    pintar();
+  }).catch(() => {});
+  const nueva = (r) => {
+    cambio = true;
+    if (Array.isArray(r.nomina)) l = r.nomina.map((p) => Object.assign({}, p));
+    x.nomina = l;
+    if (r.recurrente) { m.close(); return; } 
+    if (m.el.isConnected) pintar();
+  };
+  const compartir = async (gid, nombre, tel) => {
+    const b = busy('Preparando el comprobante…');
+    let r;
+    try { r = await api('gastos.get', { id: gid }); } catch (e) { b.close(); toast(e.message, 'err'); return; }
+    b.close();
+    const montoG = money(r.gasto.monto, r.gasto.moneda || mon), fechaG = r.gasto.fecha ? fdate(r.gasto.fecha) : '';
+    modalAvisar({ gasto: r.gasto, archivos: r.archivos, para: { nombre, telefono: tel || '' },
+      texto: (con) => `${saludoHora()}, ${primerNom(nombre)}. ${con ? 'Te comparto el comprobante de tu pago' : 'Ya quedó tu pago'} por ${montoG}${fechaG ? ', hecho el ' + fechaG : ''}.` });
+  };
+  m.el.addEventListener('click', (ev) => {
+    const li = ev.target.closest('[data-b]'), p = li && l.find((y) => y.b === li.dataset.b);
+    const bd = ev.target.closest('[data-nm-datos]');
+    if (bd && li) { const d = $('.nm-d', li); d.hidden = !d.hidden; bd.setAttribute('aria-expanded', String(!d.hidden)); return; }
+    if (ev.target.closest('[data-nm-pagar]') && p) {
+      modalPagar(Object.assign({}, x, { nominaB: p.b, nominaNombre: p.nombre, concepto: `${x.concepto} · ${p.nombre}`, monto: p.m, proveedor_id: p.b, pago: p.pago || null,
+        archivos: 0, lista: null, presupuesto: 0, oculto: false, comprobante_previo: false, alNominar: nueva }));
+      return;
+    }
+    const bc = ev.target.closest('[data-nm-compartir]');
+    if (bc) {
+      if (p && p.g) compartir(p.g, p.nombre, p.tel);
+      else { const gl = bc.closest('[data-g]'), g = gl && recientes.find((y) => y.id === gl.dataset.g); if (g) compartir(g.id, g.nombre, g.tel); }
+    }
+  });
+  
+  ul.addEventListener('change', (ev) => {
+    const c = ev.target.closest('[data-va]'), li = c && c.closest('[data-b]'), p = li && l.find((y) => y.b === li.dataset.b);
+    if (!p) return;
+    const antes = p.estado;
+    p.estado = c.checked ? '' : 'fuera';
+    pintar();
+    cola = cola.then(() => api('nomina.marcar', { id: x.id, b: p.b, estado: p.estado }).then(nueva).catch((e) => { const q = l.find((y) => y.b === p.b); if (q) q.estado = antes; pintar(); toast(e.message, 'err'); }));
+  });
+}
+
+function modalPersonaNom(p, otros, alGuardar) {
+  const prov = (t) => { t = String(t || '').trim().toLowerCase(); return t ? S.cat.proveedores.find((y) => String(y.nombre).toLowerCase() === t) || null : null; };
+  const de = p ? (p.banca || (p.b && S.M.prov[p.b]) || p.pago || {}) : {};
+  const telIni = p ? (p.tel !== undefined ? p.tel : '') : '';
+  modal({
+    title: p ? 'Cambiar persona' : 'Agregar persona',
+    body: `<label class="fld"><span>¿Quién? *</span><input name="pn" list="dlProvNom" maxlength="120" autocomplete="off"${MAY()} placeholder="Nombre de la persona" value="${esc(p ? p.nombre : '')}"></label>
+      <datalist id="dlProvNom">${S.cat.proveedores.filter((y) => y.activo !== false).map((y) => `<option value="${esc(y.nombre)}">`).join('')}</datalist>
+      <label class="fld"><span>¿Cuánto se le paga cada vez? *</span><div class="money-in"><input name="pm" inputmode="decimal" placeholder="0.00" value="${p ? esc(fmtMonto(p.m)) : ''}"><select disabled aria-label="Moneda"><option>MXN</option></select></div></label>
+      <label class="fld"><span>WhatsApp (para mandarle su comprobante)</span><input name="pt" type="tel" inputmode="tel" maxlength="30" autocomplete="off" placeholder="998 123 4567" value="${esc(telBonito(telIni))}"><p class="hint" data-tel-msg></p></label>
+      <p class="nm-bh">Datos para pagar <span class="muted">(opcional)</span></p>
+      <div data-banco>${camposBanco(de)}</div>
+      <p class="hint">Quien paga los podrá copiar y pegar en su banca. ${NOTA_TARJETA()}</p>
+      <p class="err"></p>`,
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: p ? 'Guardar' : 'Agregar', cls: 'primary', onClick: async (el) => {
+      const nombre = may($('[name=pn]', el).value.trim()), m = parseMonto($('[name=pm]', el).value);
+      if (!nombre) { $('[name=pn]', el).focus(); throw new Error('Escribe el nombre de la persona'); }
+      if (!(m > 0)) { $('[name=pm]', el).focus(); throw new Error('Escribe cuánto se le paga'); }
+      const hit = prov(nombre), b = hit ? hit.id : (p && p.b && String(p.nombre).toLowerCase() === nombre.toLowerCase() ? p.b : '');
+      if (otros.some((y) => (b && y.b === b) || String(y.nombre).toLowerCase() === nombre.toLowerCase())) { $('[name=pn]', el).focus(); throw new Error(`${nombre} ya está en la nómina`); }
+      const t = telWa($('[name=pt]', el).value);
+      if (!t.ok) { $('[name=pt]', el).focus(); throw new Error(t.err); }
+      const banca = leerBanco($('[data-banco]', el)); 
+      const antes = hit || (p && p.b ? S.M.prov[p.b] : null) || {};
+      const igual = CAMPOS_BANCO.every((k) => String(banca[k] === undefined ? '' : banca[k]) === String(antes[k] || ''));
+      const telAntes = String((hit ? hit.telefono : (p ? p.tel : '')) || '');
+      alGuardar({ b, nombre, m, tel: t.num, telCambio: t.num !== telAntes, banca: igual ? null : banca, pago: tieneBanco(banca) ? banca : null });
+    } }],
+    onMount: (el) => {
+      enlazarBanco(el);
+      const pm = $('[name=pm]', el); pm.addEventListener('blur', () => { const n = parseMonto(pm.value); pm.value = n ? fmtMonto(n) : ''; });
+      const pt = $('[name=pt]', el), tm = $('[data-tel-msg]', el);
+      pt.addEventListener('blur', () => { const t = telWa(pt.value); tm.textContent = t.ok ? '' : t.err; tm.className = 'hint' + (t.ok ? '' : ' bad'); if (t.ok && t.num) pt.value = telBonito(t.num); });
+      
+      $('[name=pn]', el).addEventListener('change', () => {
+        const h = prov($('[name=pn]', el).value), caja = $('[data-banco]', el);
+        if (!h) return;
+        const vacios = CAMPOS_BANCO.every((k) => { const i = $(`[name=b_${k}]`, caja); return !i || !i.value.trim(); });
+        if (vacios && tieneBanco(h)) { caja.innerHTML = camposBanco(h); enlazarBanco(caja); }
+        if (!pt.value.trim() && h.telefono) pt.value = telBonito(telWa(h.telefono).num || h.telefono);
+      });
+      el.addEventListener('input', () => { $('.err', el).textContent = ''; });
+    }
+  });
+}
+
+async function formNomina(r, pre) {
+  const nuevo = !r, ult = JSON.parse(LS.get('cg_ult') || '{}');
+  if (nuevo) {
+    const a = pre && pre.area_id && S.M.area[pre.area_id] ? pre.area_id : await elegirArea();
+    if (!a) return;
+    r = Object.assign({ anticipacion: 3, moneda: 'MXN', activo: true, proxima: today(), pide_comprobante: true, responsable_id: '' }, pre || {}, { area_id: a });
+    
+    if (!r.frecuencia || r.frecuencia === 'unica' || !S.cat.frecuencias.includes(r.frecuencia)) r.frecuencia = S.cat.frecuencias.includes('quincenal') ? 'quincenal' : 'mensual';
+    if (!r.proxima) r.proxima = today();
+  } else {
+    let b = null; const tb = setTimeout(() => { b = busy('Abriendo…'); }, 250);
+    try { const x = await api('rec.get', { id: r.id }); r = Object.assign({}, r, x.rec); } catch (e) {  } finally { clearTimeout(tb); if (b) b.close(); }
+  }
+  const esAdm = can('admin');
+  let gente = (r.nomina || []).map((p) => ({ b: p.b, nombre: p.nombre, m: +p.m || 0, tel: p.tel || '', pago: p.pago || null, estado: p.estado || '' }));
+  const candidatos = (a) => S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador && (u.rol === 'admin' || u.areas === '*' || String(u.areas).split(',').includes(a)));
+  modal({
+    title: nuevo ? 'Encargar una nómina' : 'Editar nómina',
+    body: `${areaPick(r.area_id)}
+      ${nuevo ? cualEncargo('nomina') : ''}
+      <label class="fld"><span>Descripción *</span><input name="nombre" maxlength="120"${MAY()} placeholder="Nómina de jardineros, nómina de la casa…" value="${esc(r.nombre || '')}"></label>
+      <label class="fld"><span>Tipo de pago</span><select name="categoria_id"></select></label>
+      <div class="fld nm-ed"><span>Personas *</span>
+        <ul class="nm-ed-l" data-gente></ul>
+        <p class="nm-tot" data-nm-tot role="status"></p>
+        <button type="button" class="btn sm" data-nm-add>${ic('plus')}Agregar persona</button></div>
+      <div class="grid2 stack"><label class="fld"><span>Fecha de pago *</span><input type="date" name="proxima" value="${esc(r.proxima || '')}"></label>
+        <label class="fld"><span>¿Se repite?</span><select name="frecuencia">${opts(S.cat.frecuencias.map((y) => ({ value: y, label: y === 'unica' ? 'No, es una sola vez' : FREQ[y] })), r.frecuencia)}</select></label></div>
+      ${diasSemana()}
+      <label class="fld"><span>¿Quién la paga?</span><select name="responsable_id"></select></label>
+      <div class="grid2 stack"><label class="fld"><span>¿Con qué paga?</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((y) => ({ value: y, label: y })), r.tipo_pago, 'Lo que elija al pagar')}</select></label>
+        ${esAdm ? `<label class="fld" data-cta><span>¿De qué tarjeta o cuenta?</span><select name="cuenta_id"></select></label>` : ''}</div>
+      ${v1170() ? `<label class="fld" data-efe hidden><span>¿De dónde sale el efectivo?</span><select name="efectivo_de"></select></label>` : ''}
+      <p class="hint" data-efe-hint style="margin:-6px 0 14px" hidden></p>
+      ${campoComprobante(valorComprobante(r, nuevo ? 'ticket' : ''))}
+      <label class="fld"><span>Indicaciones para quien paga</span><textarea name="notas" rows="2" maxlength="1000" placeholder="Algo que deba saberse: horario, si alguno cobra en efectivo…">${esc(r.notas || '')}</textarea></label>
+      <details class="more"><summary>Más detalles</summary>
+        <label class="fld"><span>Recordar con (días)</span><input name="anticipacion" type="number" min="1" max="28" value="${esc(r.anticipacion || 3)}"></label>
+        ${nuevo ? '' : `<label class="chk"><input type="checkbox" name="activo" ${r.activo !== false ? 'checked' : ''}><span>Activa</span></label>`}
+        ${S.cat.config.calendario === 'si' ? '<p class="hint">También se agenda en tu Google Calendar con aviso a las 9:00 a. m.</p>' : ''}
+      </details>
+      <p class="err"></p>`,
+    actions: [!nuevo ? { label: 'Eliminar', cls: 'danger', onClick: async () => {
+      if (!(await confirmar('Eliminar nómina', `Se eliminará "${r.nombre}" de los pendientes. Los pagos ya registrados se conservan.`, 'Eliminar', true))) return false;
+      await api('rec.delete', { id: r.id }); S.recs = null; toast('Eliminada'); router();
+    } } : null, '|', { label: 'Cancelar', cls: 'ghost' }, { label: nuevo ? 'Encargar nómina' : 'Guardar nómina', cls: 'primary', onClick: async (el) => {
+      const q = (k) => $(`[name=${k}]`, el), v = (k) => (q(k) ? q(k).value.trim() : '');
+      if (!v('nombre')) { q('nombre').focus(); throw new Error('Escribe la descripción de la nómina'); }
+      if (!gente.length) { $('[data-nm-add]', el).focus(); throw new Error('Agrega a las personas de la nómina'); }
+      if (!v('proxima')) { q('proxima').focus(); throw new Error('Indica la fecha de pago'); }
+      const total = gente.reduce((t, p) => t + Math.round(p.m * 100), 0) / 100;
+      const d = { id: r.id || '', nombre: v('nombre'), area_id: v('area_id'), categoria_id: v('categoria_id'), monto: total, moneda: 'MXN', frecuencia: v('frecuencia'), proxima: v('proxima'),
+        anticipacion: v('anticipacion'), responsable_id: v('responsable_id'), tipo_pago: v('tipo_pago'), notas: v('notas'), activo: q('activo') ? q('activo').checked : true,
+        cuenta_id: q('cuenta_id') ? v('cuenta_id') : (r.cuenta_id || ''), oculto: false, presupuesto: 0, presupuesto_auto: false, monto_variable: false, con_tarea: false, hora: '', hora_fin: '',
+        pide_comprobante: v('comprobante') !== '', pide_firma: v('comprobante') === 'firma',
+        nomina: gente.map((p) => { const o = { m: p.m }; if (p.b) o.b = p.b; else o.nombre = p.nombre; if (p.banca) o.datos_pago = p.banca; if (p.telCambio) o.tel = p.tel; return o; }) };
+      if (esEfectivo(d.tipo_pago) && q('cuenta_id')) d.cuenta_id = '';
+      if (q('efectivo_de')) leerEfe(q('efectivo_de'), d.tipo_pago, d);
+      const res = await api('rec.save', { rec: d });
+      LS.set('cg_ult', JSON.stringify(Object.assign({}, ult, { encargado: d.responsable_id })));
+      if (gente.some((p) => !p.b || p.banca || p.telCambio)) await loadInit().catch(() => {});
+      S.recs = null;
+      toastS('listo', nuevo && d.responsable_id && d.responsable_id !== S.user.id ? `Encargada a ${nomUser(d.responsable_id)}` : res.rec && res.rec.proxima && res.rec.proxima !== d.proxima ? `Guardada. La siguiente es el ${fdate(res.rec.proxima)}` : 'Guardada');
+      router();
+    } }].filter(Boolean),
+    onMount: (el, cerrar) => {
+      const q = (k) => $(`[name=${k}]`, el);
+      if (nuevo) enlazarCualEncargo(el, cerrar, 'nomina');
+      enlazarDiasSemana(el);
+      const ulG = $('[data-gente]', el), tot = $('[data-nm-tot]', el);
+      const pintarGente = () => {
+        ulG.innerHTML = gente.map((p, i) => {
+          const datos = [p.pago ? resumenCorto(p.pago) : '', p.tel ? 'WhatsApp ' + telBonito(p.tel) : ''].filter(Boolean).join(' · ');
+          return `<li class="nm-e" data-i="${i}"><span class="lst-f" aria-hidden="true"><b>${inicialNom(p.nombre)}</b></span>
+            <button type="button" class="nm-e-n" data-nm-edit aria-label="Cambiar a ${esc(p.nombre)}"><b>${esc(p.nombre)}</b><small${p.pago ? '' : ' class="warn"'}>${esc(datos || 'Sin datos para pagar')}</small></button>
+            <span class="nm-e-m">${esc(money(p.m, 'MXN'))}</span>
+            <button type="button" class="icon-btn" data-nm-del aria-label="Quitar a ${esc(p.nombre)}"${p.estado === 'pagado' ? ' disabled title="Ya se le pagó esta vez"' : ''}>${ic('x')}</button></li>`;
+        }).join('');
+        ulG.hidden = !gente.length;
+        const total = gente.reduce((t, p) => t + Math.round(p.m * 100), 0) / 100;
+        tot.innerHTML = gente.length ? `Total: <b>${esc(money(total, 'MXN'))}</b> · ${plural(gente.length, 'persona')}` : 'Agrega a cada persona con lo que se le paga. Quien paga verá una sola nómina con la lista.';
+      };
+      pintarGente();
+      const editar = (i) => modalPersonaNom(i === null ? null : gente[i], gente.filter((y, j) => j !== i), (np) => {
+        const prev = i === null ? null : gente[i];
+        const nuevoP = Object.assign({}, np, { estado: prev && prev.b === np.b ? prev.estado : '' });
+        if (!np.banca && prev && prev.b === np.b) { nuevoP.pago = prev.pago; nuevoP.banca = prev.banca || null; }
+        if (!np.telCambio && prev && prev.b === np.b) { nuevoP.telCambio = !!prev.telCambio; }
+        if (i === null) gente.push(nuevoP); else gente[i] = nuevoP;
+        pintarGente();
+        $('.err', el).textContent = '';
+      });
+      $('[data-nm-add]', el).addEventListener('click', () => editar(null));
+      ulG.addEventListener('click', (ev) => {
+        const li = ev.target.closest('[data-i]');
+        if (!li) return;
+        const i = +li.dataset.i;
+        if (ev.target.closest('[data-nm-del]')) { gente.splice(i, 1); pintarGente(); return; }
+        if (ev.target.closest('[data-nm-edit]')) editar(i);
+      });
+      
+      function pintarEfe() {
+        const sel = q('efectivo_de');
+        if (!sel) return;
+        pintarOpcionesEfe(sel, $('[data-efe-hint]', el), { area: q('area_id').value, encargado: q('responsable_id').value, cuentaPrevia: r.cuenta_id, admin: esAdm,
+          previo: sel.value || (r.efectivo_de === 'cuenta' ? 'cta:' + (r.cuenta_id || '') : r.efectivo_de || 'fondo') });
+      }
+      const tp = q('tipo_pago'), pintarTp = () => { const ef = esEfectivo(tp.value), c = $('[data-cta]', el); if (c) c.hidden = ef; $('[data-efe-hint]', el).hidden = !ef; const fe = $('[data-efe]', el); if (fe) fe.hidden = !ef; pintarEfe(); };
+      tp.addEventListener('change', pintarTp);
+      const cs = q('comprobante');
+      if (cs) { const pintarComp = () => { $('[data-comp-pide-hint]', el).textContent = textoComprobante(cs.value, esEfectivo(tp.value)); }; cs.addEventListener('change', pintarComp); tp.addEventListener('change', pintarComp); pintarComp(); }
+      const pintarSelects = () => {
+        const a = q('area_id').value, kc = q('categoria_id').value || r.categoria_id || '';
+        const cats = S.cat.categorias.filter((c) => (c.activo || c.id === r.categoria_id) && enArea(c, a)).map((c) => ({ value: c.id, label: c.nombre })).sort((x1, y1) => x1.label.localeCompare(y1.label));
+        q('categoria_id').innerHTML = opts(cats, kc, cats.length ? 'Elige…' : 'Sin tipos de pago para esta área');
+        const cs2 = candidatos(a), kr = q('responsable_id').value || r.responsable_id || (nuevo && cs2.some((u) => u.id === ult.encargado) ? ult.encargado : '');
+        q('responsable_id').innerHTML = opts(cs2.map((u) => ({ value: u.id, label: u.id === S.user.id ? `${u.nombre} (yo)` : u.nombre })), cs2.some((u) => u.id === kr) ? kr : '', 'Nadie en específico');
+        if (q('cuenta_id')) {
+          const ctas = S.cat.cuentas.filter((c) => (c.activo || c.id === r.cuenta_id) && enArea(c, a)).map((c) => ({ value: c.id, label: ctaLabel(c) }));
+          q('cuenta_id').innerHTML = opts(ctas, q('cuenta_id').value || r.cuenta_id, ctas.length ? 'Sin indicar' : 'Sin cuentas registradas');
+        }
+        pintarEfe();
+      };
+      pintarSelects(); pintarTp();
+      if (q('efectivo_de')) { q('efectivo_de').addEventListener('change', pintarEfe); q('responsable_id').addEventListener('change', pintarEfe); }
+      enlazarArea(el, pintarSelects);
+      el.addEventListener('input', () => { $('.err', el).textContent = ''; });
+    }
   });
 }
 async function formPago(r, pre) {
@@ -5397,7 +5736,8 @@ async function avisarGasto(gastoId) {
 }
 
 function modalAvisar(o) {
-  const g = o.gasto, av = o.aviso, con = av ? av.contacto : null;
+  
+  const g = o.gasto, av = o.aviso, con = av ? av.contacto : (o.para || null);
   
   
   
@@ -5408,9 +5748,9 @@ function modalAvisar(o) {
   let archivo = null, blob = null, nombreArch = '';
   const marcar = async (estado) => { if (av && av.estado !== estado) { try { await api('avisos.resolver', { id: av.id, estado }); } catch (e) { toast(e.message, 'err'); } } };
   const m = modal({
-    title: con ? `Avisar a ${con.nombre || 'la persona'}` : 'Compartir por WhatsApp',
+    title: av ? `Avisar a ${con.nombre || 'la persona'}` : con ? `Compartir con ${con.nombre || 'la persona'}` : 'Compartir por WhatsApp',
     body: `${!con && personas.length ? `<label class="fld"><span>¿A quién?</span><select name="para">${opts(personas.map((c) => ({ value: c.id, label: c.nombre })), '', 'Lo elijo en WhatsApp')}</select></label>` : ''}
-      <label class="fld"><span>Mensaje (puedes editarlo)</span><textarea name="txt" rows="5">${esc(textoAviso(av ? mensajeAviso(av.mensaje, envia.length > 0) : envia.length ? COMPARTE_DEF : COMPARTE_SIN, g))}</textarea></label>
+      <label class="fld"><span>Mensaje (puedes editarlo)</span><textarea name="txt" rows="5">${esc(o.texto ? o.texto(envia.length > 0) : textoAviso(av ? mensajeAviso(av.mensaje, envia.length > 0) : envia.length ? COMPARTE_DEF : COMPARTE_SIN, g))}</textarea></label>
       ${envia.length ? `<div class="fld"><span>Comprobante que se envía</span>
         ${envia.length > 1 ? `<select name="arch">${opts(envia.map((a) => ({ value: a.id, label: a.sello ? a.tipo_doc : `${a.tipo_doc} · ${kb(a.bytes)}` })), envia[0].id)}</select>` : `<p style="margin:0;font-size:14px">${esc(envia[0].tipo_doc)}${envia[0].sello ? '' : ' · ' + kb(envia[0].bytes)}</p>`}
         <p class="hint" id="avEstado">Preparando el comprobante…</p></div>` : '<p class="hint">Este pago no tiene comprobante: se envía solo el mensaje.</p>'}

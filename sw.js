@@ -1,5 +1,5 @@
 /* ARCAPAY — service worker: abre rápido, funciona como app y recibe archivos de "Compartir". */
-const CACHE = 'cg-shell-v56';
+const CACHE = 'cg-shell-v57';
 const ESPERA_RED = 2000; // (1.26.0) cuánto se espera a la red al abrir antes de usar la copia guardada
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon-avisos-192.png'];
 

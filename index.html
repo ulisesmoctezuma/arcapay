@@ -1025,7 +1025,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.27.2';
+const APP_VERSION = '1.27.3';
 
 
 const API_APP = 26; 
@@ -8369,10 +8369,12 @@ function vMas() {
       ${can('asistente') ? `<a class="li" href="#/admin">${ic('sliders')}<div class="li-main"><b>${can('admin') ? 'Administración' : 'Proveedores'}</b><small>${can('admin') ? 'Usuarios, áreas, cuentas y configuración' : 'Catálogo de proveedores'}</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${S.installEvt ? `<a class="li" href="#" id="lInst">${ic('phone')}<div class="li-main"><b>Instalar app</b><small>Ícono en tu pantalla de inicio</small></div></a>` : ''}
       <label class="li" for="swSon">${ic('sonido')}<div class="li-main"><b>Sonidos</b><small>Uno discreto al registrar un pago o guardar</small></div><input type="checkbox" id="swSon" class="switch" role="switch" ${sonidosOn() ? 'checked' : ''}></label>
+      <a class="li" href="#" id="lNov">${ic('wand')}<div class="li-main"><b>Novedades</b><small>Lo que trae cada versión de ARCAPAY</small></div>${ic('chevR', 'muted')}</a>
       <a class="li" href="#/password">${ic('key')}<div class="li-main"><b>Cambiar contraseña</b></div>${ic('chevR', 'muted')}</a>
       <a class="li" href="#" data-logout>${ic('logout')}<div class="li-main"><b>Cerrar sesión</b></div></a>
     </section><div id="masHuella"></div><div id="masVel"></div><p class="hint" style="text-align:center">ARCAPAY v${APP_VERSION}${S.cat.version && S.cat.version !== APP_VERSION ? ` · servidor v${esc(S.cat.version)}` : ''}</p>`);
   const li = $('#lInst'); if (li) li.addEventListener('click', (e) => { e.preventDefault(); instalar(); });
+  $('#lNov').addEventListener('click', (e) => { e.preventDefault(); verNovedades(NOVEDADES, 'Novedades'); });
   $('#swSon').addEventListener('change', (e) => { LS.set('cg_sonidos', e.target.checked ? 'si' : 'no'); if (e.target.checked) sonar('listo'); toast(e.target.checked ? 'Sonidos encendidos' : 'Sonidos apagados'); });
   seccionHuella();
   seccionVelocidad();
@@ -9679,6 +9681,37 @@ function renderConectar() {
     try { await api('ping'); renderLogin(); } catch (e) { er.textContent = 'No respondió. Revisa que la implementación tenga acceso "Cualquier persona".'; }
   });
 }
+/* Novedades: se muestran una vez por versión, la primera vez que se abre la versión nueva. La más nueva va primero. */
+const NOVEDADES = [
+  { v: '1.27.3', puntos: ['Cuando ARCAPAY se actualiza, aquí te cuenta qué trae la versión nueva.', 'Puedes volver a verlo cuando quieras en Más › Novedades.'] },
+  { v: '1.27.2', puntos: ['Abre al instante desde el teléfono, aunque el internet esté lento.', 'Cuando hay una versión nueva te avisa con un botón para actualizar, y antes te pregunta si dejaste algo sin guardar.', 'La letra ya viene con la app y no espera a Google para verse.'] },
+  { v: '1.27.1', puntos: ['En la laptop, los botones y los montos de Pendientes quedan alineados en una sola columna, también en la nómina y en la lista de compras.'] },
+  { v: '1.27.0', puntos: ['Nómina: en Encargar › Una nómina pones a cada persona con su monto y sus datos; quien paga lo ve como un solo pendiente y sube el comprobante de cada persona.'] }
+];
+const NOV_K = 'cg_novedades';
+function verNovedades(lista, titulo, alCerrar) {
+  return modal({
+    title: titulo,
+    body: lista.map((n, i) => `${lista.length > 1 ? `<p class="hint" style="margin:${i ? '14px' : '0'} 0 4px">Versión ${esc(n.v)}</p>` : ''}<ul style="margin:0;padding-left:20px;line-height:1.5">${n.puntos.map((x) => `<li style="margin:4px 0">${esc(x)}</li>`).join('')}</ul>`).join(''),
+    actions: [{ label: 'Entendido', cls: 'primary' }],
+    onClose: alCerrar
+  });
+}
+function novedadesPendientes(visto) {
+  if (visto === APP_VERSION) return [];
+  const hasta = NOVEDADES.filter((n) => verCmp(n.v, APP_VERSION) <= 0);
+  const nuevas = visto ? hasta.filter((n) => verCmp(n.v, visto) > 0) : hasta.slice(0, 2);
+  return nuevas.slice(0, 3);
+}
+function avisarNovedades() {
+  if (!S.user || S.user.debe_cambiar || S.pend.length) return;
+  const lista = novedadesPendientes(LS.get(NOV_K));
+  if (!lista.length) { LS.set(NOV_K, APP_VERSION); return; }
+  setTimeout(() => {
+    if (!S.user || S.user.debe_cambiar || $('#modal-root').lastElementChild || !/^#\/inicio/.test(location.hash)) return;
+    verNovedades(lista, 'Lo nuevo en ARCAPAY', () => LS.set(NOV_K, APP_VERSION));
+  }, 700);
+}
 async function entrar() {
   await precargar();
   await loadInit();
@@ -9687,6 +9720,7 @@ async function entrar() {
   if (S.pend.length) { go('#/gasto/nuevo', true); return; }
   if (!location.hash || location.hash === '#' || location.hash === '#/') history.replaceState(null, '', '#/inicio');
   router();
+  avisarNovedades();
   precargaPronto(1500); 
 }
 async function leerCompartidos() {

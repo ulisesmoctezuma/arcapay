@@ -1,5 +1,5 @@
 /* ARCAPAY — service worker: abre al instante, funciona como app y recibe archivos de "Compartir". */
-const CACHE = 'cg-shell-v61';
+const CACHE = 'cg-shell-v62';
 const SHELL = ['./index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './icon-avisos-192.png', './montserrat-latin.woff2'];
 const RAIZ = new URL('./', self.location).pathname;
 

@@ -842,6 +842,7 @@ input[data-may]::placeholder{text-transform:none}
 #glist.selm .gi[data-vok]>.dot{width:22px;height:22px;border-radius:7px;border:2px solid var(--accent);background:var(--surface)!important}
 #glist.selm .gi.vsel>.dot{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/16px no-repeat!important}
 #glist.selm .gi.vsel{background:var(--ok-soft)}
+#glist.selm [data-clip]{padding:3px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--accent);cursor:zoom-in}
 .pv-sel .btn.blanco{background:#fff;color:var(--ink);border-color:#fff}
 .pv-sel .val-bs{display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end}
 .pv-sel-i{display:flex;flex-direction:column;min-width:0;line-height:1.25}
@@ -2415,7 +2416,7 @@ function gastoItem(g, marca, egreso) {
     <div class="gi-b"><div class="gi-l"><div class="gi-t" title="${esc(g.concepto)}">${esc(g.concepto)}</div><div class="gi-m ${pend ? 'dim' : ''}">${sobreOculto(g) ? '<span class="mto-sobre">Sobre cerrado</span>' : money(g.monto, g.moneda)}</div></div>
       <div class="gi-l"><div class="gi-s">${datos}</div>
       <div class="gi-f">${egreso ? '<span class="tag danger tag-mov">Egreso</span>' : ''}${pend ? `<span class="tag ${g.estatus === 'Pendiente' ? 'warn' : ''}">${esc(g.estatus)}</span>` : ''}${rb}${truthy(g.oculto) && verTotales() ? `<span class="mini" title="Sobre cerrado: quien lo entregó no ve el monto">${ic('eyeoff')}</span>` : ''}${truthy(g.prestamo) && v170() ? `<span class="mini" title="Abono a un préstamo: solo sus intereses cuentan como gasto">${ic('parcial')}abono</span>` : g.cxp_id && v160() && verTotales() ? `<span class="mini" title="Anticipo o pago parcial: en su detalle ves cuánto falta">${ic('parcial')}parcial</span>` : ''}
-      ${g.archivos ? `<span class="mini" title="Comprobantes">${ic('clip')}${g.archivos}</span>` : (pend ? '' : '<span class="mini warn">Sin comprobante</span>')}
+      ${g.archivos ? `<span class="mini" title="Comprobantes" data-clip>${ic('clip')}${g.archivos}</span>` : (pend ? '' : '<span class="mini warn">Sin comprobante</span>')}
       ${truthy(g.validado) ? `<span class="mini ok" title="Validado" aria-label="Validado">${ic('check')}</span>` : ''}${typeof marca === 'string' ? marca : ''}</div></div></div></a>`;
 }
 
@@ -2855,7 +2856,7 @@ async function vInicio(_, q) {
   const enPer = unMes ? 'este mes' : per.todo ? '' : 'estos meses';
   if (d.sinComprobante && !esReg) al.push(`<a class="alert warn" href="#/gastos?${qpG ? qpG + '&' : ''}sin=1">${ic('clip')}<span><b>${plural(d.sinComprobante, 'pago')}</b> sin comprobante${enPer ? ' ' + enPer : ''}</span>${ic('chevR')}</a>`);
   if (d.sinCuenta) al.push(`<a class="alert" href="#/gastos?${qpG ? qpG + '&' : ''}estatus=Pagado&sincta=1">${ic('layers')}<span><b>${plural(d.sinCuenta, 'pago')}</b>${enPer ? ' de ' + enPer : ''} sin cuenta indicada</span>${ic('chevR')}</a>`);
-  if (d.porValidar) al.push(`<a class="alert" href="#/gastos?validado=no&estatus=Pagado">${ic('check')}<span><b>${d.porValidar}</b> por validar</span>${ic('chevR')}</a>`);
+  if (d.porValidar) al.push(`<a class="alert" href="#/gastos?validado=no&estatus=Pagado&elegir=1">${ic('check')}<span><b>${d.porValidar}</b> por validar</span>${ic('chevR')}</a>`);
   if (d.pendientes.n && !esReg) al.push(`<a class="alert" href="#/gastos?estatus=Pendiente">${ic('bell')}<span><b>${plural(d.pendientes.n, 'pendiente')}</b> de pago · ${money(d.pendientes.suma.MXN || 0)}</span>${ic('chevR')}</a>`);
   
   let porHacer = d.porHacer || (d.proximos || []).map(recComoPend);
@@ -2866,7 +2867,7 @@ async function vInicio(_, q) {
   if (!ok()) return;
   
   const hechosHoy = v160() && verTotales() ? (d.hechos || []) : [];
-  const hechoLnk = hechosHoy.length ? `<a class="hecho-lnk" href="#/pagos" id="lHechoHoy">${ic('check')}${hechosHoy.length === 1 ? '1 cosa ya quedó hoy' : hechosHoy.length + ' cosas ya quedaron hoy'}</a>` : '';
+  const hechoLnk = hechosHoy.length ? `<a class="hecho-lnk" href="#/pagos?ver=hechos" id="lHechoHoy">${ic('check')}${hechosHoy.length === 1 ? '1 cosa ya quedó hoy' : hechosHoy.length + ' cosas ya quedaron hoy'}</a>` : '';
   const hacer = unido ? `<div id="porHacer"><div id="plist">${gruposPend(porHacer, 'No tienes pendientes')}</div></div>` : `<section class="card" id="porHacer"><div class="card-h"><h3>${esReg ? 'Tus pendientes' : 'Pendientes'}</h3><a class="link" href="#/pagos">Ver todos${total > porHacer.length ? ` (${total})` : ''}</a></div>
       ${hechoLnk}${porHacer.length ? porHacer.map((x) => pendItem(x)).join('') : empty(esReg ? 'No tienes pendientes' : 'Nada pendiente en los próximos días', 'check')}</section>`;
   
@@ -2965,7 +2966,9 @@ async function vGastos(_, q) {
     <section class="card" style="padding:4px 12px">${can('admin') ? '<div class="val-h" id="valH" hidden><span id="valHt"></span><button type="button" class="btn sm primary" id="bValVarios">' + ic('check') + 'Validar varios</button></div>' : ''}<div id="glist"><div class="skel h200" style="margin:12px 0"></div></div>
     ${can('admin') ? `<div class="pv-sel" id="valSel" role="status" aria-live="polite" hidden><div class="pv-sel-i"><small id="valSt">Elige los pagos a validar</small><b id="valSb">0 pagos</b><small id="valSd"></small></div>
       <div class="val-bs"><button type="button" class="btn sm" id="valTodos">Todos</button><button type="button" class="btn sm" id="valCancel">Cancelar</button><button type="button" class="btn sm blanco" id="valOk" disabled>${ic('check')}Validar</button></div></div>` : ''}</section>`);
-  if (can('admin')) montarValidarVarios(ok);
+  if (can('admin')) montarValidarVarios(ok, f);
+  const elegir = q.elegir === '1' && can('admin');
+  if (q.elegir) history.replaceState(null, '', '#/gastos' + qsDe(f));
   $$('[data-rm]').forEach((b) => b.addEventListener('click', () => {
     const k = b.dataset.rm; delete f[k];
     if (k === 'periodo') { delete f.desde; delete f.hasta; }
@@ -2990,6 +2993,7 @@ async function vGastos(_, q) {
     }, 380);
   });
   await cargarLista(f, 0, ok);
+  if (elegir && ok() && [...VAL.items.values()].some(validable)) { VAL.on = true; pintarValidar(); }
 }
 
 const GT_H = '<div class="gt-h" aria-hidden="true"><span>Fecha</span><span>Descripción</span><span>Área</span><span>Proveedor</span><span>Estado</span><span class="r">Monto</span></div>';
@@ -3044,6 +3048,11 @@ async function cargarLista(f, offset, ok) {
 /* Validar varios: elegir en la lista y validar en serie, con opción de deshacer. */
 const VAL = { items: new Map(), sel: new Set(), on: false, corriendo: false };
 const validable = (g) => !!g && g.mov !== 'ingreso' && g.estatus === 'Pagado' && !truthy(g.validado);
+function siguienteSinValidar(id) {
+  const xs = [...VAL.items.values()], i = xs.findIndex((g) => String(g.id) === String(id));
+  if (i < 0) return null;
+  return xs.slice(i + 1).concat(xs.slice(0, i)).find(validable) || null;
+}
 function pintarValidar() {
   const cont = $('#glist'); if (!cont) return;
   const disp = [...VAL.items.values()].filter(validable);
@@ -3073,6 +3082,17 @@ function pintarValidar() {
   $('#valCancel').disabled = VAL.corriendo;
   $('#valOk').disabled = VAL.corriendo || !els.length;
 }
+async function verComprobanteDe(id) {
+  const g = VAL.items.get(id);
+  const b = busy('Abriendo…');
+  let r;
+  try { r = await api('gastos.get', { id }); } catch (e) { toast(e.message, 'err'); return; } finally { b.close(); }
+  const arch = (r.archivos || []).slice().sort((x, y) => (/^image\x2F/.test(y.mime) ? 1 : 0) - (/^image\x2F/.test(x.mime) ? 1 : 0) || (x.mime === 'text/xml') - (y.mime === 'text/xml'));
+  if (!arch.length) return toast('Este pago no tiene comprobante');
+  const okv = validable(g), puesto = VAL.sel.has(id);
+  const extra = okv && VAL.on && !VAL.corriendo ? [{ label: puesto ? 'Quitar de la selección' : 'Elegir para validar', cls: puesto ? '' : 'primary', onClick: () => { if (VAL.sel.has(id)) VAL.sel.delete(id); else VAL.sel.add(id); pintarValidar(); } }] : null;
+  verArchivo(arch[0], null, null, extra, arch.length > 1 ? `${arch[0].tipo_doc} (1 de ${arch.length})` : '');
+}
 function montarValidarVarios(ok) {
   VAL.on = false; VAL.sel.clear(); VAL.corriendo = false;
   $('#bValVarios').addEventListener('click', () => { VAL.on = true; pintarValidar(); });
@@ -3086,6 +3106,7 @@ function montarValidarVarios(ok) {
     if (!VAL.on) return;
     const a = ev.target.closest('.gi[data-gid]'); if (!a) return;
     ev.preventDefault();
+    if (ev.target.closest('[data-clip]')) { verComprobanteDe(a.dataset.gid); return; }
     if (VAL.corriendo || !a.hasAttribute('data-vok')) return;
     const id = a.dataset.gid;
     if (VAL.sel.has(id)) VAL.sel.delete(id); else VAL.sel.add(id);
@@ -3589,6 +3610,7 @@ async function vGasto(params) {
   const iconoDe = (m) => (m === 'text/xml' ? 'code' : m === 'application/pdf' ? 'file' : 'image');
   const rb = cobrarOn() ? r.reembolso : null, mon = g.moneda || 'MXN';
   const av = r.aviso || null, ponCuenta = can('admin') && v15() && g.estatus === 'Pagado';
+  const sig = can('admin') && g.estatus === 'Pagado' && !truthy(g.validado) ? siguienteSinValidar(g.id) : null;
   const avCard = av ? `<section class="card" id="avCard">
       <div class="card-h"><h3>Aviso</h3><span class="tag ${av.estado === 'pendiente' ? 'warn' : av.estado === 'enviado' ? 'ok' : ''}">${{ pendiente: 'Por enviar', enviado: 'Enviado', omitido: 'No se avisó' }[av.estado] || ''}</span></div>
       <p style="margin:0 0 12px">${av.estado === 'enviado' ? 'Ya le avisaste a' : 'Avísale a'} <b>${esc(av.contacto.nombre || 'la persona')}</b> ${av.estado === 'enviado' ? 'de este pago.' : 'que ya quedó este pago.'}</p>
@@ -3637,7 +3659,8 @@ async function vGasto(params) {
         ${truthy(g.validado) ? `<span class="tag ok">Validado${g.validado_por ? ' por ' + esc(nomUser(g.validado_por)) : ''}</span>` : '<span class="tag">Sin validar</span>'}
         ${truthy(g.factura) ? '<span class="tag">Con factura</span>' : ''}</div>
       <div class="actions" style="margin-top:16px">
-        ${can('admin') ? `<button class="btn sm ${!truthy(g.validado) && g.estatus === 'Pagado' ? 'primary' : ''}" id="bVal">${ic('check')}${truthy(g.validado) ? 'Quitar validación' : 'Validar'}</button>` : ''}
+        ${can('admin') ? `<button class="btn sm ${!truthy(g.validado) && g.estatus === 'Pagado' && !sig ? 'primary' : ''}" id="bVal">${ic('check')}${truthy(g.validado) ? 'Quitar validación' : 'Validar'}</button>` : ''}
+        ${sig ? `<button class="btn sm primary" id="bValSig">${ic('check')}Validar y seguir</button>` : ''}
         ${g.puede_editar ? `<a class="btn sm" href="#/gasto/${esc(g.id)}/editar">${ic('edit')}Editar</a>` : ''}
         ${can('asistente') && g.estatus === 'Pagado' ? `<button class="btn sm" id="bCompartir">${ic('share')}Compartir</button>` : ''}
         ${can('registrador') && !sobreOculto(g) ? `<a class="btn sm" href="#/gasto/nuevo?dup=${esc(g.id)}">${ic('dup')}Duplicar</a>` : ''}
@@ -3681,6 +3704,17 @@ async function vGasto(params) {
   const bp = $('#bPick'); if (bp) bp.addEventListener('click', async () => subirYRecargar(await elegirArchivos()));
   const bv = $('#bVal');
   if (bv) bv.addEventListener('click', async () => { bv.disabled = true; try { await api('gastos.validar', { id: g.id, validado: !truthy(g.validado) }); toast(truthy(g.validado) ? 'Validación retirada' : 'Validado'); router(); } catch (e) { toast(e.message, 'err'); bv.disabled = false; } });
+  const bvs = $('#bValSig');
+  if (bvs) bvs.addEventListener('click', async () => {
+    bvs.disabled = true; if (bv) bv.disabled = true;
+    try {
+      await api('gastos.validar', { id: g.id, validado: true });
+      const yo = VAL.items.get(String(g.id)); if (yo) yo.validado = true;
+      const otro = siguienteSinValidar(g.id);
+      toast(otro ? 'Validado. Sigue el siguiente' : 'Validado. Ya no quedan sin validar en la lista');
+      go(otro ? '#/gasto/' + encodeURIComponent(otro.id) : '#/gastos?validado=no&estatus=Pagado');
+    } catch (e) { toast(e.message, 'err'); bvs.disabled = false; if (bv) bv.disabled = false; }
+  });
   const bd = $('#bDel');
   if (bd) bd.addEventListener('click', async () => {
     if (!(await confirmar('Eliminar registro', `Se quitará "${g.concepto}" de los listados y reportes. Los comprobantes se conservan en tu Drive y la acción queda en la bitácora.`, 'Eliminar', true))) return;
@@ -3729,7 +3763,7 @@ function elegirTipos(list, g) {
     });
   });
 }
-async function verArchivo(a, g, alQuitar) {
+async function verArchivo(a, g, alQuitar, extra, titulo) {
   const b = busy('Abriendo…');
   let data;
   try { data = await api('files.get', { id: a.id }); } catch (e) { b.close(); return toast(e.message, 'err'); }
@@ -3750,8 +3784,9 @@ async function verArchivo(a, g, alQuitar) {
   acts.push('|');
   if (a.drive_id) acts.push({ label: 'Abrir en Drive', onClick: () => { window.open('https:\u002F/drive.google.com/file/d/' + encodeURIComponent(a.drive_id) + '/view', '_blank', 'noopener'); return false; } });
   acts.push({ label: 'Descargar', onClick: () => { descargar(blob, data.nombre); return false; } });
-  acts.push({ label: 'Abrir', cls: 'primary', onClick: () => { window.open(url, '_blank'); return false; } });
-  modal({ title: a.tipo_doc, body, actions: acts, wide: /^image\x2F|pdf/.test(data.mime), onClose: () => setTimeout(() => URL.revokeObjectURL(url), 60000) });
+  acts.push({ label: 'Abrir', cls: extra ? '' : 'primary', onClick: () => { window.open(url, '_blank'); return false; } });
+  if (extra) acts.push(...extra);
+  modal({ title: titulo || a.tipo_doc, body, actions: acts, wide: /^image\x2F|pdf/.test(data.mime), onClose: () => setTimeout(() => URL.revokeObjectURL(url), 60000) });
 }
 
 
@@ -4098,11 +4133,12 @@ async function vPagos(_, q) {
   if (sinPestanaSol()) return go('#/inicio', true);
   const ok = guard();
   const gestiona = can('asistente'), conTabs = gestiona || verTotales();
-  const ver = q.ver === 'programados' && conTabs ? 'programados' : 'pendientes';
+  const conHechos = conTabs && verTotales();
+  const ver = q.ver === 'programados' && conTabs ? 'programados' : q.ver === 'hechos' && conHechos ? 'hechos' : 'pendientes';
   view(`<header class="ph nw"><div><h1>Pendientes</h1></div>
       <div class="ph-actions">${gestiona ? `<button class="btn sm primary" id="bNuevoPago" aria-label="${v160() ? 'Encargar un pago o una tarea' : 'Encargar pago'}">${ic('plus')}<span class="hide-m">${v160() ? 'Encargar' : 'Encargar pago'}</span><span class="hide-d">Encargar</span></button>` : ''}</div></header>
     ${swPagos('rec')}
-    ${conTabs ? `<nav class="tabs"><a href="#/pagos" class="${ver === 'pendientes' ? 'on' : ''}">Por hacer</a><a href="#/pagos?ver=programados" class="${ver === 'programados' ? 'on' : ''}">Programados</a></nav>` : ''}
+    ${conTabs ? `<nav class="tabs"><a href="#/pagos" class="${ver === 'pendientes' ? 'on' : ''}">Por hacer</a><a href="#/pagos?ver=programados" class="${ver === 'programados' ? 'on' : ''}">Programados</a>${conHechos ? `<a href="#/pagos?ver=hechos" class="${ver === 'hechos' ? 'on' : ''}" id="tabHechos">Hecho hoy</a>` : ''}</nav>` : ''}
     <div id="plist"><div class="skel h200"></div></div>`);
   const bn = $('#bNuevoPago'); if (bn) bn.addEventListener('click', () => formPago());
   PEND.clear();
@@ -4112,7 +4148,16 @@ async function vPagos(_, q) {
     const hechos = verTotales() ? HECHOS_HOY : [];
     await catalogoAlDia(items.map((x) => ({ asignado_id: x.encargado_id, cobrar_a: x.cobrar_a, proveedor_id: x.proveedor_id })).concat(hechos.map((h) => ({ asignado_id: h.por }))));
     if (!ok()) return;
-    html = avanceHtml(items, hechos) + gruposPend(items, gestiona ? (v160() ? 'No hay nada pendiente. Con «Encargar» le dices a alguien qué pagar o qué hacer, y para cuándo.' : 'No hay pagos pendientes. Con «Encargar pago» le dices a alguien qué pagar y para cuándo.') : 'No tienes pagos pendientes') + hechosHtml(hechos);
+    html = avanceHtml(items, hechos) + gruposPend(items, gestiona ? (v160() ? 'No hay nada pendiente. Con «Encargar» le dices a alguien qué pagar o qué hacer, y para cuándo.' : 'No hay pagos pendientes. Con «Encargar pago» le dices a alguien qué pagar y para cuándo.') : 'No tienes pagos pendientes') + (conHechos ? '' : hechosHtml(hechos));
+    if (conHechos) contarHechos(hechos);
+  } else if (ver === 'hechos') {
+    const items = await cargarPendientes(true);
+    const hechos = HECHOS_HOY || [];
+    await catalogoAlDia(hechos.map((h) => ({ asignado_id: h.por })));
+    if (!ok()) return;
+    contarHechos(hechos);
+    html = avanceHtml(items, hechos) + (hechos.length ? hechosHtml(hechos)
+      : `<section class="card">${empty('Todavía no queda nada hoy. Aquí aparece cada pago, tarea o encargo en cuanto se registra.', 'check')}</section>${can('asistente') ? `<p style="text-align:center"><button type="button" class="btn sm" id="bReporte">${ic('file')}Reporte en PDF</button></p>` : ''}`);
   } else {
     const items = await getRecs(true);
     await catalogoAlDia(items.map((x) => ({ asignado_id: x.responsable_id, cobrar_a: x.cobrar_a })));
@@ -4125,6 +4170,7 @@ async function vPagos(_, q) {
   const br = $('#bReporte'); if (br) br.addEventListener('click', () => modalReporte({ fecha: today() }));
 }
 
+function contarHechos(hechos) { const t = $('#tabHechos'); if (t) t.textContent = hechos.length ? `Hecho hoy (${hechos.length})` : 'Hecho hoy'; }
 const cualEncargo = (actual) => (v160() ? `<div class="seg" data-que role="radiogroup" aria-label="¿Qué quieres encargar?">
     <label><input type="radio" name="que" value="pago" ${actual === 'pago' ? 'checked' : ''}><span>Un pago</span></label>
     <label><input type="radio" name="que" value="tarea" ${actual === 'tarea' ? 'checked' : ''}><span>Una tarea</span></label>${v1270() ? `
@@ -9801,7 +9847,7 @@ function renderConectar() {
 }
 /* Novedades: se muestran una vez por versión, la primera vez que se abre la versión nueva. La más nueva va primero. */
 const NOVEDADES = [
-  { v: '1.27.5', puntos: ['Validar varios pagos a la vez: en la lista, toca «Validar varios», marca los que quieras o «Todos» y confirma.', 'Al terminar puedes deshacerlo con un toque.'] },
+  { v: '1.27.5', puntos: ['Validar varios pagos a la vez: en la lista, toca «Validar varios», marca los que quieras o «Todos» y confirma. Al terminar puedes deshacerlo con un toque.', 'Mientras eliges, toca el clip de un pago para ver su comprobante sin salir de la lista. El aviso «por validar» de Inicio ya abre la lista lista para elegir.', 'En el detalle de un pago, «Validar y seguir» lo valida y te lleva al siguiente sin validar.', 'Pendientes tiene la pestaña «Hecho hoy» con los pagos, tareas y encargos que ya quedaron en el día; «Por hacer» muestra solo lo que falta.'] },
   { v: '1.27.4', puntos: ['Cuando ARCAPAY se actualiza, aquí te cuenta qué trae la versión nueva.', 'Puedes volver a verlo cuando quieras en Más › Novedades.'] },
   { v: '1.27.3', puntos: ['«Editar» en un pago encargado ya abre siempre, aunque se haya encargado desde otro equipo.'] },
   { v: '1.27.2', puntos: ['Abre al instante desde el teléfono, aunque el internet esté lento.', 'Cuando hay una versión nueva te avisa con un botón para actualizar, y antes te pregunta si dejaste algo sin guardar.', 'La letra ya viene con la app y no espera a Google para verse.'] },

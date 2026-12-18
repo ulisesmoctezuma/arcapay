@@ -11,9 +11,10 @@
 <script src="config.js"></script>
 <link rel="preload" href="montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* Montserrat va junto con la app (no espera a Google al abrir); si no está, la toma de Google. */
 @font-face{font-family:'Montserrat';font-style:normal;font-weight:400 700;font-display:swap;src:url(montserrat-latin-ext.woff2) format('woff2'),url(https://fonts.gstatic.com/s/montserrat/v31/JTUSjIg1_i6t8kCHKm459Wdhyzbi.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'Montserrat';font-style:normal;font-weight:400 700;font-display:swap;src:url(montserrat-latin.woff2) format('woff2'),url(https://fonts.gstatic.com/s/montserrat/v31/JTUSjIg1_i6t8kCHKm459Wlhyw.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
+<style>
 :root{
   --bg:#f5f4f0;--surface:#fff;--surface2:#faf9f6;--ink:#1d1f1c;--muted:#6b6f68;--faint:#9a9d96;--line:#e5e2db;
   --accent:#1f5546;--accent-ink:#fff;--accent-soft:#e4ede9;
@@ -1025,7 +1026,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.27.2';
+const APP_VERSION = '1.27.3';
 
 
 const API_APP = 26; 
@@ -1568,6 +1569,16 @@ const ctaLabel = (c) => c ? `${c.alias}${c.banco ? ' · ' + c.banco : ''}${c.ter
 async function getRecs(force) {
   if (!S.recs || force) S.recs = (await api('rec.list', { todos: true })).items;
   return S.recs;
+}
+
+async function recPorId(id) {
+  if (!id) return null;
+  const r = (await getRecs().catch(() => [])).find((y) => y.id === id);
+  if (r) return r;
+  const x = await api('rec.get', { id }).catch(() => null);
+  if (!x || !x.rec) return null;
+  S.recs = null; 
+  return x.rec;
 }
 
 
@@ -2605,8 +2616,8 @@ document.addEventListener('click', async (ev) => {
   if (t.dataset.ponerMonto) { const m = PEND.get(t.dataset.ponerMonto); if (m) modalMonto(m); return; }
   if (t.dataset.verPago) { const v = PEND.get(t.dataset.verPago); if (v) modalVerPago(v); return; }
   if (t.dataset.pagar) { const x = PEND.get(t.dataset.pagar); if (x) modalPagar(x); return; }
-  const r = (await getRecs().catch(() => [])).find((x) => x.id === t.dataset.editRec);
-  if (r) editarEncargo(r);
+  const r = await recPorId(t.dataset.editRec);
+  if (r) editarEncargo(r); else toast('No se pudo abrir este encargo. Revisa tu internet e inténtalo otra vez.', 'err');
 });
 
 const editarEncargo = (r) => (esTarea(r) ? formTarea(r) : esNomina(r) ? formNomina(r) : formPago(r));
@@ -3118,7 +3129,7 @@ async function vGastoForm(params, q) {
     g = Object.assign({}, r.gasto, { id: '', fecha: today(), validado: false, referencia: '', uuid: '', factura: false, cobrado: 0, saldo_cobrar: 0, cxp_id: '', oculto: false, interes_fijo: false });
     titulo = 'Nuevo gasto (copia)';
   } else if (q.rec) {
-    const rec = (await getRecs()).find((x) => x.id === q.rec);
+    const rec = await recPorId(q.rec);
     if (rec && esperaMonto(recComoPend(rec))) { toast('Falta el monto de esta vez. Lo pone quien te encargó el pago.', 'err'); return go(sinPestanaSol() ? '#/inicio' : '#/pagos', true); }
     if (rec) {
       g = Object.assign(g, { area_id: rec.area_id, concepto: rec.nombre, proveedor_id: rec.proveedor_id, categoria_id: rec.categoria_id, monto: rec.monto, moneda: rec.moneda, tipo_pago: rec.tipo_pago, cuenta_id: rec.cuenta_id, recurrente_id: rec.id, oculto: truthy(rec.oculto) });
@@ -3467,7 +3478,7 @@ async function vGasto(params) {
   const r = await api('gastos.get', { id });
   if (!ok()) return;
   const g = r.gasto, prov = S.M.prov[g.proveedor_id], cta = S.M.cta[g.cuenta_id];
-  const rec = g.recurrente_id ? (await getRecs().catch(() => [])).find((x) => x.id === g.recurrente_id) : null;
+  const rec = g.recurrente_id ? await recPorId(g.recurrente_id) : null;
   if (!ok()) return;
   const fila = (k, v) => (v ? `<dt>${esc(k)}</dt><dd>${v}</dd>` : '');
   const iconoDe = (m) => (m === 'text/xml' ? 'code' : m === 'application/pdf' ? 'file' : 'image');
@@ -4064,8 +4075,9 @@ async function modalVerPago(x) {
         : x.pide_firma && x.puede_pagar ? `<p class="hint" data-comp-nota style="margin:0">Si lo pagas en efectivo, pide a quien recibe que firme de recibido en tu celular.</p>`
         : x.pide_comprobante && x.puede_pagar ? `<p class="hint" data-comp-nota style="margin:0">${yaComp ? 'El comprobante ya viene adjunto: al registrarlo no se vuelve a pedir.' : 'Cuando lo pagues, regístralo con su comprobante.'}</p>` : ''}`,
     actions: [x.tipo === 'rec' && can('asistente') ? { label: 'Editar', onClick: async () => {
-      const r = (await getRecs().catch(() => [])).find((y) => y.id === x.id);
-      if (r) editarEncargo(r);
+      const r = await recPorId(x.id);
+      if (!r) throw new Error('No se pudo abrir este encargo. Revisa tu internet e inténtalo otra vez.');
+      setTimeout(() => editarEncargo(r), 0);
     } } : null, x.tipo === 'sol' ? { label: 'Abrir la solicitud', onClick: () => { go('#/solicitud/' + x.id); } } : null, '|', { label: 'Cerrar', cls: 'ghost' },
       tarea && x.puede_pagar ? { label: 'Marcar hecha', cls: 'primary', onClick: () => { modalHecha(x); } } : null,
       
@@ -4760,7 +4772,7 @@ function modalNomina(x) {
       <button type="button" class="btn sm" data-nm-compartir aria-label="Compartir su comprobante con ${esc(g.nombre)}">${ic('send')}Compartir</button></li>`).join('')}</ul>`;
   };
   const acciones = [];
-  if (encarga && x.tipo === 'rec') acciones.push({ label: 'Editar', onClick: async () => { const r = (await getRecs(true).catch(() => [])).find((y) => y.id === x.id); if (r) setTimeout(() => editarEncargo(r), 0); } }, '|');
+  if (encarga && x.tipo === 'rec') acciones.push({ label: 'Editar', onClick: async () => { const r = await recPorId(x.id); if (!r) throw new Error('No se pudo abrir esta nómina. Revisa tu internet e inténtalo otra vez.'); setTimeout(() => editarEncargo(r), 0); } }, '|');
   acciones.push({ label: 'Cerrar', cls: 'primary' });
   const m = modal({
     title: x.concepto || 'Nómina',
@@ -6979,7 +6991,7 @@ function modalPrestamo(c) {
       const a = $('[data-fijo-edit]', el);
       if (a) a.addEventListener('click', async (ev) => {
         ev.preventDefault();
-        const r = (await getRecs(true).catch(() => [])).find((x) => x.id === fijo.id);
+        const r = await recPorId(fijo.id);
         if (!r) return toast('Ese pago ya no está en la agenda. Actualiza la pantalla.', 'err');
         cerrar(); formPago(r);
       });
@@ -9712,6 +9724,7 @@ function instalar() {
 }
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.installEvt = e; });
 const API_RE = /^https:\x2F\x2Fscript\.google\.com\x2Fmacros\x2Fs\x2F[\w-]+\x2Fexec$/;
+
 
 let nuevaAvisada = false;
 function avisarNuevaVersion() {

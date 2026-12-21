@@ -835,6 +835,15 @@ input[data-may]::placeholder{text-transform:none}
 .pv-g.sel .pv-h{background:var(--accent-soft);box-shadow:inset 0 0 0 2px var(--accent)}
 .pv-sel{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 0;padding:12px 14px 12px 18px;border-radius:14px;background:var(--ink);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .pv-sel[hidden]{display:none}
+.dic-mic{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 12px}
+.dic-mic.oye{background:var(--danger);border-color:var(--danger);color:#fff}
+.dic-mic.oye .ic{animation:dicPulso 1s ease-in-out infinite}
+@keyframes dicPulso{50%{opacity:.35}}
+.dic-oido{min-height:18px;margin:-6px 0 10px;font-size:13px;color:var(--muted);font-style:italic}
+.dic-ent{margin:4px 0 0;padding:10px 12px;border-radius:12px;background:var(--surface-2,var(--bg));font-size:14px}
+.dic-ent dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:6px 0 0}
+.dic-ent dt{color:var(--muted)}.dic-ent dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.dic-ent .falta{color:var(--muted);font-weight:400}
 .val-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
 .val-h[hidden]{display:none}
 #glist.selm .gi{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -1036,7 +1045,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.27.5';
+const APP_VERSION = '1.27.6';
 
 
 const API_APP = 26; 
@@ -1132,6 +1141,7 @@ const ICONS = {
   receipt: '<path d="M5 3h14v18l-2.500-1.600L14 21l-2-1.600L10 21l-2.500-1.600L5 21z"/><path d="M9 8h6M9 12h6"/>',
   car: '<path d="M5 17H4a1 1 0 0 1-1-1v-3l2.100-5.200A2 2 0 0 1 7 6.500h10a2 2 0 0 1 1.900 1.300L21 13v3a1 1 0 0 1-1 1h-1M9 17h6M3 13h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
   firma: '<path d="M2 17c2-.5 3-5 5-5s1.500 4 3.500 4S13 10 15 10s1.500 5 3.500 5c1 0 2-.7 3.500-2"/><path d="M2 21h20"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   sonido: '<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.500 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13"/>'
 };
 const ic = (n, cls) => `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
@@ -4136,11 +4146,12 @@ async function vPagos(_, q) {
   const conHechos = conTabs && verTotales();
   const ver = q.ver === 'programados' && conTabs ? 'programados' : q.ver === 'hechos' && conHechos ? 'hechos' : 'pendientes';
   view(`<header class="ph nw"><div><h1>Pendientes</h1></div>
-      <div class="ph-actions">${gestiona ? `<button class="btn sm primary" id="bNuevoPago" aria-label="${v160() ? 'Encargar un pago o una tarea' : 'Encargar pago'}">${ic('plus')}<span class="hide-m">${v160() ? 'Encargar' : 'Encargar pago'}</span><span class="hide-d">Encargar</span></button>` : ''}</div></header>
+      <div class="ph-actions">${gestiona && v160() ? `<button class="btn sm" id="bDictar" aria-label="Dictar un encargo">${ic('mic')}<span>Dictar</span></button>` : ''}${gestiona ? `<button class="btn sm primary" id="bNuevoPago" aria-label="${v160() ? 'Encargar un pago o una tarea' : 'Encargar pago'}">${ic('plus')}<span class="hide-m">${v160() ? 'Encargar' : 'Encargar pago'}</span><span class="hide-d">Encargar</span></button>` : ''}</div></header>
     ${swPagos('rec')}
     ${conTabs ? `<nav class="tabs"><a href="#/pagos" class="${ver === 'pendientes' ? 'on' : ''}">Por hacer</a><a href="#/pagos?ver=programados" class="${ver === 'programados' ? 'on' : ''}">Programados</a>${conHechos ? `<a href="#/pagos?ver=hechos" class="${ver === 'hechos' ? 'on' : ''}" id="tabHechos">Hecho hoy</a>` : ''}</nav>` : ''}
     <div id="plist"><div class="skel h200"></div></div>`);
   const bn = $('#bNuevoPago'); if (bn) bn.addEventListener('click', () => formPago());
+  const bdi = $('#bDictar'); if (bdi) bdi.addEventListener('click', () => modalDictar());
   PEND.clear();
   let html = '';
   if (ver === 'pendientes') {
@@ -4171,6 +4182,157 @@ async function vPagos(_, q) {
 }
 
 function contarHechos(hechos) { const t = $('#tabHechos'); if (t) t.textContent = hechos.length ? `Hecho hoy (${hechos.length})` : 'Hecho hoy'; }
+/* Dictar un encargo: se entiende aquí mismo, en el teléfono, sin mandar el texto a ningún servidor. Nada se guarda sin pasar por el formulario. */
+const DIC_SIN = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const DIC_DIAS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+const DIC_MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const DIC_NUM = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, treinta: 30, cuarenta: 40, cincuenta: 50, cien: 100 };
+const DIC_VERBOS = { pague: 'Pagar', pagues: 'Pagar', paga: 'Pagar', pagar: 'Pagar', deposite: 'Depositar', deposita: 'Depositar', depositar: 'Depositar', transfiera: 'Transferir', transfiere: 'Transferir', transferir: 'Transferir', compre: 'Comprar', compra: 'Comprar', comprar: 'Comprar', lleve: 'Llevar', lleva: 'Llevar', llevar: 'Llevar', recoja: 'Recoger', recoge: 'Recoger', recoger: 'Recoger', vaya: 'Ir', va: 'Ir', ir: 'Ir', haga: 'Hacer', hace: 'Hacer', hacer: 'Hacer', revise: 'Revisar', revisa: 'Revisar', revisar: 'Revisar', llame: 'Llamar', llama: 'Llamar', llamar: 'Llamar', limpie: 'Limpiar', limpia: 'Limpiar', limpiar: 'Limpiar', entregue: 'Entregar', entrega: 'Entregar', entregar: 'Entregar', abone: 'Abonar', abona: 'Abonar', abonar: 'Abonar', renueve: 'Renovar', renueva: 'Renovar', renovar: 'Renovar', cobre: 'Cobrar', cobra: 'Cobrar', cobrar: 'Cobrar' };
+const DIC_PAGO = /\b(pag[aeuo]\w*|deposit\w*|transfier\w*|transferi\w*|abon\w*|compr\w*|renov\w*|recarg\w*|liquid\w*|\$|pesos|mxn|dolares|usd)\b|\$/;
+const DIC_FREC = [[/\bcada semana\b|\bsemanal(mente)?\b|\btodas las semanas\b/, 'semanal'], [/\bcada quincena\b|\bquincenal(mente)?\b/, 'quincenal'], [/\bcada mes\b|\bmensual(mente)?\b|\btodos los meses\b/, 'mensual'], [/\bcada dos meses\b|\bcada 2 meses\b|\bbimestral\b/, 'bimestral'], [/\bcada tres meses\b|\bcada 3 meses\b|\btrimestral\b/, 'trimestral'], [/\bcada seis meses\b|\bcada 6 meses\b|\bsemestral\b/, 'semestral'], [/\bcada ano\b|\banual(mente)?\b/, 'anual']];
+function dicFecha(hoy, dy) { const [y, m, d] = hoy.split('-').map(Number); const f = new Date(y, m - 1, d + dy); return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`; }
+function entenderDictado(texto, ctx) {
+  const orig = String(texto || '').replace(/\s+/g, ' ').trim();
+  const out = { tipo: '', nombre: '', monto: null, proxima: '', hora: '', hora_fin: '', responsable_id: '', area_id: '', proveedor_id: '', frecuencia: '', partes: [] };
+  if (!orig) return out;
+  let t = ' ' + DIC_SIN(orig) + ' ';
+  const quitar = (re) => { t = t.replace(re, ' '); };
+  const hoy = ctx.hoy;
+  // Frecuencia
+  for (const [re, f] of DIC_FREC) if (re.test(t) && (!ctx.frecuencias || ctx.frecuencias.includes(f))) { out.frecuencia = f; quitar(re); break; }
+  // Hora (antes que el monto, para no confundir "a las 5" con dinero)
+  let mh = t.match(/\b(?:a las|a la|como a las|tipo|entre las)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(?:y\s+(media|cuarto))?\s*(?:(?:de la|en la|por la)\s+(manana|tarde|noche)|(am|pm|a\.?\s?m\.?|p\.?\s?m\.?))?(?:\s*(?:y|a)\s+(?:las\s+)?(\d{1,2})(?:[:.](\d{2}))?)?/);
+  if (!mh) mh = t.match(/\b(\d{1,2})[:](\d{2})\s*(?:(?:de la|en la)\s+(manana|tarde|noche)|(am|pm))?/);
+  if (mh) {
+    const conv = (h, mi, mer) => {
+      h = +h; mi = +(mi || 0);
+      const pm = mer && /tarde|noche|p/.test(mer), am = mer && /manana|a/.test(mer) && !pm;
+      if (pm && h < 12) h += 12; else if (am && h === 12) h = 0; else if (!mer && h >= 1 && h <= 6) h += 12;
+      return h <= 23 && mi <= 59 ? `${String(h).padStart(2, '0')}:${String(mi).padStart(2, '0')}` : '';
+    };
+    if (mh.length > 6) {
+      const mi = mh[2] || (mh[3] === 'media' ? '30' : mh[3] === 'cuarto' ? '15' : '');
+      out.hora = conv(mh[1], mi, mh[4] || mh[5]);
+      if (mh[6]) out.hora_fin = conv(mh[6], mh[7], mh[4] || mh[5]);
+    } else out.hora = conv(mh[1], mh[2], mh[3] || mh[4]);
+    if (out.hora) t = t.replace(mh[0], ' '); else out.hora_fin = '';
+  }
+  // Fecha
+  const mf = [
+    [/\bpasado manana\b/, () => dicFecha(hoy, 2)],
+    [/\b(para |el )?manana\b(?!\s*(a las|en la))/, () => dicFecha(hoy, 1)],
+    [/\b(para )?hoy\b/, () => hoy],
+    [/\ben (\d{1,2}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince) (dias|semanas?)\b/, (m) => dicFecha(hoy, (+(m[1]) || DIC_NUM[m[1]] || 0) * (m[2].startsWith('semana') ? 7 : 1))],
+    [/\b(la )?(proxima|siguiente) semana\b/, () => { const d = new Date(hoy + 'T12:00:00').getDay(); return dicFecha(hoy, ((8 - d) % 7) || 7); }],
+    [/\b(?:el |este |para el |el proximo |este proximo )?(domingo|lunes|martes|miercoles|jueves|viernes|sabado)\b/, (m) => { const d = new Date(hoy + 'T12:00:00').getDay(), w = DIC_DIAS.indexOf(m[1]); return dicFecha(hoy, ((w - d + 7) % 7) || 7); }],
+    [/\b(?:el |para el )?(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/, (m) => { const [y, mm, dd] = hoy.split('-').map(Number), mes = DIC_MESES.indexOf(m[2]) + 1; let yy = y; if (mes < mm || (mes === mm && +m[1] < dd)) yy++; return `${yy}-${String(mes).padStart(2, '0')}-${String(+m[1]).padStart(2, '0')}`; }],
+    [/\b(?:el dia|el|para el) (\d{1,2})\b(?! (pesos|mil|de |dolares|mxn))/, (m) => { const [y, mm, dd] = hoy.split('-').map(Number), n = +m[1]; if (n < 1 || n > 31) return ''; let yy = y, mes = mm; if (n < dd) { mes++; if (mes > 12) { mes = 1; yy++; } } return `${yy}-${String(mes).padStart(2, '0')}-${String(n).padStart(2, '0')}`; }]
+  ];
+  for (const [re, fn] of mf) { const m = t.match(re); if (m) { const f = fn(m); if (f) { out.proxima = f; t = t.replace(m[0], ' '); break; } } }
+  // Monto
+  const num = (s) => { s = String(s); if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, ''); else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); else s = s.replace(',', '.'); return +s; };
+  let mm = t.match(/\$\s?([\d.,]+)(?:\s*mil\b)?/) || t.match(/\b([\d.,]+|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince|veinte|treinta|cuarenta|cincuenta|cien)\s*(mil)?\s*(pesos|varos|mxn|dolares|usd)\b/) || t.match(/\b([\d.,]+|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince|veinte|treinta|cuarenta|cincuenta|cien)\s+mil\b/);
+  if (mm) {
+    let v = /\d/.test(mm[1]) ? num(mm[1]) : DIC_NUM[mm[1]];
+    if (/\bmil\b/.test(mm[0])) v *= 1000;
+    if (v > 0) { out.monto = Math.round(v * 100) / 100; t = t.replace(mm[0], ' '); }
+  } else {
+    const ns = [...t.matchAll(/\b(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{3,}(?:\.\d+)?)\b/g)].map((x) => [x[0], num(x[1])]).filter((x) => x[1] >= 50);
+    if (ns.length) { ns.sort((a, b) => b[1] - a[1]); out.monto = ns[0][1]; t = t.replace(ns[0][0], ' '); }
+  }
+  // Quién
+  const yo = /\b(me toca|lo hago yo|la hago yo|lo pago yo|yo lo pago|yo pago|yo hago)\b/;
+  if (yo.test(t) && ctx.yo) { out.responsable_id = ctx.yo; quitar(yo); }
+  else {
+    let mejor = null;
+    (ctx.usuarios || []).filter((u) => u.activo !== false).forEach((u) => {
+      const full = DIC_SIN(u.nombre).trim(), pri = full.split(/\s+/)[0];
+      [full, pri].forEach((n) => { if (n && n.length >= 3) { const i = t.search(new RegExp('\\b' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b')); if (i >= 0 && (!mejor || n.length > mejor.n.length)) mejor = { u, n, i }; } });
+    });
+    if (mejor) { out.responsable_id = mejor.u.id; t = t.replace(new RegExp('\\b(dile a |que |a )?' + mejor.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b'), ' '); }
+  }
+  // Área y proveedor (el nombre más largo que aparezca)
+  const buscar = (lista) => { let b = null; (lista || []).forEach((x) => { const n = DIC_SIN(x.nombre).trim(); if (n.length >= 3 && x.activo !== false && new RegExp('\\b' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(t) && (!b || n.length > b.n.length)) b = { x, n }; }); return b; };
+  const ar = buscar(ctx.areas);
+  if (ar) { out.area_id = ar.x.id; t = t.replace(new RegExp('\\b(del area |area |de |para |en )?' + ar.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b'), ' '); }
+  const pr = buscar(ctx.proveedores);
+  if (pr) out.proveedor_id = pr.x.id;
+  // Tipo
+  out.tipo = out.monto || DIC_PAGO.test(DIC_SIN(orig)) ? 'pago' : 'tarea';
+  // Qué: lo que queda, en palabras de quien dictó
+  t = t.replace(/\b(oye|por favor|porfa|encarga(le)?|encargo|registra|apunta|anota|agrega)\b/g, ' ').replace(/^\s*(que|para que|a que)\b/, ' ').replace(/\s+/g, ' ').trim();
+  t = t.split(' ').map((w) => w.replace(/[,.;:]+$/, '')).filter((w) => w && !/^[,.;:]+$/.test(w)).join(' ');
+  t = t.replace(/^(que|y|a|el|para)\s+/, '').replace(/\s+(el|la|de|para|y|a|que|por)$/, '').replace(/[,.;:]+$/, '').trim();
+  const pal = t.split(' ');
+  if (pal.length && DIC_VERBOS[pal[0]]) pal[0] = DIC_VERBOS[pal[0]].toLowerCase();
+  // Recuperar mayúsculas y acentos del original cuando la palabra coincide
+  const origPal = orig.split(/\s+/), mapa = {};
+  origPal.forEach((w) => { const k = DIC_SIN(w).replace(/[^\w$]/g, ''); if (k && !mapa[k]) mapa[k] = w.replace(/[,.;:]+$/, ''); });
+  let nombre = pal.map((w, i) => (i === 0 && DIC_VERBOS[w] ? w : (mapa[w] || w))).join(' ').trim();
+  if (nombre) nombre = nombre.charAt(0).toUpperCase() + nombre.slice(1);
+  out.nombre = nombre.slice(0, 120);
+  return out;
+}
+
+function dictadoCtx() {
+  return { hoy: today(), yo: S.user.id, frecuencias: S.cat.frecuencias, usuarios: S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador), areas: areasActivas(), proveedores: S.cat.proveedores };
+}
+function modalDictar() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, oyendo = false, ent = null;
+  const fila = (k, v) => `<dt>${esc(k)}</dt><dd>${v ? esc(v) : '<span class="falta">Lo eliges en el formulario</span>'}</dd>`;
+  const pintar = (el) => {
+    ent = entenderDictado($('[name=dic]', el).value, dictadoCtx());
+    const box = $('[data-dic-ent]', el), b = $('[data-act="1"]', el);
+    if (b) b.disabled = !ent.nombre;
+    if (!ent.nombre) { box.hidden = true; return; }
+    box.hidden = false;
+    const cuando = ent.proxima ? fdate(ent.proxima) + (ent.hora ? ' · ' + ent.hora + (ent.hora_fin ? ' a ' + ent.hora_fin : '') : '') : '';
+    box.innerHTML = `<b>Lo que entendí</b><dl>${fila('Encargo', ent.tipo === 'pago' ? 'Un pago' : 'Una tarea')}${fila('Qué', ent.nombre)}${fila('Quién', ent.responsable_id ? (ent.responsable_id === S.user.id ? 'Tú' : nomUser(ent.responsable_id)) : '')}
+      ${ent.tipo === 'pago' ? fila('Monto', ent.monto ? money(ent.monto, S.cat.config.moneda_def || 'MXN') : '') : ''}${fila('Para cuándo', cuando)}${fila('Área', ent.area_id ? nomArea(ent.area_id) : '')}
+      ${ent.proveedor_id ? fila('A quién se le paga', nomProv(ent.proveedor_id)) : ''}${ent.frecuencia && ent.frecuencia !== 'unica' ? fila('Se repite', FREQ[ent.frecuencia]) : ''}</dl>`;
+  };
+  const parar = () => { if (rec) try { rec.stop(); } catch (e) {} };
+  modal({
+    title: 'Dictar un encargo',
+    body: `${SR ? `<button type="button" class="btn dic-mic" data-mic>${ic('mic')}<span>Toca y habla</span></button><p class="dic-oido" data-oido aria-live="polite"></p>` : ''}
+      <label class="fld"><span>${SR ? 'O escríbelo' : 'Díctalo con el micrófono de tu teclado o escríbelo'}</span><textarea name="dic" rows="3" maxlength="400" placeholder="Que Saúl pague la luz de la oficina el viernes, 1,200"></textarea></label>
+      <div class="dic-ent" data-dic-ent hidden></div>
+      <p class="hint" style="margin:10px 0 0">Antes de guardar lo revisas en el formulario de siempre. Puedes decir quién, qué, cuánto, el día, la hora, el área y si se repite.</p>`,
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Revisar y encargar', cls: 'primary', onClick: () => {
+      parar();
+      if (!ent || !ent.nombre) return false;
+      const pre = { nombre: ent.nombre };
+      ['area_id', 'proxima', 'responsable_id', 'proveedor_id', 'hora', 'hora_fin', 'frecuencia'].forEach((k) => { if (ent[k]) pre[k] = ent[k]; });
+      if (ent.tipo === 'pago' && ent.monto) pre.monto = ent.monto;
+      setTimeout(() => (ent.tipo === 'pago' ? formPago(null, pre) : formTarea(null, pre)), 0);
+    } }],
+    onMount: (el) => {
+      const ta = $('[name=dic]', el);
+      ta.addEventListener('input', () => pintar(el));
+      pintar(el);
+      const bm = $('[data-mic]', el); if (!bm) { setTimeout(() => ta.focus(), 80); return; }
+      const oido = $('[data-oido]', el);
+      const estado = (on) => { oyendo = on; bm.classList.toggle('oye', on); $('span', bm).textContent = on ? 'Te escucho… toca para terminar' : 'Toca y habla'; };
+      bm.addEventListener('click', () => {
+        if (oyendo) { parar(); return; }
+        try {
+          rec = new SR(); rec.lang = 'es-MX'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+          rec.onresult = (ev) => {
+            let fin = '', medio = '';
+            for (let i = ev.resultIndex; i < ev.results.length; i++) { const x = ev.results[i][0].transcript; if (ev.results[i].isFinal) fin += x; else medio += x; }
+            oido.textContent = medio;
+            if (fin) { ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + fin.trim(); oido.textContent = ''; pintar(el); }
+          };
+          rec.onerror = (ev) => { oido.textContent = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'Permite el micrófono para ARCAPAY o usa el del teclado.' : ev.error === 'no-speech' ? 'No te escuché. Toca otra vez y habla.' : 'No se pudo usar el micrófono. Usa el del teclado.'; };
+          rec.onend = () => estado(false);
+          rec.start(); estado(true);
+        } catch (e) { estado(false); oido.textContent = 'No se pudo usar el micrófono. Usa el del teclado.'; }
+      });
+    },
+    onClose: parar
+  });
+}
 const cualEncargo = (actual) => (v160() ? `<div class="seg" data-que role="radiogroup" aria-label="¿Qué quieres encargar?">
     <label><input type="radio" name="que" value="pago" ${actual === 'pago' ? 'checked' : ''}><span>Un pago</span></label>
     <label><input type="radio" name="que" value="tarea" ${actual === 'tarea' ? 'checked' : ''}><span>Una tarea</span></label>${v1270() ? `
@@ -9847,6 +10009,7 @@ function renderConectar() {
 }
 /* Novedades: se muestran una vez por versión, la primera vez que se abre la versión nueva. La más nueva va primero. */
 const NOVEDADES = [
+  { v: '1.27.6', puntos: ['Dictar encargos: en Pendientes toca «Dictar» y di algo como «Que Saúl pague la luz el viernes, 1,200». ARCAPAY llena el encargo con quién, qué, monto, fecha y hora.', 'Siempre lo revisas antes de guardarlo, y lo que dictas se entiende en tu teléfono, sin mandarlo a otro servidor.'] },
   { v: '1.27.5', puntos: ['Validar varios pagos a la vez: en la lista, toca «Validar varios», marca los que quieras o «Todos» y confirma. Al terminar puedes deshacerlo con un toque.', 'Mientras eliges, toca el clip de un pago para ver su comprobante sin salir de la lista. El aviso «por validar» de Inicio ya abre la lista lista para elegir.', 'En el detalle de un pago, «Validar y seguir» lo valida y te lleva al siguiente sin validar.', 'Pendientes tiene la pestaña «Hecho hoy» con los pagos, tareas y encargos que ya quedaron en el día; «Por hacer» muestra solo lo que falta.'] },
   { v: '1.27.4', puntos: ['Cuando ARCAPAY se actualiza, aquí te cuenta qué trae la versión nueva.', 'Puedes volver a verlo cuando quieras en Más › Novedades.'] },
   { v: '1.27.3', puntos: ['«Editar» en un pago encargado ya abre siempre, aunque se haya encargado desde otro equipo.'] },

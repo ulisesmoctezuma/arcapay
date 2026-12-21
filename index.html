@@ -849,6 +849,21 @@ input[data-may]::placeholder{text-transform:none}
 .dic-ent .dic-h .btn{flex:none}
 .dic-preg{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--warn-soft);color:var(--ink);font-size:14px}
 .dic-espera{display:flex;align-items:center;gap:10px;margin:8px 0 0;font-size:14px;color:var(--muted)}
+.ch-log{display:flex;flex-direction:column;gap:10px;max-height:min(52vh,520px);min-height:180px;overflow-y:auto;padding:4px 2px 8px;overscroll-behavior:contain}
+.ch-b{max-width:88%;padding:10px 12px;border-radius:16px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.ch-b p{margin:0}.ch-b p+.dic-ent,.ch-b .dic-ent+.dic-ent{margin-top:10px}.ch-b>.btn{margin-top:8px}
+.ch-u{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:6px}
+.ch-a{align-self:flex-start;background:var(--surface-2,var(--bg));border:1px solid var(--line);border-bottom-left-radius:6px}
+.ch-a .dic-ent{background:var(--surface);border:1px solid var(--line)}
+.ch-esp{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.ch-in{display:flex;align-items:flex-end;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.ch-in textarea{flex:1;min-height:44px;max-height:140px;resize:none;padding:10px 12px;line-height:1.35}
+.ch-in .ch-mic{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:12px}
+.ch-in .ch-mic.oye{background:var(--danger);border-color:var(--danger);color:#fff}
+.ch-in .ch-mic.oye .ic{animation:dicPulso 1s ease-in-out infinite}
+.ch-in .ch-send{flex:none;height:44px;width:48px;padding:0;justify-content:center}
+.ch-prods{margin:6px 0 0;padding-left:18px}.ch-prods small{color:var(--muted)}
+.lst-dic{margin:0 0 8px}
 .val-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:14px;color:var(--muted)}
 .val-h[hidden]{display:none}
 #glist.selm .gi{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -4152,7 +4167,7 @@ async function vPagos(_, q) {
   const conHechos = conTabs && verTotales();
   const ver = q.ver === 'programados' && conTabs ? 'programados' : q.ver === 'hechos' && conHechos ? 'hechos' : 'pendientes';
   view(`<header class="ph nw"><div><h1>Pendientes</h1></div>
-      <div class="ph-actions">${gestiona && v160() ? `<button class="btn sm" id="bDictar" aria-label="Dictar un encargo">${ic('mic')}<span>Dictar</span></button>` : ''}${gestiona ? `<button class="btn sm primary" id="bNuevoPago" aria-label="${v160() ? 'Encargar un pago o una tarea' : 'Encargar pago'}">${ic('plus')}<span class="hide-m">${v160() ? 'Encargar' : 'Encargar pago'}</span><span class="hide-d">Encargar</span></button>` : ''}</div></header>
+      <div class="ph-actions">${gestiona && v160() ? `<button class="btn sm" id="bDictar" aria-label="${v1280() ? 'Asistente para encargar' : 'Dictar un encargo'}">${ic('mic')}<span>${v1280() ? 'Asistente' : 'Dictar'}</span></button>` : ''}${gestiona ? `<button class="btn sm primary" id="bNuevoPago" aria-label="${v160() ? 'Encargar un pago o una tarea' : 'Encargar pago'}">${ic('plus')}<span class="hide-m">${v160() ? 'Encargar' : 'Encargar pago'}</span><span class="hide-d">Encargar</span></button>` : ''}</div></header>
     ${swPagos('rec')}
     ${conTabs ? `<nav class="tabs"><a href="#/pagos" class="${ver === 'pendientes' ? 'on' : ''}">Por hacer</a><a href="#/pagos?ver=programados" class="${ver === 'programados' ? 'on' : ''}">Programados</a>${conHechos ? `<a href="#/pagos?ver=hechos" class="${ver === 'hechos' ? 'on' : ''}" id="tabHechos">Hecho hoy</a>` : ''}</nav>` : ''}
     <div id="plist"><div class="skel h200"></div></div>`);
@@ -4312,79 +4327,160 @@ function dictadoPre(e) {
   return pre;
 }
 function abrirDictado(e) { const pre = dictadoPre(e); setTimeout(() => (e.tipo === 'pago' ? formPago(null, pre) : formTarea(null, pre)), 0); }
-function modalDictar() {
+/* Asistente tipo chat (servidor 1.28.0 o mayor): pregunta lo que falte, propone encargos y agrega cosas a listas.
+   Nada se guarda desde el chat: cada encargo o lista se revisa y guarda en el formulario de siempre. */
+async function abrirListaDictada(l) {
+  const recs = await getRecs().catch(() => []);
+  const r = (recs || []).find((x) => String(x.id) === String(l.encargo_id));
+  if (!r) { toast('No encontré ese encargo. Ábrelo desde Pendientes.', 'err'); return; }
+  const pre = { agregarLista: (l.productos || []).slice(0, 30) };
+  setTimeout(() => (esTarea(r) ? formTarea(r, pre) : formPago(r, pre)), 0);
+}
+async function asistenteCtx() {
+  const c = dictadoCtx();
+  const recs = await getRecs().catch(() => []);
+  const conLista = (recs || []).filter((r) => r.activo !== false && Array.isArray(r.lista) && r.lista.length)
+    .sort((a, b) => String(a.proxima || '').localeCompare(String(b.proxima || ''))).slice(0, 40)
+    .map((r) => ({ id: r.id, nombre: r.nombre, proxima: r.proxima || '', responsable: r.responsable_id ? nomUser(r.responsable_id) : '', productos: r.lista.length }));
+  return { hoy: c.hoy, hora: c.hora, yo: c.yo, yo_nombre: c.yo_nombre, frecuencias: c.frecuencias, unidades: (S.cat.unidades && S.cat.unidades.length ? S.cat.unidades : UNIDADES_DEF).slice(0, 40),
+    usuarios: c.usuarios.map((u) => ({ id: u.id, nombre: u.nombre })), areas: c.areas.map((a) => ({ id: a.id, nombre: a.nombre })),
+    proveedores: (c.proveedores || []).filter((x) => x.activo !== false).slice(0, 400).map((x) => ({ id: x.id, nombre: x.nombre })), listas: conLista };
+}
+function modalAsistente() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null, oyendo = false, ent = null, ia = v1280(), resp = null, textoResp = '';
+  const hist = [];
+  let rec = null, oyendo = false, ocupado = false, ctx = null, el = null;
   const fila = (k, v) => `<dt>${esc(k)}</dt><dd>${v ? esc(v) : '<span class="falta">Lo eliges en el formulario</span>'}</dd>`;
-  const resumen = (e) => {
+  const tarjeta = (e, i, t) => {
     const cuando = e.proxima ? fdate(e.proxima) + (e.hora ? ' · ' + e.hora + (e.hora_fin ? ' a ' + e.hora_fin : '') : '') : '';
     const quien = e.responsable_id && S.M.user[e.responsable_id] ? (e.responsable_id === S.user.id ? 'Tú' : nomUser(e.responsable_id)) : '';
-    return `<dl>${fila('Encargo', e.tipo === 'pago' ? 'Un pago' : 'Una tarea')}${fila('Qué', e.nombre)}${fila('Quién', quien)}
+    return `<div class="dic-ent"><div class="dic-h"><b>${e.tipo === 'pago' ? 'Pago' : 'Tarea'}</b><button type="button" class="btn sm primary" data-rev="${t}:${i}">Revisar y encargar</button></div><dl>${fila('Qué', e.nombre)}${fila('Quién', quien)}
       ${e.tipo === 'pago' ? fila('Monto', +e.monto > 0 ? money(+e.monto, S.cat.config.moneda_def || 'MXN') : '') : ''}${fila('Para cuándo', cuando)}${fila('Área', e.area_id && S.M.area[e.area_id] ? nomArea(e.area_id) : '')}
-      ${e.proveedor_id && S.M.prov[e.proveedor_id] ? fila('A quién se le paga', nomProv(e.proveedor_id)) : ''}${e.frecuencia && e.frecuencia !== 'unica' && FREQ[e.frecuencia] ? fila('Se repite', FREQ[e.frecuencia]) : ''}${e.notas ? fila('Indicaciones', e.notas) : ''}</dl>`;
+      ${e.proveedor_id && S.M.prov[e.proveedor_id] ? fila('A quién se le paga', nomProv(e.proveedor_id)) : ''}${e.frecuencia && e.frecuencia !== 'unica' && FREQ[e.frecuencia] ? fila('Se repite', FREQ[e.frecuencia]) : ''}${e.notas ? fila('Indicaciones', e.notas) : ''}</dl></div>`;
   };
-  const boton = (el) => $('[data-act="1"]', el);
-  const rotular = (el) => setTimeout(() => {
-    const b = boton(el); if (!b) return;
-    const txt = $('[name=dic]', el).value.trim();
-    if (ia) { b.textContent = resp && txt === textoResp ? 'Entender otra vez' : 'Entender'; b.disabled = !txt; }
-    else { b.textContent = 'Revisar y encargar'; b.disabled = !(ent && ent.nombre); }
-  }, 0);
-  const pintar = (el) => {
-    const box = $('[data-dic-ent]', el);
-    if (ia) {
-      if (!resp) { box.hidden = true; box.innerHTML = ''; rotular(el); return; }
-      box.hidden = false;
-      const es = resp.encargos || [];
-      box.innerHTML = (es.length ? es.map((e, i) => `<div class="dic-ent"><div class="dic-h"><b>${es.length > 1 ? 'Encargo ' + (i + 1) : 'Lo que entendí'}</b><button type="button" class="btn sm primary" data-rev="${i}">${e.abierto ? 'Abrir otra vez' : 'Revisar y encargar'}</button></div>${resumen(e)}</div>`).join('')
-        : '<div class="dic-ent"><b>No encontré un encargo en lo que dictaste.</b></div>')
-        + (resp.pregunta ? `<p class="dic-preg"><b>El asistente pregunta:</b> ${esc(resp.pregunta)}<br><small>Contéstale con el micrófono o escribiendo, y toca «Entender otra vez».</small></p>` : '');
-      $$('[data-rev]', box).forEach((b) => b.addEventListener('click', () => { const e = es[+b.dataset.rev]; e.abierto = true; parar(); abrirDictado(e); pintar(el); }));
-      rotular(el); return;
-    }
-    ent = entenderDictado($('[name=dic]', el).value, dictadoCtx());
-    rotular(el);
-    if (!ent.nombre) { box.hidden = true; return; }
-    box.hidden = false;
-    box.innerHTML = `<div class="dic-ent"><b>Lo que entendí</b>${resumen(ent)}</div>`;
+  const tarjetaLista = (l, i, t) => {
+    const enc = ctx && (ctx.listas || []).find((x) => String(x.id) === String(l.encargo_id));
+    return `<div class="dic-ent"><div class="dic-h"><b>Agregar a «${esc(enc ? enc.nombre : 'la lista')}»</b><button type="button" class="btn sm primary" data-lista="${t}:${i}">Revisar y agregar</button></div>
+      <ul class="ch-prods">${(l.productos || []).map((x) => `<li>${esc(x.nombre)}${+x.cantidad > 0 ? ` <small>${esc(fmtCant(+x.cantidad))} ${esc(x.unidad || 'pza')}</small>` : ''}</li>`).join('')}</ul></div>`;
   };
-  const parar = () => { if (rec) try { rec.stop(); } catch (e) {} };
-  const aLocal = (el, motivo) => {
-    ia = false; resp = null;
-    const n = $('[data-dic-nota]', el); if (n) { n.hidden = false; n.textContent = motivo; }
-    pintar(el);
+  const turnos = [];
+  const log = () => $('[data-log]', el);
+  const bajar = () => { const l = log(); if (l) l.scrollTop = l.scrollHeight; };
+  const burbuja = (quien, html) => { log().insertAdjacentHTML('beforeend', `<div class="ch-b ch-${quien}">${html}</div>`); bajar(); };
+  const pintarTurno = (t) => {
+    const r = turnos[t];
+    burbuja('a', `${r.mensaje ? `<p>${esc(r.mensaje).replace(/\n/g, '<br>')}</p>` : ''}${(r.encargos || []).map((e, i) => tarjeta(e, i, t)).join('')}${(r.listas || []).map((l, i) => tarjetaLista(l, i, t)).join('')}`);
   };
-  modal({
-    title: ia ? 'Dictar encargos' : 'Dictar un encargo',
-    body: `${SR ? `<button type="button" class="btn dic-mic" data-mic>${ic('mic')}<span>Toca y habla</span></button><p class="dic-oido" data-oido aria-live="polite"></p>` : ''}
-      <label class="fld"><span>${SR ? 'O escríbelo' : 'Díctalo con el micrófono de tu teclado o escríbelo'}</span><textarea name="dic" rows="3" maxlength="${ia ? 1500 : 400}" placeholder="${ia ? 'Que Saúl pague la luz el viernes, 1,200, y que mañana lleve el Vitara a lavar' : 'Que Saúl pague la luz de la oficina el viernes, 1,200'}"></textarea></label>
-      <p class="hint" data-dic-nota hidden style="margin:-4px 0 8px"></p>
-      <div data-dic-ent hidden aria-live="polite"></div>
-      <p class="hint" style="margin:10px 0 0">${ia ? 'Puedes dictar varios encargos a la vez. Cada uno lo revisas en el formulario de siempre antes de guardarlo.' : 'Antes de guardar lo revisas en el formulario de siempre. Puedes decir quién, qué, cuánto, el día, la hora, el área y si se repite.'}</p>`,
-    actions: [{ label: 'Cerrar', cls: 'ghost' }, { label: ia ? 'Entender' : 'Revisar y encargar', cls: 'primary', onClick: async (el) => {
-      parar();
-      if (!ia) {
-        if (!ent || !ent.nombre) return false;
-        abrirDictado(ent);
+  const enviar = async (texto) => {
+    texto = String(texto || '').trim();
+    if (!texto || ocupado) return;
+    ocupado = true; parar();
+    const ta = $('[name=ch]', el); ta.value = ''; ajustar();
+    burbuja('u', esc(texto).replace(/\n/g, '<br>'));
+    hist.push({ role: 'user', content: texto.slice(0, 1500) });
+    log().insertAdjacentHTML('beforeend', '<div class="ch-b ch-a ch-esp" data-esp><span class="spin"></span>Pensando…</div>'); bajar();
+    try {
+      if (!ctx) ctx = await asistenteCtx();
+      const r = await api('dictado.entender', { mensajes: hist.slice(-20), ctx });
+      const esp = $('[data-esp]', el); if (esp) esp.remove();
+      if (!r || r.activo === false) {
+        hist.pop();
+        burbuja('a', `<p>El asistente todavía no está activado en el servidor. Mientras, puedes usar el dictado sencillo.</p><button type="button" class="btn sm" data-local>${ic('mic')}Dictado sencillo</button>`);
         return;
       }
-      const texto = $('[name=dic]', el).value.trim();
-      if (!texto) return false;
-      const box = $('[data-dic-ent]', el);
-      box.hidden = false; box.innerHTML = `<p class="dic-espera"><span class="spin"></span>El asistente está entendiendo…</p>`;
-      try {
-        const c = dictadoCtx();
-        const r = await api('dictado.entender', { texto, ctx: { hoy: c.hoy, hora: c.hora, yo: c.yo, yo_nombre: c.yo_nombre, frecuencias: c.frecuencias,
-          usuarios: c.usuarios.map((u) => ({ id: u.id, nombre: u.nombre })), areas: c.areas.map((a) => ({ id: a.id, nombre: a.nombre })), proveedores: (c.proveedores || []).filter((x) => x.activo !== false).slice(0, 400).map((x) => ({ id: x.id, nombre: x.nombre })) } });
-        if (!r || r.activo === false) { aLocal(el, 'El asistente todavía no está activado. Lo entendí aquí en tu teléfono.'); return false; }
-        resp = { encargos: (r.encargos || []).filter((e) => e && e.nombre).slice(0, 10), pregunta: String(r.pregunta || '').slice(0, 300) };
-        textoResp = texto;
-        pintar(el);
-      } catch (e) {
-        if (e.code === 401 || e.code === 423 || e.code === 428) { box.hidden = true; toast(e.message, 'err'); return false; }
-        aLocal(el, 'El asistente no respondió (' + (e.message || 'sin conexión') + '). Lo entendí aquí en tu teléfono.');
-      }
-      return false;
+      const t = turnos.length;
+      turnos.push({ mensaje: String(r.mensaje || '').slice(0, 1200), encargos: (r.encargos || []).filter((e) => e && e.nombre).slice(0, 10), listas: (r.listas || []).filter((l) => l && l.encargo_id && (l.productos || []).length).slice(0, 5) });
+      hist.push({ role: 'assistant', content: JSON.stringify(turnos[t]).slice(0, 4000) });
+      pintarTurno(t);
+    } catch (e) {
+      const esp = $('[data-esp]', el); if (esp) esp.remove();
+      hist.pop();
+      if (e.code === 401 || e.code === 423 || e.code === 428) { toast(e.message, 'err'); return; }
+      burbuja('a', `<p>No pude hablar con el asistente: ${esc(e.message || 'sin conexión')}. Vuelve a intentarlo o usa el dictado sencillo.</p><button type="button" class="btn sm" data-local>${ic('mic')}Dictado sencillo</button>`);
+      $('[name=ch]', el).value = texto; ajustar();
+    } finally { ocupado = false; const b = $('[data-send]', el); if (b) b.disabled = !$('[name=ch]', el).value.trim(); }
+  };
+  const ajustar = () => { const ta = $('[name=ch]', el); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 140) + 'px'; const b = $('[data-send]', el); if (b) b.disabled = ocupado || !ta.value.trim(); };
+  const parar = () => { if (rec) try { rec.stop(); } catch (e) {} };
+  const m = modal({
+    title: 'Asistente', wide: true,
+    body: `<div class="ch-log" data-log aria-live="polite"><div class="ch-b ch-a"><p>Hola, ¿qué encargamos? Dime pagos o tareas, para quién y para cuándo. También puedo agregar cosas a una lista, como «en la despensa de hoy agrega leche y huevo».</p></div></div>
+      <p class="dic-oido" data-oido aria-live="polite"></p>
+      <div class="ch-in">${SR ? `<button type="button" class="icon-btn ch-mic" data-mic aria-label="Hablar">${ic('mic')}</button>` : ''}
+        <textarea name="ch" rows="1" maxlength="1500" placeholder="${SR ? 'Escribe o toca el micrófono' : 'Escribe, o usa el micrófono del teclado'}" aria-label="Mensaje para el asistente"></textarea>
+        <button type="button" class="btn sm primary ch-send" data-send disabled aria-label="Enviar">${ic('send')}</button></div>
+      <p class="hint" style="margin:8px 0 0">Nada se guarda desde aquí: cada encargo lo revisas en el formulario de siempre.</p>`,
+    actions: [],
+    onMount: (w) => {
+      el = w;
+      const ta = $('[name=ch]', el);
+      ta.addEventListener('input', ajustar);
+      ta.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.shiftKey && window.innerWidth > 700) { ev.preventDefault(); enviar(ta.value); } });
+      $('[data-send]', el).addEventListener('click', () => enviar(ta.value));
+      log().addEventListener('click', (ev) => {
+        const b = ev.target.closest('[data-rev],[data-lista],[data-local]'); if (!b) return;
+        parar();
+        if (b.hasAttribute('data-local')) { m.close(); setTimeout(() => modalDictar(true), 0); return; }
+        const [t, i] = (b.dataset.rev || b.dataset.lista).split(':').map(Number), r = turnos[t]; if (!r) return;
+        if (b.hasAttribute('data-rev')) abrirDictado(r.encargos[i]); else abrirListaDictada(r.listas[i]);
+        b.textContent = 'Abrir otra vez'; b.classList.remove('primary');
+      });
+      asistenteCtx().then((c) => { ctx = c; }).catch(() => {});
+      const bm = $('[data-mic]', el); if (!bm) { if (window.innerWidth > 700) setTimeout(() => ta.focus(), 80); return; }
+      const oido = $('[data-oido]', el);
+      const estado = (on) => { oyendo = on; bm.classList.toggle('oye', on); bm.setAttribute('aria-label', on ? 'Terminar de hablar' : 'Hablar'); };
+      let dicho = '';
+      bm.addEventListener('click', () => {
+        if (oyendo) { parar(); return; }
+        if (ocupado) return;
+        try {
+          dicho = '';
+          rec = new SR(); rec.lang = 'es-MX'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+          rec.onresult = (ev) => {
+            let fin = '', medio = '';
+            for (let k = ev.resultIndex; k < ev.results.length; k++) { const x = ev.results[k][0].transcript; if (ev.results[k].isFinal) fin += x; else medio += x; }
+            oido.textContent = medio;
+            if (fin) { dicho = (dicho ? dicho + ' ' : '') + fin.trim(); oido.textContent = ''; }
+          };
+          rec.onerror = (ev) => { oido.textContent = ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'Permite el micrófono para ARCAPAY o usa el del teclado.' : ev.error === 'no-speech' ? 'No te escuché. Toca otra vez y habla.' : 'No se pudo usar el micrófono. Usa el del teclado.'; };
+          rec.onend = () => { estado(false); if (dicho) { const x = (ta.value.trim() ? ta.value.trim() + ' ' : '') + dicho; dicho = ''; enviar(x); } };
+          rec.start(); estado(true); oido.textContent = 'Te escucho…';
+        } catch (e) { estado(false); oido.textContent = 'No se pudo usar el micrófono. Usa el del teclado.'; }
+      });
+    },
+    onClose: parar
+  });
+}
+function modalDictar(forzarLocal) {
+  if (v1280() && !forzarLocal) return modalAsistente();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, oyendo = false, ent = null;
+  const fila = (k, v) => `<dt>${esc(k)}</dt><dd>${v ? esc(v) : '<span class="falta">Lo eliges en el formulario</span>'}</dd>`;
+  const pintar = (el) => {
+    ent = entenderDictado($('[name=dic]', el).value, dictadoCtx());
+    const box = $('[data-dic-ent]', el), b = $('[data-act="1"]', el);
+    if (b) b.disabled = !ent.nombre;
+    if (!ent.nombre) { box.hidden = true; return; }
+    box.hidden = false;
+    const cuando = ent.proxima ? fdate(ent.proxima) + (ent.hora ? ' · ' + ent.hora + (ent.hora_fin ? ' a ' + ent.hora_fin : '') : '') : '';
+    box.innerHTML = `<b>Lo que entendí</b><dl>${fila('Encargo', ent.tipo === 'pago' ? 'Un pago' : 'Una tarea')}${fila('Qué', ent.nombre)}${fila('Quién', ent.responsable_id ? (ent.responsable_id === S.user.id ? 'Tú' : nomUser(ent.responsable_id)) : '')}
+      ${ent.tipo === 'pago' ? fila('Monto', ent.monto ? money(ent.monto, S.cat.config.moneda_def || 'MXN') : '') : ''}${fila('Para cuándo', cuando)}${fila('Área', ent.area_id ? nomArea(ent.area_id) : '')}
+      ${ent.proveedor_id ? fila('A quién se le paga', nomProv(ent.proveedor_id)) : ''}${ent.frecuencia && ent.frecuencia !== 'unica' ? fila('Se repite', FREQ[ent.frecuencia]) : ''}</dl>`;
+  };
+  const parar = () => { if (rec) try { rec.stop(); } catch (e) {} };
+  modal({
+    title: 'Dictar un encargo',
+    body: `${SR ? `<button type="button" class="btn dic-mic" data-mic>${ic('mic')}<span>Toca y habla</span></button><p class="dic-oido" data-oido aria-live="polite"></p>` : ''}
+      <label class="fld"><span>${SR ? 'O escríbelo' : 'Díctalo con el micrófono de tu teclado o escríbelo'}</span><textarea name="dic" rows="3" maxlength="400" placeholder="Que Saúl pague la luz de la oficina el viernes, 1,200"></textarea></label>
+      <div class="dic-ent" data-dic-ent hidden></div>
+      <p class="hint" style="margin:10px 0 0">Antes de guardar lo revisas en el formulario de siempre. Puedes decir quién, qué, cuánto, el día, la hora, el área y si se repite.</p>`,
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Revisar y encargar', cls: 'primary', onClick: () => {
+      parar();
+      if (!ent || !ent.nombre) return false;
+      const pre = { nombre: ent.nombre };
+      ['area_id', 'proxima', 'responsable_id', 'proveedor_id', 'hora', 'hora_fin', 'frecuencia'].forEach((k) => { if (ent[k]) pre[k] = ent[k]; });
+      if (ent.tipo === 'pago' && ent.monto) pre.monto = ent.monto;
+      setTimeout(() => (ent.tipo === 'pago' ? formPago(null, pre) : formTarea(null, pre)), 0);
     } }],
     onMount: (el) => {
       const ta = $('[name=dic]', el);
@@ -4960,7 +5056,26 @@ function listaEditor(el, inicial, opc) {
   });
   pintar();
   box.listaCruda = () => items.map((it) => Object.assign({}, it));
+  const agregarNombres = (lista) => {
+    const faltan = [];
+    (lista || []).forEach((x) => {
+      const n = normProd(x.nombre); if (n.length < 2) return;
+      const ps = S.cat.productos || [], pal = n.split(' ');
+      const pr = ps.find((y) => normProd(y.nombre) === n) || ps.find((y) => pal.every((w) => normProd(y.nombre).includes(w)));
+      if (!pr) { faltan.push(String(x.nombre).slice(0, 60)); return; }
+      const c = +x.cantidad > 0 && +x.cantidad < 10000 ? Math.round(+x.cantidad * 1000) / 1000 : 1, u = unidades.includes(x.unidad) ? x.unidad : 'pza';
+      const ya = items.find((y) => y.p === pr.id);
+      if (ya) { ya.c = c; ya.u = u; } else items.push({ p: pr.id, nombre: pr.nombre, c, u, foto: !!pr.foto, pr: +pr.precio || 0 });
+    });
+    pintar(); tocado();
+    if (faltan.length) {
+      q.value = faltan[0]; resultados();
+      res.insertAdjacentHTML('afterbegin', `<p class="hint lst-dic">${faltan.length === 1 ? 'Este producto no está en tu catálogo' : 'Estos productos no están en tu catálogo'}: <b>${esc(faltan.join(', '))}</b>. Agrégalo${faltan.length === 1 ? '' : 's'} aquí abajo.</p>`);
+    }
+    setTimeout(() => box.scrollIntoView({ block: 'center' }), 120);
+  };
   return {
+    agregarNombres,
     cuantos: () => items.length,
     estimado: () => estLista(items),
     items: () => items.map((it, i) => {
@@ -5606,6 +5721,7 @@ async function formPago(r, pre) {
       enlazarDiasSemana(el); 
       const qp = $('[data-quitar-pago]', el); if (qp) qp.addEventListener('click', () => cambiarEncargo(el, cerrar, 'tarea')); 
       if (v1110()) listaP = listaEditor(el, r.lista, { precios: v1160() });
+      if (listaP && pre && pre.agregarLista && !nuevo) listaP.agregarNombres(pre.agregarLista);
       if (v1130()) {
         
         enlazarHorario(el);
@@ -5868,6 +5984,7 @@ async function formTarea(r, pre) {
     onMount: (el, cerrar) => {
       const q = (k) => $(`[name=${k}]`, el);
       if (v1110()) listaT = listaEditor(el, r.lista);
+      if (listaT && pre && pre.agregarLista && !nuevo) listaT.agregarNombres(pre.agregarLista);
       if (v1120()) enlazarHorario(el);
       if (nuevo) enlazarCualEncargo(el, cerrar, 'tarea');
       enlazarDiasSemana(el); 
@@ -10088,7 +10205,7 @@ function renderConectar() {
 }
 /* Novedades: se muestran una vez por versión, la primera vez que se abre la versión nueva. La más nueva va primero. */
 const NOVEDADES = [
-  { v: '1.28.0', puntos: ['El dictado ahora lo entiende un asistente con Claude: dicta como quieras, incluso varios encargos a la vez, y toca «Entender». Si le falta algo, te lo pregunta.', 'Cada encargo lo revisas en el formulario de siempre antes de guardarlo. Si el asistente no está disponible, se entiende en tu teléfono como antes.'] },
+  { v: '1.28.0', puntos: ['En Pendientes, «Asistente» abre un chat con Claude: escribe o habla, y si te falta decir el día, el monto o quién lo hace, te lo pregunta.', 'También le puedes pedir «en la despensa de hoy agrega leche y huevo»: abre esa lista con los productos ya puestos para que la guardes.', 'Nada se guarda desde el chat: cada encargo lo revisas en el formulario de siempre.'] },
   { v: '1.27.7', puntos: ['El dictado entiende mejor: «Registra una tarea para Saúl…», «y que la guarde», «a cualquier hora», «anótalo en Hogar» o «para mí» ya se acomodan solos y la descripción queda limpia.', 'Si dictas de madrugada, «mañana» es el día que empieza al despertar.'] },
   { v: '1.27.6', puntos: ['Dictar encargos: en Pendientes toca «Dictar» y di algo como «Que Saúl pague la luz el viernes, 1,200». ARCAPAY llena el encargo con quién, qué, monto, fecha y hora.', 'Siempre lo revisas antes de guardarlo, y lo que dictas se entiende en tu teléfono, sin mandarlo a otro servidor.'] },
   { v: '1.27.5', puntos: ['Validar varios pagos a la vez: en la lista, toca «Validar varios», marca los que quieras o «Todos» y confirma. Al terminar puedes deshacerlo con un toque.', 'Mientras eliges, toca el clip de un pago para ver su comprobante sin salir de la lista. El aviso «por validar» de Inicio ya abre la lista lista para elegir.', 'En el detalle de un pago, «Validar y seguir» lo valida y te lleva al siguiente sin validar.', 'Pendientes tiene la pestaña «Hecho hoy» con los pagos, tareas y encargos que ya quedaron en el día; «Por hacer» muestra solo lo que falta.'] },

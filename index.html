@@ -1045,7 +1045,7 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 <script>
 'use strict';
 (function () {
-const APP_VERSION = '1.27.6';
+const APP_VERSION = '1.27.7';
 
 
 const API_APP = 26; 
@@ -4187,7 +4187,8 @@ const DIC_SIN = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]
 const DIC_DIAS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
 const DIC_MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIC_NUM = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, treinta: 30, cuarenta: 40, cincuenta: 50, cien: 100 };
-const DIC_VERBOS = { pague: 'Pagar', pagues: 'Pagar', paga: 'Pagar', pagar: 'Pagar', deposite: 'Depositar', deposita: 'Depositar', depositar: 'Depositar', transfiera: 'Transferir', transfiere: 'Transferir', transferir: 'Transferir', compre: 'Comprar', compra: 'Comprar', comprar: 'Comprar', lleve: 'Llevar', lleva: 'Llevar', llevar: 'Llevar', recoja: 'Recoger', recoge: 'Recoger', recoger: 'Recoger', vaya: 'Ir', va: 'Ir', ir: 'Ir', haga: 'Hacer', hace: 'Hacer', hacer: 'Hacer', revise: 'Revisar', revisa: 'Revisar', revisar: 'Revisar', llame: 'Llamar', llama: 'Llamar', llamar: 'Llamar', limpie: 'Limpiar', limpia: 'Limpiar', limpiar: 'Limpiar', entregue: 'Entregar', entrega: 'Entregar', entregar: 'Entregar', abone: 'Abonar', abona: 'Abonar', abonar: 'Abonar', renueve: 'Renovar', renueva: 'Renovar', renovar: 'Renovar', cobre: 'Cobrar', cobra: 'Cobrar', cobrar: 'Cobrar' };
+const DIC_VERBOS = { pague: 'Pagar', pagues: 'Pagar', paga: 'Pagar', pagar: 'Pagar', deposite: 'Depositar', deposita: 'Depositar', depositar: 'Depositar', transfiera: 'Transferir', transfiere: 'Transferir', transferir: 'Transferir', compre: 'Comprar', compra: 'Comprar', comprar: 'Comprar', lleve: 'Llevar', lleva: 'Llevar', llevar: 'Llevar', recoja: 'Recoger', recoge: 'Recoger', recoger: 'Recoger', vaya: 'Ir', va: 'Ir', ir: 'Ir', haga: 'Hacer', hace: 'Hacer', hacer: 'Hacer', revise: 'Revisar', revisa: 'Revisar', revisar: 'Revisar', llame: 'Llamar', llama: 'Llamar', llamar: 'Llamar', limpie: 'Limpiar', limpia: 'Limpiar', limpiar: 'Limpiar', entregue: 'Entregar', entrega: 'Entregar', entregar: 'Entregar', abone: 'Abonar', abona: 'Abonar', abonar: 'Abonar', renueve: 'Renovar', renueva: 'Renovar', renovar: 'Renovar', cobre: 'Cobrar', cobra: 'Cobrar', cobrar: 'Cobrar', baje: 'Bajar', baja: 'Bajar', bajar: 'Bajar', suba: 'Subir', sube: 'Subir', subir: 'Subir', guarde: 'Guardar', guarda: 'Guardar', guardar: 'Guardar', saque: 'Sacar', saca: 'Sacar', sacar: 'Sacar', ponga: 'Poner', pon: 'Poner', poner: 'Poner', mande: 'Mandar', manda: 'Mandar', mandar: 'Mandar', envie: 'Enviar', envia: 'Enviar', enviar: 'Enviar', acomode: 'Acomodar', acomoda: 'Acomodar', acomodar: 'Acomodar', tire: 'Tirar', tira: 'Tirar', tirar: 'Tirar', lave: 'Lavar', lava: 'Lavar', lavar: 'Lavar', arregle: 'Arreglar', arregla: 'Arreglar', arreglar: 'Arreglar', cambie: 'Cambiar', cambia: 'Cambiar', cambiar: 'Cambiar', traiga: 'Traer', trae: 'Traer', traer: 'Traer', busque: 'Buscar', busca: 'Buscar', buscar: 'Buscar', agende: 'Agendar', agenda: 'Agendar', agendar: 'Agendar', reserve: 'Reservar', reserva: 'Reservar', reservar: 'Reservar', firme: 'Firmar', firma: 'Firmar', firmar: 'Firmar', imprima: 'Imprimir', imprime: 'Imprimir', imprimir: 'Imprimir' };
+const DIC_INF = (w) => { const m = String(w).match(/^(\w+?)(lo|la|los|las|le|les)?$/); if (!m) return null; const v = DIC_VERBOS[m[1]] || DIC_VERBOS[w]; if (!v) return /(ar|er|ir)(lo|la|los|las|le|les)?$/.test(w) ? w : null; return DIC_VERBOS[w] ? v.toLowerCase() : v.toLowerCase() + (m[2] || ''); };
 const DIC_PAGO = /\b(pag[aeuo]\w*|deposit\w*|transfier\w*|transferi\w*|abon\w*|compr\w*|renov\w*|recarg\w*|liquid\w*|\$|pesos|mxn|dolares|usd)\b|\$/;
 const DIC_FREC = [[/\bcada semana\b|\bsemanal(mente)?\b|\btodas las semanas\b/, 'semanal'], [/\bcada quincena\b|\bquincenal(mente)?\b/, 'quincenal'], [/\bcada mes\b|\bmensual(mente)?\b|\btodos los meses\b/, 'mensual'], [/\bcada dos meses\b|\bcada 2 meses\b|\bbimestral\b/, 'bimestral'], [/\bcada tres meses\b|\bcada 3 meses\b|\btrimestral\b/, 'trimestral'], [/\bcada seis meses\b|\bcada 6 meses\b|\bsemestral\b/, 'semestral'], [/\bcada ano\b|\banual(mente)?\b/, 'anual']];
 function dicFecha(hoy, dy) { const [y, m, d] = hoy.split('-').map(Number); const f = new Date(y, m - 1, d + dy); return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`; }
@@ -4200,6 +4201,8 @@ function entenderDictado(texto, ctx) {
   const hoy = ctx.hoy;
   // Frecuencia
   for (const [re, f] of DIC_FREC) if (re.test(t) && (!ctx.frecuencias || ctx.frecuencias.includes(f))) { out.frecuencia = f; quitar(re); break; }
+  // Sin hora fija
+  quitar(/\b(a cualquier hora|a la hora que (sea|pueda|puedas)|cuando (pueda|puedas|tenga tiempo)|en el transcurso del dia|durante el dia)\b/);
   // Hora (antes que el monto, para no confundir "a las 5" con dinero)
   let mh = t.match(/\b(?:a las|a la|como a las|tipo|entre las)\s+(\d{1,2})(?:[:.](\d{2}))?\s*(?:y\s+(media|cuarto))?\s*(?:(?:de la|en la|por la)\s+(manana|tarde|noche)|(am|pm|a\.?\s?m\.?|p\.?\s?m\.?))?(?:\s*(?:y|a)\s+(?:las\s+)?(\d{1,2})(?:[:.](\d{2}))?)?/);
   if (!mh) mh = t.match(/\b(\d{1,2})[:](\d{2})\s*(?:(?:de la|en la)\s+(manana|tarde|noche)|(am|pm))?/);
@@ -4219,8 +4222,8 @@ function entenderDictado(texto, ctx) {
   }
   // Fecha
   const mf = [
-    [/\bpasado manana\b/, () => dicFecha(hoy, 2)],
-    [/\b(para |el )?manana\b(?!\s*(a las|en la))/, () => dicFecha(hoy, 1)],
+    [/\bpasado manana\b/, () => dicFecha(hoy, ctx.madrugada ? 1 : 2)],
+    [/\b(para |el )?manana\b(?!\s*(a las|en la))/, () => dicFecha(hoy, ctx.madrugada ? 0 : 1)],
     [/\b(para )?hoy\b/, () => hoy],
     [/\ben (\d{1,2}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince) (dias|semanas?)\b/, (m) => dicFecha(hoy, (+(m[1]) || DIC_NUM[m[1]] || 0) * (m[2].startsWith('semana') ? 7 : 1))],
     [/\b(la )?(proxima|siguiente) semana\b/, () => { const d = new Date(hoy + 'T12:00:00').getDay(); return dicFecha(hoy, ((8 - d) % 7) || 7); }],
@@ -4240,9 +4243,16 @@ function entenderDictado(texto, ctx) {
     const ns = [...t.matchAll(/\b(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{3,}(?:\.\d+)?)\b/g)].map((x) => [x[0], num(x[1])]).filter((x) => x[1] >= 50);
     if (ns.length) { ns.sort((a, b) => b[1] - a[1]); out.monto = ns[0][1]; t = t.replace(ns[0][0], ' '); }
   }
+  const yo = /\b(me toca|lo hago yo|la hago yo|lo pago yo|yo lo pago|yo pago|yo hago|yo lo hago)\b|\bpara mi\b(?=\s*[:,.;]|\s*$)/;
+  let esYo = false;
+  if (yo.test(t) && ctx.yo) { esYo = true; quitar(yo); }
+  // Lo que se pide al asistente: «registra una tarea para…», «anota un pago…»
+  let tipoDicho = '';
+  const mando = /\b(?:oye\s+)?(?:por favor\s+)?(?:registra(?:le|me)?|anota(?:le|me)?|apunta(?:le|me)?|agrega(?:le|me)?|crea(?:le|me)?|pon(?:le|me)?|encarga(?:le|me)?|haz(?:le|me)?|genera(?:le|me)?|programa(?:le|me)?|necesito|quiero|hay que)?\s*(?:una?\s+)?(tarea|pago|encargo|pendiente|recordatorio)\b\s*(?:(?:para|a|de)\s+)?/;
+  const mm0 = t.match(mando);
+  if (mm0 && mm0.index < 25) { tipoDicho = mm0[1] === 'pago' ? 'pago' : mm0[1] === 'tarea' || mm0[1] === 'recordatorio' ? 'tarea' : ''; t = t.replace(mm0[0], ' '); }
   // Quién
-  const yo = /\b(me toca|lo hago yo|la hago yo|lo pago yo|yo lo pago|yo pago|yo hago)\b/;
-  if (yo.test(t) && ctx.yo) { out.responsable_id = ctx.yo; quitar(yo); }
+  if (esYo) out.responsable_id = ctx.yo;
   else {
     let mejor = null;
     (ctx.usuarios || []).filter((u) => u.activo !== false).forEach((u) => {
@@ -4254,28 +4264,33 @@ function entenderDictado(texto, ctx) {
   // Área y proveedor (el nombre más largo que aparezca)
   const buscar = (lista) => { let b = null; (lista || []).forEach((x) => { const n = DIC_SIN(x.nombre).trim(); if (n.length >= 3 && x.activo !== false && new RegExp('\\b' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(t) && (!b || n.length > b.n.length)) b = { x, n }; }); return b; };
   const ar = buscar(ctx.areas);
-  if (ar) { out.area_id = ar.x.id; t = t.replace(new RegExp('\\b(del area |area |de |para |en )?' + ar.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b'), ' '); }
+  if (ar) { out.area_id = ar.x.id; t = t.replace(new RegExp('\\b((anot|apunt|registr|carg|pon|met|agreg|guard)\\w*\\s+)?((en|a|al|a la|para)\\s+)?((los\\s+|las\\s+)?(pendientes|gastos|area|cuenta|seccion)\\s+)?((de|del|de la)\\s+)?' + ar.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b'), ' '); }
   const pr = buscar(ctx.proveedores);
   if (pr) out.proveedor_id = pr.x.id;
   // Tipo
-  out.tipo = out.monto || DIC_PAGO.test(DIC_SIN(orig)) ? 'pago' : 'tarea';
+  out.tipo = tipoDicho || (out.monto || DIC_PAGO.test(t) ? 'pago' : 'tarea');
   // Qué: lo que queda, en palabras de quien dictó
   t = t.replace(/\b(oye|por favor|porfa|encarga(le)?|encargo|registra|apunta|anota|agrega)\b/g, ' ').replace(/^\s*(que|para que|a que)\b/, ' ').replace(/\s+/g, ' ').trim();
   t = t.split(' ').map((w) => w.replace(/[,.;:]+$/, '')).filter((w) => w && !/^[,.;:]+$/.test(w)).join(' ');
-  t = t.replace(/^(que|y|a|el|para)\s+/, '').replace(/\s+(el|la|de|para|y|a|que|por)$/, '').replace(/[,.;:]+$/, '').trim();
+  // «y que la guardarla» / «y que la guarde» → «y guardarla»
+  t = t.replace(/\b(y|e)\s+que\s+(?:(lo|la|los|las|le|les)\s+)?(\w+)/g, (m0, y, cl, v) => { const inf = DIC_INF(v); if (!inf) return m0; return y + ' ' + (cl && !/(lo|la|los|las|le|les)$/.test(inf) && inf !== v ? inf + cl : inf); });
+  t = t.replace(/\b(gracias|porfa|por favor|ok|oki)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  for (let k = 0; k < 4; k++) t = t.replace(/^(que|y|a|el|para|de|una?|tarea|pago|encargo|tiene que|tienes que|debe de|debe|necesita|hay que|le toca|va a|vas a)\s+/, '');
+  t = t.replace(/\s+(el|la|de|para|y|a|que|por)$/, '').replace(/[,.;:]+$/, '').trim();
   const pal = t.split(' ');
-  if (pal.length && DIC_VERBOS[pal[0]]) pal[0] = DIC_VERBOS[pal[0]].toLowerCase();
+  if (pal.length) { const inf = DIC_INF(pal[0]); if (inf && inf !== pal[0]) pal[0] = inf; }
   // Recuperar mayúsculas y acentos del original cuando la palabra coincide
   const origPal = orig.split(/\s+/), mapa = {};
   origPal.forEach((w) => { const k = DIC_SIN(w).replace(/[^\w$]/g, ''); if (k && !mapa[k]) mapa[k] = w.replace(/[,.;:]+$/, ''); });
-  let nombre = pal.map((w, i) => (i === 0 && DIC_VERBOS[w] ? w : (mapa[w] || w))).join(' ').trim();
+  let nombre = pal.map((w, i) => (i === 0 && DIC_INF(w) ? w : (mapa[w] || w))).join(' ').trim();
+  if (nombre && out.tipo === 'pago' && tipoDicho === 'pago' && !DIC_INF(pal[0])) nombre = 'Pago de ' + nombre;
   if (nombre) nombre = nombre.charAt(0).toUpperCase() + nombre.slice(1);
   out.nombre = nombre.slice(0, 120);
   return out;
 }
 
 function dictadoCtx() {
-  return { hoy: today(), yo: S.user.id, frecuencias: S.cat.frecuencias, usuarios: S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador), areas: areasActivas(), proveedores: S.cat.proveedores };
+  return { hoy: today(), madrugada: new Date().getHours() < 5, yo: S.user.id, frecuencias: S.cat.frecuencias, usuarios: S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador), areas: areasActivas(), proveedores: S.cat.proveedores };
 }
 function modalDictar() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -10009,6 +10024,7 @@ function renderConectar() {
 }
 /* Novedades: se muestran una vez por versión, la primera vez que se abre la versión nueva. La más nueva va primero. */
 const NOVEDADES = [
+  { v: '1.27.7', puntos: ['El dictado entiende mejor: «Registra una tarea para Saúl…», «y que la guarde», «a cualquier hora», «anótalo en Hogar» o «para mí» ya se acomodan solos y la descripción queda limpia.', 'Si dictas de madrugada, «mañana» es el día que empieza al despertar.'] },
   { v: '1.27.6', puntos: ['Dictar encargos: en Pendientes toca «Dictar» y di algo como «Que Saúl pague la luz el viernes, 1,200». ARCAPAY llena el encargo con quién, qué, monto, fecha y hora.', 'Siempre lo revisas antes de guardarlo, y lo que dictas se entiende en tu teléfono, sin mandarlo a otro servidor.'] },
   { v: '1.27.5', puntos: ['Validar varios pagos a la vez: en la lista, toca «Validar varios», marca los que quieras o «Todos» y confirma. Al terminar puedes deshacerlo con un toque.', 'Mientras eliges, toca el clip de un pago para ver su comprobante sin salir de la lista. El aviso «por validar» de Inicio ya abre la lista lista para elegir.', 'En el detalle de un pago, «Validar y seguir» lo valida y te lleva al siguiente sin validar.', 'Pendientes tiene la pestaña «Hecho hoy» con los pagos, tareas y encargos que ya quedaron en el día; «Por hacer» muestra solo lo que falta.'] },
   { v: '1.27.4', puntos: ['Cuando ARCAPAY se actualiza, aquí te cuenta qué trae la versión nueva.', 'Puedes volver a verlo cuando quieras en Más › Novedades.'] },

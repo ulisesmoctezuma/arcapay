@@ -2812,7 +2812,7 @@ async function apiGuarda(accion, payload, o) {
     try { return await api(accion, await listo(), { envio: id, limite: ENVIOS.limite(fs.slice(0, n).reduce((t, f) => t + f.file.size, 0)) }); }
     catch (e) { if (!e.red) throw e; intentado = true; }
   }
-  try { await ENVIOS.agregar({ id, uid: S.user.id, accion, payload, archivos: fs, juntos: n, resumen: o.resumen, rev: o.rev, intentado }); }
+  try { await ENVIOS.agregar({ id, uid: S.user.id, accion, payload, archivos: fs, juntos: n, resumen: o.resumen, rev: o.rev, intentado, numerado: !!S.cat.envios }); }
   catch (e) { throw new Error(/quota/i.test((e && e.name) || '') ? 'No hay señal y a este teléfono no le queda espacio para guardarlo. Libera espacio o espera a tener señal; no cierres esta pantalla.' : 'No hay señal y no se pudo guardar en este teléfono. No cierres esta pantalla e inténtalo otra vez.'); }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* opcional */ }
   if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then((r) => r.sync && r.sync.register('arcapay-envios')).catch(() => {});
@@ -2831,7 +2831,7 @@ function pintarSalida() {
   const cls = ver ? 'mal' : esp ? 'esp' : sinSenal() ? 'sin' : '';
   el.hidden = !cls;
   if (!cls) { el.innerHTML = ''; return; }
-  const porEnviar = esp ? (SALIDA.mandando && !sinSenal() ? `Enviando ${plural(esp, 'captura')}…` : `${plural(esp, 'captura')} por enviar${sinSenal() ? ' · se mandan solas al volver la señal' : ''}`) : '';
+  const porEnviar = esp ? (SALIDA.mandando && !sinSenal() ? `Enviando ${plural(esp, 'captura')}…` : `${plural(esp, 'captura')} por enviar${sinSenal() ? (esp === 1 ? ' · se manda sola al volver la señal' : ' · se mandan solas al volver la señal') : ''}`) : '';
   const t = ver ? `${ver === 1 ? '1 captura necesita' : ver + ' capturas necesitan'} que la${ver === 1 ? '' : 's'} revises${porEnviar ? ' · ' + porEnviar : ''}` : porEnviar || 'Sin señal. Lo que registres se guarda en este teléfono y se manda después.';
   const html = `${ic(ver ? 'alert' : esp ? 'send' : 'nube')}<span>${esc(t)}</span>${l.length ? ic('chevR') : ''}`;
   if (el.dataset.t === t && el.className === 'salida ' + cls) return;

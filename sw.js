@@ -43,7 +43,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   // Las partes de app/ llevan su versión en la dirección: si está guardada, esa es.
-  if (/[?&]v=/.test(url.search)) { e.respondWith(caches.match(req).then((hit) => hit || fetch(req))); return; }
+  if (/[?&]v=/.test(url.search)) { e.respondWith(caches.open(CACHE).then((c) => c.match(req)).then((hit) => hit || caches.match(req)).then((hit) => hit || fetch(req))); return; }
   e.respondWith(caches.open(CACHE).then((c) => c.match(req)).then((hit) => {
     const red = fetch(req).then((r) => { if (r.ok) { const copia = r.clone(); caches.open(CACHE).then((c) => c.put(req, copia)); } return r; }).catch(() => hit || Response.error());
     return hit || red;

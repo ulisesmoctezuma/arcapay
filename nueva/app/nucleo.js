@@ -3105,7 +3105,7 @@ function renderShell() {
       ${can('registrador') ? `<button class="btn primary block" id="sideNew" style="margin-bottom:16px">${ic('plus')}Registrar gasto</button>` : ''}
       ${esSolicitante() ? `<a class="btn primary block" href="#/solicitud/nueva" style="margin-bottom:16px">${ic('send')}Solicitar pago</a>` : ''}
       <nav class="nav">${items.map(([k, h, i, l]) => `<a href="${h}" data-nav="${k}">${ic(i)}<span>${l}</span></a>`).join('')}</nav>
-      <div class="side-foot nav">${avisosTelOn() ? `<a href="#/mas" data-nav="mas">${ic('bell')}<span>Avisos en ${ESTE}</span></a>` : ''}<a href="#/password" data-nav="password">${ic('key')}<span>Contraseña</span></a><a href="#" data-logout>${ic('logout')}<span>Cerrar sesión</span></a></div></aside>
+      <div class="side-foot nav">${avisosTelOn() ? `<a href="#/mas" data-nav="mas">${ic('more')}<span>Más</span></a>` : ''}<a href="#/password" data-nav="password">${ic('key')}<span>Contraseña</span></a><a href="#" data-logout>${ic('logout')}<span>Cerrar sesión</span></a></div></aside>
     <main class="main"><a class="salida" id="salida" role="status" hidden></a><div id="view"></div></main>
     <nav class="tabbar">
       <a href="#/inicio" data-nav="inicio">${ic('home')}<span>Inicio</span></a>

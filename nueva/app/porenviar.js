@@ -21,7 +21,7 @@ async function vPorEnviar() {
   if (!ok()) return;
   const l = SALIDA.on() ? SALIDA.items : [], hay = l.some((e) => !['error', 'revisar'].includes(e.estado));
   view(`<a class="back" href="#/inicio">${ic('chevL')}Inicio</a>
-    <header class="ph"><div><h1>Por enviar</h1><p class="sub">Lo que registraste sin señal. Está guardado en este teléfono y todavía no lo ve nadie más.</p></div></header>
+    <header class="ph"><div><h1>Por enviar</h1><p class="sub">Lo que registraste sin señal. Está guardado en ${ESTE} y todavía no lo ve nadie más.</p></div></header>
     ${hay ? `<button type="button" class="btn primary block" id="bEnviar" style="margin-bottom:14px">${ic('send')}Enviar ahora</button>` : ''}
     <section class="card">${l.map(peItem).join('') || empty('Todo está enviado', 'check')}</section>
     ${l.length ? '<p class="hint">No borres los datos de Chrome ni desinstales la app mientras tengas capturas aquí: se perderían.</p>' : ''}`);
@@ -32,12 +32,12 @@ async function vPorEnviar() {
     if (!e) return;
     const a = b.dataset.a, nombre = (e.resumen && e.resumen.concepto) || 'esta captura';
     if (a === 'ver') { modalPorEnviar(e); return; }
-    if (a === 'quitar' && !(await confirmar('¿Quitar sin enviar?', e.gid ? `«${nombre}» ya quedó registrado; lo que se quita es el comprobante que falta subir.` : `«${nombre}» y sus comprobantes se borran de este teléfono y no llegan a ARCAPAY.`, 'Quitar', true))) return;
-    if (a === 'ya' && !(await confirmar('¿Ya está registrado?', `«${nombre}» se quita de este teléfono sin mandarlo otra vez.`, 'Sí, quitarlo'))) return;
+    if (a === 'quitar' && !(await confirmar('¿Quitar sin enviar?', e.gid ? `«${nombre}» ya quedó registrado; lo que se quita es el comprobante que falta subir.` : `«${nombre}» y sus comprobantes se borran de ${ESTE} y no llegan a ARCAPAY.`, 'Quitar', true))) return;
+    if (a === 'ya' && !(await confirmar('¿Ya está registrado?', `«${nombre}» se quita de ${ESTE} sin mandarlo otra vez.`, 'Sí, quitarlo'))) return;
     if (a === 'forzar' && !(await confirmar('¿Enviarlo de todos modos?', 'Si ya estaba registrado, quedará dos veces.', 'Enviarlo'))) return;
     $$('button', el).forEach((x) => { x.disabled = true; });
     try {
-      if (a === 'quitar' || a === 'ya') { await ENVIOS.quitar(e.id); toast('Quitado de este teléfono'); }
+      if (a === 'quitar' || a === 'ya') { await ENVIOS.quitar(e.id); toast('Quitado de ' + ESTE); }
       else { await ENVIOS.reintentar(e.id, a === 'forzar'); await SALIDA.refrescar(); await SALIDA.mandar(true); }
     } catch (er) { toast('No se pudo. Inténtalo otra vez.', 'err'); }
     if (ok()) router();

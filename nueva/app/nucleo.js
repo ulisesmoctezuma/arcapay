@@ -2782,7 +2782,7 @@ const SALIDA = {
     else { this.fallas = 0; this.prox = 0; }
     if (r === 'listo') this.sinRed = false;
     await this.refrescar();
-    if (yaMismo && r === 'red') toast('Todavía no hay señal. Lo tuyo sigue guardado en este teléfono.', 'err');
+    if (yaMismo && r === 'red') toast('Todavía no hay señal. Lo tuyo sigue guardado en ' + ESTE + '.', 'err');
   }
 };
 // La sesión se le deja a la cola (cifrada) para que sw.js pueda mandar lo pendiente con la app cerrada.
@@ -2813,7 +2813,7 @@ async function apiGuarda(accion, payload, o) {
     catch (e) { if (!e.red) throw e; intentado = true; }
   }
   try { await ENVIOS.agregar({ id, uid: S.user.id, accion, payload, archivos: fs, juntos: n, resumen: o.resumen, rev: o.rev, intentado, numerado: !!S.cat.envios }); }
-  catch (e) { throw new Error(/quota/i.test((e && e.name) || '') ? 'No hay señal y a este teléfono no le queda espacio para guardarlo. Libera espacio o espera a tener señal; no cierres esta pantalla.' : 'No hay señal y no se pudo guardar en este teléfono. No cierres esta pantalla e inténtalo otra vez.'); }
+  catch (e) { throw new Error(/quota/i.test((e && e.name) || '') ? 'No hay señal y a ' + ESTE + ' no le queda espacio para guardarlo. Libera espacio o espera a tener señal; no cierres esta pantalla.' : 'No hay señal y no se pudo guardar en ' + ESTE + '. No cierres esta pantalla e inténtalo otra vez.'); }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* opcional */ }
   if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then((r) => r.sync && r.sync.register('arcapay-envios')).catch(() => {});
   SALIDA.fallas = 0; SALIDA.prox = intentado ? Date.now() + 20000 : 0;
@@ -2822,7 +2822,9 @@ async function apiGuarda(accion, payload, o) {
 }
 // Avisos en el teléfono: se encienden solos cuando el servidor trae su clave pública.
 const avisosTelOn = () => !IS_GAS && !S.vista && !!(S.cat && S.cat.push && S.cat.push.clave);
-const GUARDADO_LOCAL = 'Guardado en este teléfono. Se manda solo cuando vuelva la señal.';
+// En la laptop no se dice «teléfono».
+const ESTE = matchMedia('(pointer: coarse)').matches ? 'este teléfono' : 'esta computadora';
+const GUARDADO_LOCAL = 'Guardado en ' + ESTE + '. Se manda solo cuando vuelva la señal.';
 const sinSenal = () => navigator.onLine === false || SALIDA.sinRed;
 function pintarSalida() {
   const el = $('#salida');
@@ -2832,7 +2834,7 @@ function pintarSalida() {
   el.hidden = !cls;
   if (!cls) { el.innerHTML = ''; return; }
   const porEnviar = esp ? (SALIDA.mandando && !sinSenal() ? `Enviando ${plural(esp, 'captura')}…` : `${plural(esp, 'captura')} por enviar${sinSenal() ? (esp === 1 ? ' · se manda sola al volver la señal' : ' · se mandan solas al volver la señal') : ''}`) : '';
-  const t = ver ? `${ver === 1 ? '1 captura necesita' : ver + ' capturas necesitan'} que la${ver === 1 ? '' : 's'} revises${porEnviar ? ' · ' + porEnviar : ''}` : porEnviar || 'Sin señal. Lo que registres se guarda en este teléfono y se manda después.';
+  const t = ver ? `${ver === 1 ? '1 captura necesita' : ver + ' capturas necesitan'} que la${ver === 1 ? '' : 's'} revises${porEnviar ? ' · ' + porEnviar : ''}` : porEnviar || 'Sin señal. Lo que registres se guarda en ' + ESTE + ' y se manda después.';
   const html = `${ic(ver ? 'alert' : esp ? 'send' : 'nube')}<span>${esc(t)}</span>${l.length ? ic('chevR') : ''}`;
   if (el.dataset.t === t && el.className === 'salida ' + cls) return;
   el.dataset.t = t; el.className = 'salida ' + cls; el.innerHTML = html;
@@ -3103,7 +3105,7 @@ function renderShell() {
       ${can('registrador') ? `<button class="btn primary block" id="sideNew" style="margin-bottom:16px">${ic('plus')}Registrar gasto</button>` : ''}
       ${esSolicitante() ? `<a class="btn primary block" href="#/solicitud/nueva" style="margin-bottom:16px">${ic('send')}Solicitar pago</a>` : ''}
       <nav class="nav">${items.map(([k, h, i, l]) => `<a href="${h}" data-nav="${k}">${ic(i)}<span>${l}</span></a>`).join('')}</nav>
-      <div class="side-foot nav"><a href="#/password" data-nav="password">${ic('key')}<span>Contraseña</span></a><a href="#" data-logout>${ic('logout')}<span>Cerrar sesión</span></a></div></aside>
+      <div class="side-foot nav">${avisosTelOn() ? `<a href="#/mas" data-nav="mas">${ic('bell')}<span>Avisos en ${ESTE}</span></a>` : ''}<a href="#/password" data-nav="password">${ic('key')}<span>Contraseña</span></a><a href="#" data-logout>${ic('logout')}<span>Cerrar sesión</span></a></div></aside>
     <main class="main"><a class="salida" id="salida" role="status" hidden></a><div id="view"></div></main>
     <nav class="tabbar">
       <a href="#/inicio" data-nav="inicio">${ic('home')}<span>Inicio</span></a>
@@ -3140,7 +3142,7 @@ document.addEventListener('click', async (ev) => {
   ev.preventDefault();
   if (S.vista) { salirVista(); return; }
   const n = SALIDA.on() ? SALIDA.items.length : 0;
-  if (n && !(await confirmar(`Tienes ${plural(n, 'captura')} por enviar`, 'Se quedan guardadas en este teléfono y se mandan cuando vuelvas a entrar con tu usuario.', 'Cerrar sesión'))) return;
+  if (n && !(await confirmar(`Tienes ${plural(n, 'captura')} por enviar`, 'Se quedan guardadas en ' + ESTE + ' y se mandan cuando vuelvas a entrar con tu usuario.', 'Cerrar sesión'))) return;
   if (avisosTelOn() && LS.get('cg_push')) await soltarAvisosTel().catch(() => {});
   try { await api('auth.logout'); } catch (e) {}
   logoutLocal();
@@ -3263,7 +3265,7 @@ function renderLogin(msg, auto) {
   });
   const lc = $('#lCon'); if (lc) lc.addEventListener('click', (e) => { e.preventDefault(); renderConectar(); });
   if (!IS_GAS && window.ENVIOS && ENVIOS.sirve()) ENVIOS.deOtros('').then((n) => {
-    if (n && f.isConnected) $('.err', f).insertAdjacentHTML('beforebegin', `<p class="salida esp">${ic('send')}<span>En este teléfono hay ${plural(n, 'captura')} por enviar. Se ${n === 1 ? 'manda' : 'mandan'} al entrar con el usuario que ${n === 1 ? 'la' : 'las'} hizo.</span></p>`);
+    if (n && f.isConnected) $('.err', f).insertAdjacentHTML('beforebegin', `<p class="salida esp">${ic('send')}<span>En ${ESTE} hay ${plural(n, 'captura')} por enviar. Se ${n === 1 ? 'manda' : 'mandan'} al entrar con el usuario que ${n === 1 ? 'la' : 'las'} hizo.</span></p>`);
   }).catch(() => {});
   montarGoogle();
   montarHuellaLogin(!!auto && !msg);

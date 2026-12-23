@@ -15,7 +15,7 @@ function vMas() {
       ${can('asistente') ? `<a class="li" href="#/admin">${ic('sliders')}<div class="li-main"><b>${can('admin') ? 'Administración' : 'Proveedores'}</b><small>${can('admin') ? 'Usuarios, áreas, cuentas y configuración' : 'Catálogo de proveedores'}</small></div>${ic('chevR', 'muted')}</a>` : ''}
       ${S.installEvt ? `<a class="li" href="#" id="lInst">${ic('phone')}<div class="li-main"><b>Instalar app</b><small>Ícono en tu pantalla de inicio</small></div></a>` : ''}
       <label class="li" for="swSon">${ic('sonido')}<div class="li-main"><b>Sonidos</b><small>Uno discreto al registrar un pago o guardar</small></div><input type="checkbox" id="swSon" class="switch" role="switch" ${sonidosOn() ? 'checked' : ''}></label>
-      ${avisosTelOn() ? `<label class="li" for="swAv">${ic('bell')}<div class="li-main"><b>Avisos en este teléfono</b><small id="avSub">Lo que vence y las pólizas por renovar, aunque la app esté cerrada</small></div><input type="checkbox" id="swAv" class="switch" role="switch" aria-describedby="avSub"></label>` : ''}
+      ${avisosTelOn() ? `<label class="li" for="swAv">${ic('bell')}<div class="li-main"><b>Avisos en ${ESTE}</b><small id="avSub">Lo que vence y las pólizas por renovar, aunque la app esté cerrada</small></div><input type="checkbox" id="swAv" class="switch" role="switch" aria-describedby="avSub"></label>` : ''}
       <a class="li" href="#" id="lNov">${ic('wand')}<div class="li-main"><b>Novedades</b><small>Lo que trae cada versión de ARCAPAY</small></div>${ic('chevR', 'muted')}</a>
       <a class="li" href="#/password">${ic('key')}<div class="li-main"><b>Cambiar contraseña</b></div>${ic('chevR', 'muted')}</a>
       <a class="li" href="#" data-logout>${ic('logout')}<div class="li-main"><b>Cerrar sesión</b></div></a>
@@ -204,8 +204,8 @@ function enlazarAvisosTel() {
     const quiere = sw.checked;
     sw.disabled = true;
     try {
-      if (quiere) { await encenderAvisosTel(); toastS('listo', 'Avisos encendidos en este teléfono'); await api('push.probar', { endpoint: PUSH.mio().endpoint }).catch(() => {}); }
-      else { await soltarAvisosTel(); toast('Avisos apagados en este teléfono'); }
+      if (quiere) { await encenderAvisosTel(); toastS('listo', 'Avisos encendidos en ' + ESTE); await api('push.probar', { endpoint: PUSH.mio().endpoint }).catch(() => {}); }
+      else { await soltarAvisosTel(); toast('Avisos apagados en ' + ESTE); }
     } catch (e) { sw.checked = !quiere; if (sub) sub.textContent = e.message; toast(e.message, 'err'); }
     sw.disabled = false;
   });
@@ -213,12 +213,12 @@ function enlazarAvisosTel() {
 function invitarAvisosTel() {
   const box = $('#invAvisos');
   if (!box || box.firstChild || !PUSH.sirve()) return;
-  box.innerHTML = `<div class="banner inv-h">${ic('bell')}<span><b>Recibe tus pendientes en este teléfono</b><small>Te avisa lo que vence, aunque la app esté cerrada.</small></span>
+  box.innerHTML = `<div class="banner inv-h">${ic('bell')}<span><b>Recibe tus pendientes en ${ESTE}</b><small>Te avisa lo que vence, aunque la app esté cerrada.</small></span>
     <button class="btn sm primary" id="bInvA">Activar</button><button class="icon-btn" id="bInvANo" aria-label="Ahora no">${ic('x')}</button></div>`;
   $('#bInvANo').addEventListener('click', () => { LS.set('cg_push_no_' + S.user.id, '1'); box.innerHTML = ''; });
   $('#bInvA').addEventListener('click', async (ev) => {
     const b = ev.currentTarget; b.disabled = true;
-    try { await encenderAvisosTel(); box.innerHTML = ''; toastS('listo', 'Avisos encendidos en este teléfono'); api('push.probar', { endpoint: PUSH.mio().endpoint }).catch(() => {}); }
+    try { await encenderAvisosTel(); box.innerHTML = ''; toastS('listo', 'Avisos encendidos en ' + ESTE); api('push.probar', { endpoint: PUSH.mio().endpoint }).catch(() => {}); }
     catch (e) { toast(e.message, 'err'); b.disabled = false; }
   });
 }

@@ -836,7 +836,7 @@ function modalNomina(x) {
   const fila = (p) => {
     const fuera = p.estado === 'fuera', pagado = p.estado === 'pagado', cola1 = !pagado && !fuera && !!SALIDA.de(x, p.b), puede = paga && !pagado && !fuera && !cola1;
     const sub = pagado ? `Pagado${+p.pagado !== +p.m ? ' ' + money(p.pagado, mon) : ''}${p.fecha && p.fecha !== today() ? ' el ' + fdate(p.fecha) : ''}`
-      : fuera ? 'No va esta vez' : cola1 ? 'Pagado en este teléfono, por enviar' : p.pago ? resumenCorto(p.pago) || 'Con datos para pagar' : 'Sin datos para pagar';
+      : fuera ? 'No va esta vez' : cola1 ? 'Pagado en ' + ESTE + ', por enviar' : p.pago ? resumenCorto(p.pago) || 'Con datos para pagar' : 'Sin datos para pagar';
     return `<li class="lst-v nm-p${p.estado ? ' e-' + p.estado : ''}${encarga ? ' con-va' : ''}" data-b="${esc(p.b)}">
       ${encarga ? `<label class="lst-va" title="Esta vez"><input type="checkbox" data-va ${fuera ? '' : 'checked'}${pagado ? ' disabled' : ''} aria-label="${esc(p.nombre)}: va esta vez"><span>Esta vez</span></label>` : ''}
       <span class="lst-f big" aria-hidden="true">${pagado ? ic('check') : `<b>${inicialNom(p.nombre)}</b>`}</span>

@@ -102,7 +102,7 @@
   if (raiz.top !== raiz) return;
   raiz.addEventListener('DOMContentLoaded', () => {
     const d = document.createElement('details');
-    d.id = 'simp'; d.style.cssText = 'position:fixed;left:6px;top:4px;z-index:999;background:#222;color:#fff;font:12px sans-serif;padding:4px 8px;border-radius:8px;max-width:94vw';
+    d.id = 'simp'; d.style.cssText = 'position:fixed;right:6px;top:4px;z-index:999;background:#222;color:#fff;font:12px sans-serif;padding:4px 8px;border-radius:8px;max-width:94vw';
     d.innerHTML = '<summary>Simulador</summary><p id="simt" style="margin:6px 0;white-space:pre-wrap"></p>' + [['ok', 'Con señal'], ['cortada', 'Cortar señal'], ['corte', 'Falla al mandar'], ['sinrespuesta', 'Perder respuesta']].map(([k, t]) => `<button data-r="${k}">${t}</button> `).join('') + '<br><button data-x="actual">Reiniciar servidor actual</button> <button data-x="nuevo">Reiniciar servidor nuevo</button> <button data-x="admin">Entrar admin</button> <button data-x="saul">Entrar saul</button> <button data-x="otro">Otro ya pagó la luz</button> <button data-x="ver">Ver estado</button>';
     document.body.appendChild(d);
     const ver = async () => { const e = (await lee('estado')) || {}, m = (e.gastos || []).filter((g) => !/muestra/.test(g.concepto)); const qs = raiz.ENVIOS ? (await raiz.ENVIOS.lista('u1')).concat(await raiz.ENVIOS.lista('u2')) : [];

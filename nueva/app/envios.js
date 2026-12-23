@@ -64,7 +64,7 @@
     const d = await abrir(), fs = [];
     for (const a of o.archivos || []) fs.push({ meta: { tipo_doc: a.tipo_doc, mime: a.mime, nombre: a.nombre, bytes: a.file.size }, c: await cifrar(await a.file.arrayBuffer()) });
     const e = { id: o.id || nuevoId(), uid: o.uid, t: Date.now(), accion: o.accion, payload: o.payload, resumen: o.resumen || {}, rev: o.rev || null, juntos: o.juntos || 0,
-      archivos: fs.map((x) => x.meta), estado: o.intentado ? 'duda' : 'espera', intento: o.intentado ? Date.now() : 0, intentos: o.intentado ? 1 : 0, paso: 0, gid: '', error: '' };
+      archivos: fs.map((x) => x.meta), estado: o.intentado ? 'duda' : 'espera', intento: o.intentado ? Date.now() : 0, intentos: o.intentado ? 1 : 0, numerado: !!o.numerado, paso: 0, gid: '', error: '' };
     const c = await cifrarJson(e);
     // Los datos y sus fotos entran juntos o no entra nada.
     await tx(d, ['q', 'f'], 'readwrite', (g) => { fs.forEach((x, i) => g('f').put(x.c, e.id + '/' + i)); g('q').put({ id: e.id, uid: e.uid, t: e.t, c }); });
@@ -168,7 +168,8 @@
           if (r.code === 401) return 'sesion';
           if (r.ok && r.data.estado === 'proceso') return 'red';
           if (r.ok && r.data.estado === 'hecho') hecho = { ok: true, data: r.data.data || {} };
-          else if (r.ok && r.data.estado === 'nada') { e.estado = 'espera'; }
+          // «nada» solo vale si el intento ya se hizo con número; si no, se comprueba en las listas.
+          else if (r.ok && r.data.estado === 'nada' && e.numerado) e.estado = 'espera';
         }
         if (!hecho && !e.forzar && (e.estado === 'duda' || (e.rev && e.rev.pend))) {
           const x = await yaLlego(s, e);
@@ -179,7 +180,7 @@
           const p = JSON.parse(JSON.stringify(e.payload)), n = e.juntos;
           let bytes = 0;
           if (n) { const l = []; for (let i = 0; i < n; i++) { l.push(await conDatos(e, i)); bytes += e.archivos[i].bytes; } if (p.gasto) p.gasto.archivos = l; else p.archivos = l; }
-          e.previo = e.estado; e.intento = Date.now();
+          e.previo = e.estado; e.intento = Date.now(); e.numerado = !!s.envios;
           await cerrar('enviando'); // queda escrito antes de mandarlo: si se cierra aquí, después se comprueba
           try { hecho = await llamar(s, e.accion, p, { envio: e.id }, limite(bytes)); }
           catch (er) { e.forzar = false; e.intentos++; await cerrar('duda'); return 'red'; } // pudo llegar aunque no haya respuesta

@@ -2,7 +2,7 @@ importScripts('./config.js');
 /* ARCAPAY — service worker: abre al instante, manda lo capturado sin señal, muestra los avisos y recibe archivos de "Compartir". */
 // La versión está en varios archivos y tiene que ser la misma: se cambia con «node herramientas/version.mjs 1.30.0».
 const VERSION = '1.29.0';
-const CACHE = 'cg-shell-v67';
+const CACHE = 'cg-shell-v68';
 const V = '?v=' + VERSION;
 importScripts('./app/envios.js' + V);
 const PARTES = ['estilos.css', 'envios.js', 'nucleo.js', 'pagar.js', 'captura.js', 'detalle.js', 'encargos.js', 'solicitudes.js', 'porenviar.js', 'mas.js', 'avisos.js', 'cobrar.js', 'porpagar.js', 'reportes.js', 'seguros.js', 'admin.js'];
@@ -44,7 +44,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   // Las partes de app/ llevan su versión en la dirección: si está guardada, esa es.
-  if (/[?&]v=/.test(url.search)) { e.respondWith(caches.match(req).then((hit) => hit || fetch(req))); return; }
+  if (/[?&]v=/.test(url.search)) { e.respondWith(caches.open(CACHE).then((c) => c.match(req)).then((hit) => hit || caches.match(req)).then((hit) => hit || fetch(req))); return; }
   e.respondWith(caches.open(CACHE).then((c) => c.match(req)).then((hit) => {
     const red = fetch(req).then((r) => { if (r.ok) { const copia = r.clone(); caches.open(CACHE).then((c) => c.put(req, copia)); } return r; }).catch(() => hit || Response.error());
     return hit || red;

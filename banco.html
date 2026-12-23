@@ -1,0 +1,10 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Medición</title><body style="font:16px sans-serif"><h1>Medición de apertura</h1><button id="b">Medir</button><pre id="o"></pre>
+<script>
+const o=document.getElementById('o'),med=a=>{a=a.slice().sort((x,y)=>x-y);return a[Math.floor(a.length/2)]};
+function una(dir){return new Promise(res=>{const f=document.createElement('iframe');f.style.cssText='width:390px;height:700px;border:0';const t0=performance.now();f.src=dir+'/index.html?m='+Math.random()+'#/inicio';document.body.appendChild(f);
+ const iv=setInterval(()=>{let w;try{w=f.contentWindow}catch(e){return}const T=w&&w.__cg&&w.__cg.TIEMPOS;if(T&&T.apertura){clearInterval(iv);const n=w.performance.getEntriesByType('navigation')[0]||{};const r=w.performance.getEntriesByType('resource');const p=(w.performance.getEntriesByName('first-contentful-paint')[0]||{}).startTime||0;const v={ap:T.apertura.ms,cache:T.apertura.cache,fcp:p};setTimeout(()=>{f.remove();res(v)},300)}if(performance.now()-t0>20000){clearInterval(iv);f.remove();res(null)}},5)})}
+document.getElementById('b').onclick=async()=>{localStorage.setItem('cg_token','tAdmin');localStorage.setItem('cg_uid','u1');localStorage.setItem('cg_rol','admin');localStorage.setItem('cg_novedades','1.29.0');const R={antes:[],nueva:[]};
+ for(const d of['antes','nueva']){await una(d);await new Promise(r=>setTimeout(r,4000));await una(d);await una(d)}
+ for(let i=0;i<15;i++)for(const d of(i%2?['antes','nueva']:['nueva','antes'])){const v=await una(d);if(v)R[d].push(v);o.textContent=`vuelta ${i+1}`}
+ o.textContent='LISTO\n'+Object.entries(R).map(([k,l])=>`${k}: primera pantalla mediana ${med(l.map(x=>x.ap))} ms (min ${Math.min(...l.map(x=>x.ap))}, max ${Math.max(...l.map(x=>x.ap))}) · primer dibujo ${Math.round(med(l.map(x=>x.fcp)))} ms · con lo guardado ${l.filter(x=>x.cache).length}/${l.length}`).join('\n')};
+</script>

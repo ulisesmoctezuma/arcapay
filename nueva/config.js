@@ -35,7 +35,7 @@
     const nuevoGasto = (g, arch) => { const x = Object.assign({ moneda: 'MXN', estatus: 'Pagado' }, g, { id: 'g' + (++e.n), creado_por: u.id, creado: ahora(), archivos: (arch || []).length, puede_editar: true }); delete x.data; x.archivos = (arch || []).length; e.gastos.unshift(x); guardarArch(e, x.id, arch); return x; };
     const avanza = (r) => { if (r.frecuencia === 'unica') { r.activo = false; return; } const d = { semanal: 7, quincenal: 15, mensual: 30 }[r.frecuencia] || 30; r.proxima = mas(d); r.dias = d; r.estado = 'ok'; if (r.nomina) r.nomina.forEach((n) => { n.estado = ''; }); };
     switch (q.action) {
-      case 'app.init': return ok({ version: e.nuevo ? '1.29.0' : '1.27.7', api: 26, envios: e.nuevo || undefined, push: e.nuevo ? { clave: raiz.SIM_CLAVE || 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8' } : undefined, user: u, huella: false,
+      case 'app.init': return ok({ version: e.nuevo ? '1.29.0' : '1.27.7', api: 26, envios: e.nuevo || undefined, push: e.nuevo ? { clave: raiz.SIM_CLAVE || 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8' } : undefined, user: u, huella: false, seguros: { ver: true },
         areas: [{ id: 'a1', nombre: 'Área Uno', color: '#1f5546', activo: true }, { id: 'a2', nombre: 'Área Dos', color: '#9a6212', activo: true }],
         proveedores: [{ id: 'p1', nombre: 'Proveedor Uno', activo: true }, { id: 'p2', nombre: 'Proveedor Dos', activo: true }], cuentas: [], categorias: [{ id: 'c1', nombre: 'Servicios', activo: true }, { id: 'c2', nombre: 'Nómina', activo: true }], usuarios: e.usuarios, contactos: [], productos: [], unidades: [],
         config: { moneda_def: 'MXN', url_app: '' }, monedas: ['MXN', 'USD'], tiposPago: ['Efectivo', 'Transferencia', 'Tarjeta'], tiposDoc: ['Comprobante de pago', 'Recibo o ticket', 'Factura PDF', 'Factura XML', 'Cotización', 'Firma de recibido'], estatus: ['Pagado', 'Pendiente'], frecuencias: ['unica', 'semanal', 'quincenal', 'mensual'] });
@@ -65,8 +65,8 @@
       case 'cobrar.list': return ok({ items: [], deudores: [], personas: [], total: {} });
       case 'config.get': return ok({ email_admin: 'admin@example.com', correo_pagos: 'si', hora_recordatorio: '8', cobrar_dias: '7', sesion_dias: '30', moneda_def: 'MXN', tipos_pago: 'Efectivo\nTransferencia', calendario: 'no', invitar_responsable: 'no', db_url: '#', carpeta_url: '#', encargados: '{}' });
       case 'users.list': return ok({ items: e.usuarios });
-      case 'seguros.list': return ok({ items: [], garantias: [], polizas: [] });
-      case 'recados.get': return ok({ recados: [], items: [] });
+      case 'seguros.list': return ok({ garantias: [], polizas: [{ clase: 'poliza', id: 'pol1', tipo: 'auto', nombre: 'Auto de muestra', aseguradora: 'Aseguradora', fin: mas(20), dias: 20 }] });
+      case 'recados.get': return ok({ v: 2, destinos: [{ id: 'u2', tipo: 'usuario', nombre: 'Saul Prueba', celular_wa: '' }], botones: [{ id: 'b1', para: 'u2', texto: 'Ya voy', icono: 'car', color: '' }], personas: [] });
       case 'avisos.list': return ok({ items: [] });
       case 'ticket.leer': return ok({ leido: false });
       default: return no(400, 'Acción desconocida: ' + q.action);

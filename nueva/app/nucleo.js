@@ -2831,7 +2831,7 @@ function pintarSalida() {
   const cls = ver ? 'mal' : esp ? 'esp' : sinSenal() ? 'sin' : '';
   el.hidden = !cls;
   if (!cls) { el.innerHTML = ''; return; }
-  const porEnviar = esp ? (SALIDA.mandando && !sinSenal() ? `Enviando ${plural(esp, 'captura')}…` : `${plural(esp, 'captura')} por enviar${sinSenal() ? ' · se mandan solas al volver la señal' : ''}`) : '';
+  const porEnviar = esp ? (SALIDA.mandando && !sinSenal() ? `Enviando ${plural(esp, 'captura')}…` : `${plural(esp, 'captura')} por enviar${sinSenal() ? (esp === 1 ? ' · se manda sola al volver la señal' : ' · se mandan solas al volver la señal') : ''}`) : '';
   const t = ver ? `${ver === 1 ? '1 captura necesita' : ver + ' capturas necesitan'} que la${ver === 1 ? '' : 's'} revises${porEnviar ? ' · ' + porEnviar : ''}` : porEnviar || 'Sin señal. Lo que registres se guarda en este teléfono y se manda después.';
   const html = `${ic(ver ? 'alert' : esp ? 'send' : 'nube')}<span>${esc(t)}</span>${l.length ? ic('chevR') : ''}`;
   if (el.dataset.t === t && el.className === 'salida ' + cls) return;

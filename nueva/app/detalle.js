@@ -1,6 +1,6 @@
 /* ARCAPAY: Detalle de un gasto, filtros y visor de archivos. */
 'use strict';
-trozo('detalle', '1.29.0');
+trozo('detalle', '1.30.0');
 const v1240 = () => !!S.cat && +(S.cat.api || 0) >= 24;
 function siguienteSinValidar(id) {
   const xs = [...VAL.items.values()], i = xs.findIndex((g) => String(g.id) === String(id));
@@ -65,6 +65,53 @@ function listaGastoCard(l) {
     </section>`;
 }
 
+const fechaMas = (f, n) => { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + n); return ymdOf(d); };
+/* Un pago registrado en el pendiente equivocado: se separa (o se elimina) y el pendiente vuelve a su fecha. */
+async function modalDeshacer(g, rec0) {
+  const b = busy('Abriendo…');
+  let rec, otros;
+  try {
+    const [x, l] = await Promise.all([api('rec.get', { id: rec0.id }), api('gastos.list', { recurrente_id: rec0.id, limit: 60, offset: 0 })]);
+    rec = Object.assign({}, rec0, x.rec); otros = (l.items || []).filter((y) => y.id !== g.id);
+  } finally { b.close(); }
+  const nom = esNomina(rec) ? rec.nomina || [] : [], mio = nom.find((p) => p.g === g.id && p.estado === 'pagado');
+  // Si después de este ya se pagó otra vez, la fecha del pendiente ya no depende de este pago.
+  const lim = nom.length ? fechaMas(g.fecha, rec.frecuencia === 'semanal' ? 3 : 7) : g.fecha;
+  const despues = !mio && (otros.some((y) => y.fecha > lim || (!nom.length && y.fecha === g.fecha && String(y.creado || '') > String(g.creado || ''))) || nom.some((p) => p.estado === 'pagado'));
+  const mueve = !mio && !despues;
+  const antes = !mueve ? '' : RECUERDA.leer('cg_fprev')[g.id] || (rec.frecuencia === 'unica' || !rec.proxima ? g.fecha : fechaPeriodo(rec.proxima, rec.frecuencia, -1) || g.fecha);
+  const nota = mio ? `La nómina sigue en curso: ${mio.nombre} vuelve a quedar por pagar.` : `Después de este ya hay otro pago de «${rec.nombre}», así que su fecha no se mueve.`;
+  modal({
+    title: 'Deshacer pago',
+    body: `<p class="pg-t"><b>${esc(g.concepto)}</b><br><small class="muted">${esc([sobreOculto(g) ? '' : money(g.monto, g.moneda), fdate(g.fecha), 'Registrado en «' + rec.nombre + '»'].filter(Boolean).join(' · '))}</small></p>
+      <fieldset class="dh"><legend>¿Qué pasó?</legend>
+        <label class="chk"><input type="radio" name="que" value="otra" checked><span><b>Sí se pagó, pero era otra cosa</b><small>Se queda en tus gastos y corriges qué fue.</small></span></label>
+        ${can('admin') ? '<label class="chk"><input type="radio" name="que" value="error"><span><b>No se pagó, fue un error</b><small>Se elimina de tus gastos.</small></span></label>' : ''}</fieldset>
+      ${mueve ? `<label class="fld"><span>«${esc(rec.nombre)}» regresa a pendientes para el</span><input type="date" name="fecha" value="${esc(antes)}"><small class="hint" data-dh-dia></small></label>
+        ${nom.length > 1 ? '<p class="hint">Vuelven a salir todas las personas. A quien sí le pagaste, quítale la palomita de <b>Esta vez</b>.</p>' : ''}` : `<p class="hint">${esc(nota)}</p>`}
+      <p class="err"></p>`,
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Continuar', cls: 'primary', onClick: async (el) => {
+      const fecha = mueve ? $('[name=fecha]', el).value : '';
+      if (mueve && !fecha) { $('[name=fecha]', el).focus(); throw new Error('Pon la fecha a la que regresa'); }
+      if ($('[name=que]:checked', el).value === 'otra') {
+        S.separar = { gid: g.id, rec: rec.id, nombre: rec.nombre, fecha, nom: mio ? mio.b : '', quien: mio ? mio.nombre : '' };
+        go(`#/gasto/${encodeURIComponent(g.id)}/editar?sep=1`);
+        return;
+      }
+      if (mio) await quitarDeNomina(rec.id, mio.b, mio.nombre);
+      await api('gastos.delete', { id: g.id });
+      S.recs = null; RECUERDA.poner('cg_fprev', g.id, '');
+      if (!fecha) toast('Pago eliminado');
+      go('#/gastos', true);
+      setTimeout(() => regresarPendiente(rec.id, rec.nombre, fecha), 300);
+    } }],
+    onMount: (el) => {
+      const f = $('[name=fecha]', el), ok = $('.modal-f .btn.primary', el), dia = () => { $('[data-dh-dia]', el).textContent = f.value ? `Es ${fechaDia(f.value)}. Revisa que sea el día que tenía.` : ''; };
+      if (f) { f.addEventListener('input', dia); dia(); }
+      $$('[name=que]', el).forEach((c) => c.addEventListener('change', () => { ok.textContent = c.value === 'error' ? 'Eliminar pago' : 'Continuar'; }));
+    }
+  });
+}
 async function vGasto(params) {
   const ok = guard();
   const id = params[0];
@@ -108,6 +155,7 @@ async function vGasto(params) {
       <div class="rb-nums"><div><span>Este pago</span><b>${money(g.monto, mon)}</b></div><div><span>A capital</span><b>${money(g.capital, mon)}</b></div><div><span>Intereses</span><b>${money(g.interes, mon)}</b></div></div>
       <p class="hint" style="margin:0">${+g.interes > 0 ? 'Solo los intereses cuentan como gasto; lo que va a capital es devolver lo que te prestaron.' : 'No cuenta como gasto: es devolver lo que te prestaron.'}${+g.interes > 0 && !truthy(g.interes_fijo) ? ' Los intereses se calcularon en proporción a lo pactado.' : ''}</p>
     </section>` : '';
+  const deshace = !!rec && !esTarea(rec) && can('asistente') && g.puede_editar && g.estatus === 'Pagado' && !g.cxp_id;
   const cxCard = cx && !esPrest(cx) ? `<section class="card" id="cxCard">
       <div class="card-h"><h3>Anticipo o pago parcial</h3>${verCx}</div>
       <p style="margin:0 0 10px" data-cx-falta>Es parte de <b>${esc(cx.concepto)}</b>.<br>${quedaCx}</p>
@@ -133,6 +181,7 @@ async function vGasto(params) {
         ${can('asistente') && g.estatus === 'Pagado' ? `<button class="btn sm" id="bCompartir">${ic('share')}Compartir</button>` : ''}
         ${can('registrador') && !sobreOculto(g) ? `<a class="btn sm" href="#/gasto/nuevo?dup=${esc(g.id)}">${ic('dup')}Duplicar</a>` : ''}
         ${segurosOn() && can('admin') && !sobreOculto(g) ? `<button class="btn sm" id="bGarantia">${ic('garantia')}Garantía</button>` : ''}
+        ${deshace ? `<button class="btn sm" id="bDeshacer">${ic('deshacer')}Deshacer pago</button>` : ''}
         ${can('admin') ? `<button class="btn sm ghost danger fin" id="bDel">${ic('trash')}Eliminar</button>` : ''}
       </div>
     </section>
@@ -183,6 +232,7 @@ async function vGasto(params) {
       go(otro ? '#/gasto/' + encodeURIComponent(otro.id) : '#/gastos?validado=no&estatus=Pagado');
     } catch (e) { toast(e.message, 'err'); bvs.disabled = false; if (bv) bv.disabled = false; }
   });
+  const bdh = $('#bDeshacer'); if (bdh) bdh.addEventListener('click', async () => { bdh.disabled = true; try { await modalDeshacer(g, rec); } catch (e) { toast(e.message, 'err'); } finally { bdh.disabled = false; } });
   const bd = $('#bDel');
   if (bd) bd.addEventListener('click', async () => {
     if (!(await confirmar('Eliminar registro', `Se quitará "${g.concepto}" de los listados y reportes. Los comprobantes se conservan en tu Drive y la acción queda en la bitácora.`, 'Eliminar', true))) return;

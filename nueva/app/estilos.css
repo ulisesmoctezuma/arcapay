@@ -1058,3 +1058,11 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 .pe-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:12px}
 .pe-fotos a{display:grid;place-items:center;aspect-ratio:3/4;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface2);color:var(--muted);font-size:13px;font-weight:600;text-align:center;text-decoration:none;padding:4px}
 .pe-fotos img{width:100%;height:100%;object-fit:cover}
+/* (1.30.0) Marcas sin señal, deshacer pago y dejar el día de siempre */
+.modal-wrap.solo{visibility:hidden}
+.lst-cola{display:flex;align-items:flex-start;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:13px;line-height:1.4}
+.lst-cola[hidden]{display:none}.lst-cola .ic{width:18px;height:18px;flex:none}.lst-cola.mal{background:var(--danger-soft);color:var(--danger)}
+.mo-op{border-top:1px solid var(--line);padding:14px 0 16px}.mo-op p{margin:0 0 10px;font-size:14px;line-height:1.4}.mo-op .btn{min-height:44px;white-space:normal}
+.dh{border:0;padding:0;margin:0 0 8px}.dh legend{font-size:13px;font-weight:600;padding:0;margin:0 0 8px}.dh .chk{min-height:44px;margin:0 0 6px}
+.sep-n{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:var(--warn-soft);color:var(--ink);font-size:14px;line-height:1.45}
+.sep-n p{margin:0}.sep-n .ic{width:20px;height:20px;flex:none;color:var(--warn)}

@@ -1,6 +1,6 @@
 /* ARCAPAY: Registrar un gasto: formulario, escáner, factura y firma de recibido. */
 'use strict';
-trozo('captura', '1.29.0');
+trozo('captura', '1.30.0');
 const FORMA_PAGO = { '01': 'Efectivo', '02': 'Cheque', '03': 'Transferencia', '04': 'Tarjeta de crédito', '28': 'Tarjeta de débito' };
 async function leerCfdi(file) {
   try {
@@ -320,6 +320,8 @@ async function vGastoForm(params, q) {
     const act = S.cat.contactos.filter((x) => x.activo), u0 = S.M.deu[ult.deudor];
     rbCheck = true; rbNombre = u0 && u0.activo ? u0.nombre : (act.length === 1 ? act[0].nombre : '');
   }
+  const sep = id && q.sep && S.separar && S.separar.gid === id ? S.separar : null; // «Deshacer pago»: era otra cosa
+  if (sep) g = Object.assign({}, g, { recurrente_id: '' });
   const pend = S.pend.splice(0);
   const recs = await recsP;
   if (!ok()) return;
@@ -334,6 +336,7 @@ async function vGastoForm(params, q) {
   const masAbierto = g.estatus !== 'Pagado' || truthy(g.factura) || g.uuid || g.notas || g.referencia || (g.recurrente_id && !q.rec) || (esAdm && g.cuenta_id);
   view(`<a class="back" href="${atras[0]}">${ic('chevL')}${atras[1]}</a>
     <header class="ph"><div><h1>${esc(titulo)}</h1>${g.recurrente_id && !id ? `<p class="sub">Al guardarlo como pagado se programa la siguiente fecha automáticamente.</p>` : ''}${g.solicitud_id && !id ? `<p class="sub">Adjunta el comprobante del pago. Al guardar, la solicitud queda como pagada y se avisa a quien la pidió.</p>` : ''}</div></header>
+    ${sep ? `<div class="sep-n" role="note">${ic('alert')}<p><b>Corrige qué fue este pago.</b> Cambia la descripción y lo que haga falta. Al guardar se separa de «${esc(sep.nombre)}»${sep.fecha ? `, que regresa a pendientes para el ${esc(fechaDia(sep.fecha))}` : ''}.</p></div>` : ''}
     <form id="fg" novalidate autocomplete="off"><div class="form-cols">
       <section class="card">
         <div class="card-h"><h3>Comprobantes</h3></div>
@@ -574,6 +577,7 @@ async function vGastoForm(params, q) {
     let res;
     try {
       if (v15() && !id) d.archivos = [];
+      if (sep && sep.nom) { await quitarDeNomina(sep.rec, sep.nom, sep.quien); sep.nom = ''; }
       if (id) res = await api('gastos.save', { gasto: d });
       else {
         const rc = d.recurrente_id ? recs.find((x) => x.id === d.recurrente_id) : null;
@@ -605,6 +609,7 @@ async function vGastoForm(params, q) {
     if (res.aviso) toast(res.aviso, 'err');
     if (res.efectivo) toast(fondoTxt(res.efectivo.saldo));
     go('#/gasto/' + gid, true);
+    if (sep) { S.separar = null; RECUERDA.poner('cg_fprev', gid, ''); setTimeout(() => regresarPendiente(sep.rec, sep.nombre, sep.fecha), 300); }
     if (res.avisar && can('admin')) avisarGasto(gid);
   });
 }

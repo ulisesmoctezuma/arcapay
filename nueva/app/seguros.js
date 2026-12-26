@@ -1,6 +1,6 @@
 /* ARCAPAY: Pólizas y garantías. */
 'use strict';
-trozo('seguros', '1.29.0');
+trozo('seguros', '1.30.0');
 const FORMAS_POL = { anual: 'Anual', semestral: 'Semestral', trimestral: 'Trimestral', mensual: 'Mensual' };
 const PAGOS_AL_ANO = { anual: 1, semestral: 2, trimestral: 4, mensual: 12 };
 const nomSeguro = (x) => (x.clase === 'poliza' ? x.nombre || x.aseguradora || 'Póliza' : x.articulo);

@@ -1,8 +1,8 @@
 importScripts('./config.js');
 /* ARCAPAY — service worker: abre al instante, manda lo capturado sin señal, muestra los avisos y recibe archivos de "Compartir". */
 // La versión está en varios archivos y tiene que ser la misma: se cambia con «node herramientas/version.mjs 1.30.0».
-const VERSION = '1.29.0';
-const CACHE = 'cg-shell-v66';
+const VERSION = '1.30.0';
+const CACHE = 'cg-shell-v67';
 const V = '?v=' + VERSION;
 importScripts('./app/envios.js' + V);
 const PARTES = ['estilos.css', 'envios.js', 'nucleo.js', 'pagar.js', 'captura.js', 'detalle.js', 'encargos.js', 'solicitudes.js', 'porenviar.js', 'mas.js', 'avisos.js', 'cobrar.js', 'porpagar.js', 'reportes.js', 'seguros.js', 'admin.js'];

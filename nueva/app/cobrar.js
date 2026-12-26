@@ -1,6 +1,6 @@
 /* ARCAPAY: Por cobrar. */
 'use strict';
-trozo('cobrar', '1.29.0');
+trozo('cobrar', '1.30.0');
 function modalCobro(ctx) {
   const porMon = {};
   ctx.items.forEach((x) => { const k = x.moneda || 'MXN'; (porMon[k] = porMon[k] || []).push(x); });

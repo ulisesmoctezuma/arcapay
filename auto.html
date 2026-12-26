@@ -10,7 +10,7 @@ async function abre(){if(f)f.remove();f=document.createElement('iframe');f.style
 const tx=s=>{const e=$(s);return e?e.textContent.replace(/\s+/g,' ').trim():''};
 const pon=(s,v)=>{const e=typeof s==='string'?$(s):s;e.value=v;e.dispatchEvent(new (W().Event)('input',{bubbles:true}));e.dispatchEvent(new (W().Event)('change',{bubbles:true}))};
 const ir=h=>{W().location.hash=h};
-const quien=(u)=>{localStorage.setItem('cg_token',u==='admin'?'tAdmin':'tSaul');localStorage.setItem('cg_uid',u==='admin'?'u1':'u2');localStorage.setItem('cg_rol',u==='admin'?'admin':'registrador');localStorage.setItem('cg_novedades','1.29.0')};
+const quien=(u)=>{localStorage.setItem('cg_token',u==='admin'?'tAdmin':'tSaul');localStorage.setItem('cg_uid',u==='admin'?'u1':'u2');localStorage.setItem('cg_rol',u==='admin'?'admin':'registrador');localStorage.setItem('cg_novedades','1.30.0')};
 const red=async v=>{await SIMU.pon('red',v);if(f&&W().SIMU)await W().SIMU.red(v)};
 const est=()=>SIMU.lee('estado');const mios=async()=>{const e=await est();return e.gastos.filter(g=>!/muestra/.test(g.concepto)).map(g=>({c:g.concepto,m:g.monto,f:e.archivos.filter(a=>a.gasto_id===g.id).length}))};
 let n=0,mal=0;const paso=async(t,fn)=>{try{const r=await fn();if(r===false)throw new Error('falso');n++;log('ok   '+t+(typeof r==='string'?' → '+r:''))}catch(e){mal++;log('MAL  '+t+': '+e.message+' | '+tx('#salida')+' | '+W().location.hash)}};

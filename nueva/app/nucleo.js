@@ -3436,12 +3436,17 @@ async function entrar() {
   await loadInit();
   marcarActividad();
   renderShell();
+  const guardado = SALIDA.refrescar();
   if (S.pend.length) { go('#/gasto/nuevo', true); return; }
   if (!location.hash || location.hash === '#' || location.hash === '#/') history.replaceState(null, '', '#/inicio');
+  // Lo guardado sin señal se lee antes de pintar los pendientes, para que ya salga marcado. Si tarda, no se espera.
+  let tarde = true;
+  await Promise.race([guardado.then(() => { tarde = false; }), sleep(400)]);
   router();
+  if (tarde) guardado.then(() => { if (SALIDA.todo().length && enLista() && !enUso()) router(); });
   if (LS.get(NOV_K) !== APP_VERSION) avisarNovedades();
   precargaPronto(1500);
-  SALIDA.refrescar().then(() => SALIDA.mandar());
+  guardado.then(() => SALIDA.mandar());
   setTimeout(cargarResto, 2500);
   if (avisosTelOn()) setTimeout(() => { if (S.user) revisarAvisosTel(); }, 6000);
 }

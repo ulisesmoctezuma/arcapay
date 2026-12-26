@@ -1,4 +1,4 @@
-<!DOCTYPE html><meta charset="utf-8"><title>Prueba automática</title><body style="font:14px sans-serif;margin:30px 8px 8px"><button id="b">Probar admin</button> <button id="b2">Probar lista</button><pre id="o" style="white-space:pre-wrap"></pre><div id="c" aria-hidden="true"></div>
+<!DOCTYPE html><meta charset="utf-8"><title>Prueba automática</title><body style="font:14px sans-serif;margin:30px 8px 8px"><button id="b">Probar admin</button> <button id="b2">Probar lista</button> <button id="v">Ver</button> <button id="va">Ver ancho</button><pre id="o" style="white-space:pre-wrap"></pre><div id="c" aria-hidden="true"></div>
 <script src="nueva/config.js"></script>
 <script>
 const o=document.getElementById('o'),c=document.getElementById('c');let f,errs=[];const log=t=>{o.textContent+=t+'\n'};
@@ -60,4 +60,17 @@ document.getElementById('b2').onclick=async()=>{o.textContent='';for(const srv o
  await paso('palomear y pagar sin señal: llega en orden y una vez',async()=>{await red('cortada');await toque('[data-compras="rec:r4"]');await hasta(()=>$('.modal-wrap [data-ver]'),'lista');m('pr4','ok');boton(/Registrar pago/).click();await hasta(()=>$('.modal-wrap [name=monto]'),'pagar');pon('.modal-wrap [name=monto]','450');boton(/Ya lo pagué/).click();await hasta(()=>$('.momento.local'),'guardado');await cierra();await red('ok');await espera(async()=>(await G()).some(g=>g.concepto==='Despensa'),'pago',40000);await zz(1500);igual((await G()).filter(g=>g.concepto==='Despensa').length,1,'pagos');const e=await est();const u=e.marcas.slice(-1)[0];igual(u[0]+u[2],'pr4'+mas(0),'marca antes de cerrar');igual(await lista(),'-,-,-,-,-','lista nueva limpia');await hasta(()=>$('#salida').hidden,'vacía',20000)});
  await paso('quien registra no ve «Deshacer pago»',async()=>{const g=(await G()).find(x=>x.concepto==='Despensa');ir('#/gasto/'+g.id);await hasta(()=>$('.det-amt'),'detalle');if($('#bDeshacer'))throw new Error('sale')});
  }log(errs.length?'ERRORES EN PÁGINA:\n'+errs.join('\n'):'sin errores en la página');log(`FIN: ${n} bien, ${mal} mal`)};
+
+const ver=async(ancho)=>{o.textContent='';c.style.cssText='display:flex;flex-wrap:wrap;gap:8px';quien('admin');await SIMU.pon('red','ok');await SIMU.pon('estado',SIM.inicial(false));localStorage.setItem('cg_rbparte','{"r5":"2/3"}');
+ const otra=async()=>{f=null;await abre();f.style.width=ancho?'1400px':'390px';f.style.height=ancho?'860px':'800px';await zz(300)};
+ if(f){f.remove();f=null}c.textContent='';
+ await otra();ir('#/pagos?ver=programados');await toque('[data-poner-monto="rec:r5"]');await hasta(()=>$('.modal-wrap [name=por_cobrar]'),'v');pon('.modal-wrap [name=monto]','900');
+ await otra();ir('#/inicio');await toque('[data-nomina="rec:r6"]');await toque('[data-nm-pagar]');await hasta(()=>$('.modal-wrap [name=monto]'),'pagar');boton(/Ya lo pagué/).click();await hasta(()=>$('.mo-op button'),'opción');
+ const g=(await G())[0];
+ await otra();ir('#/gasto/'+g.id);await toque('#bDeshacer');await hasta(()=>$('[name=que]'),'ventana');
+ await otra();ir('#/gasto/'+g.id);await toque('#bDeshacer');await hasta(()=>$('[name=que]'),'ventana');boton(/Continuar/).click();await hasta(()=>$('.sep-n')&&$('#fg'),'form');
+ await otra();ir('#/pagos?ver=programados');await toque('[data-edit-rec="r5"]');await hasta(()=>$('.modal-wrap [data-rb]'),'form');$('.modal-wrap [data-parte="2/3"]').click();$('.modal-wrap [data-rb]').scrollIntoView();
+ await otra();ir('#/inicio');await toque('[data-compras="rec:r4"]');await hasta(()=>$('.modal-wrap [data-ver]'),'lista');await red('cortada');$('.modal-wrap [data-p="pr1"] [data-m="ok"]').click();$('.modal-wrap [data-p="pr2"] [data-m="no"]').click();await zz(600);
+ await otra().catch(()=>{});ir('#/porenviar');await zz(800);log('listo')};
+document.getElementById('v').onclick=()=>ver(false).catch(e=>log('error '+e.message));document.getElementById('va').onclick=()=>ver(true).catch(e=>log('error '+e.message));
 </script>

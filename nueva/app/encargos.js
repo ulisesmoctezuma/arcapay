@@ -1684,10 +1684,15 @@ function modalMonto(x, alListo) {
         }
         RECUERDA.poner('cg_rbparte', x.id, rp.parte);
       }
-      if (falta) toast('El monto quedó guardado, pero no la parte que te reembolsan. Abre el pago con «Editar» y elígela ahí.', 'err');
-      else toast(r.avisado && quien ? `Monto guardado. Se le avisó a ${quien} ${porDonde(r)}` : rp.n > 0 && rp.n < monto ? `Monto guardado. ${deu} te reembolsa ${money(rp.n, x.moneda)}` : 'Monto guardado');
+      if (falta) {
+        const abierto = $('.modal-wrap [name=cobrar_nombre]'); // el formulario quedó a la vista con el motivo
+        toast('El monto quedó guardado, pero no la parte que te reembolsan. ' + (abierto ? 'Revísala aquí y guarda.' : 'Abre el pago con «Editar» y elígela ahí.'), 'err');
+        if (!abierto) router();
+        return;
+      }
+      toast(r.avisado && quien ? `Monto guardado. Se le avisó a ${quien} ${porDonde(r)}` : rp.n > 0 && rp.n < monto ? `Monto guardado. ${deu} te reembolsa ${money(rp.n, x.moneda)}` : 'Monto guardado');
       router();
-      if (alListo && !falta) setTimeout(() => alListo(Object.assign({}, x, { monto, por_cobrar: rp.n || 0 })), 0);
+      if (alListo) setTimeout(() => alListo(Object.assign({}, x, { monto, por_cobrar: rp.n || 0 })), 0);
     } }],
     onMount: (el) => {
       const f = $('[name=monto]', el);

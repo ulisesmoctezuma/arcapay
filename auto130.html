@@ -1,4 +1,4 @@
-<!DOCTYPE html><meta charset="utf-8"><title>Prueba automática</title><body style="font:14px sans-serif;margin:30px 8px 8px"><button id="b">Probar</button><pre id="o" style="white-space:pre-wrap"></pre><div id="c"></div>
+<!DOCTYPE html><meta charset="utf-8"><title>Prueba automática</title><body style="font:14px sans-serif;margin:30px 8px 8px"><button id="b">Probar</button><pre id="o" style="white-space:pre-wrap"></pre><div id="c" aria-hidden="true"></div>
 <script src="nueva/config.js"></script>
 <script>
 const o=document.getElementById('o'),c=document.getElementById('c');let f,errs=[];const log=t=>{o.textContent+=t+'\n'};
@@ -25,6 +25,7 @@ const G=async()=>(await est()).gastos.filter(g=>!/muestra/.test(g.concepto));
 const igual=(a,b,t)=>{if(a!==b)throw new Error(t+': '+a+' ≠ '+b)};
 const espera=async(fn,t,ms=15000)=>{const t0=Date.now();while(Date.now()-t0<ms){if(await fn())return;await zz(120)}throw new Error('no pasó: '+t)};
 const toque=async(s,t)=>{(await hasta(()=>$(s),t||s)).click()};
+const cont=()=>hasta(()=>/\b4 de 5/.test(tx('[data-k="rec:r4"]')),'contador 4 de 5');
 const cierra=async()=>{for(let i=0;i<6&&$('.momento, .modal-wrap');i++){const b=$('.momento [data-mo-listo]')||$('.modal-wrap [data-close]');if(b)b.click();await zz(150)}};
 const chk=(s,v)=>{const e=$(s);e.checked=v;e.dispatchEvent(new (W().Event)('change',{bubbles:true}))};
 document.getElementById('b').onclick=async()=>{o.textContent='';for(const srv of[false,true]){log('--- servidor '+(srv?'nuevo':'actual'));
@@ -44,16 +45,16 @@ document.getElementById('b').onclick=async()=>{o.textContent='';for(const srv of
  await paso('nómina a medias: si el servidor deja, la persona vuelve a quedar por pagar',async()=>{W().SIM_QUITA=1;const g=(await G()).find(x=>x.recurrente_id==='r3');await toque('#bDeshacer');await hasta(()=>$('[name=que][value=error]'),'ventana');chk('[name=que][value=error]',true);boton(/Eliminar pago/).click();await espera(async()=>!(await G()).some(x=>x.id===g.id),'eliminado');const r=await R('r3');igual(r.nomina.filter(p=>p.estado).length,0,'pagados');igual(r.proxima,mas(1),'fecha');await zz(500)});
  await paso('pago mensual adelantado: se deja el día de siempre',async()=>{await navigator.locks.request('sim',async()=>{const e=await est();const r=e.recs.find(x=>x.id==='r5');r.monto=500;r.por_cobrar='';r.proxima=mas(3);r.dias=3;await SIMU.pon('estado',e)});W().__cg.CM.invalidar();await abre();ir('#/pagos');await toque('[data-pagar="rec:r5"]');await hasta(()=>$('.modal-wrap [name=monto]'),'pagar');boton(/Ya lo pagué/).click();await hasta(()=>$('.mo-op button'),'opción',15000);$('.mo-op button').click();await hasta(()=>!$('.mo-op'),'guardado');const f=(await R('r5')).proxima;igual(f.slice(8),mas(3).slice(8),'mismo día del mes');await cierra();return f});
  // ---- Quien compra
- quien('saul');localStorage.setItem('cg_novedades','1.30.0');W().__cg.CM.invalidar();await abre();await zz(5000);
+ W().__cg.CM.invalidar();await zz(1500);f.remove();f=null;await zz(500);quien('saul');await abre();await zz(6000);
  const lista=async()=>(await R('r4')).lista.map(i=>i.estado||'-').join(',');
  const m=(p,q)=>$(`.modal-wrap [data-p="${p}"] [data-m="${q}"]`).click();
  await paso('con señal, la lista se palomea como siempre',async()=>{await toque('[data-compras="rec:r4"]');await hasta(()=>$('.modal-wrap [data-ver]'),'lista');m('pr1','ok');await espera(async()=>await lista()==='ok,-,-,-,-','servidor');await zz(400);if(!$('[data-cola]').hidden)throw new Error('aviso de más: '+tx('[data-cola]'));if(!$('#salida').hidden)throw new Error('franja');if((await W().ENVIOS.lista('u2')).length)throw new Error('quedó en cola')});
  await red('cortada');
- await paso('sin señal se sigue palomeando',async()=>{m('pr2','ok');m('pr3','no');m('pr4','ok');m('pr4','ok');m('pr5','ok');await hasta(()=>/4 marcas/.test(tx('[data-cola]')),'aviso');const t=tx('[data-cola]')+' | '+tx('[data-prog]');await cierra();await hasta(()=>/4\/5/.test(tx('[data-compras="rec:r4"]')),'contador '+tx('[data-compras="rec:r4"]'));return t+' | '+tx('#salida')});
- await paso('cerrar y abrir sin señal conserva lo palomeado',async()=>{await abre();await hasta(()=>/4\/5/.test(tx('[data-compras="rec:r4"]')),'contador');await toque('[data-compras="rec:r4"]');await hasta(()=>$('.modal-wrap [data-ver]'),'lista');const t=$$('.modal-wrap [data-p]').map(l=>l.className.match(/e-(\w+)/)?.[1]||'-').join(',');igual(t,'ok,ok,no,-,ok','estado');await cierra();return t});
+ await paso('sin señal se sigue palomeando',async()=>{m('pr2','ok');m('pr3','no');m('pr4','ok');m('pr4','ok');m('pr5','ok');await hasta(()=>/4 marcas/.test(tx('[data-cola]')),'aviso');const t=tx('[data-cola]')+' | '+tx('[data-prog]');await cierra();await cont();return t+' | '+tx('#salida')});
+ await paso('cerrar y abrir sin señal conserva lo palomeado',async()=>{await abre();await cont();await toque('[data-compras="rec:r4"]');await hasta(()=>$('.modal-wrap [data-ver]'),'lista');const t=$$('.modal-wrap [data-p]').map(l=>l.className.match(/e-(\w+)/)?.[1]||'-').join(',');igual(t,'ok,ok,no,-,ok','estado');await cierra();return t});
  await paso('«Por enviar» enseña una sola entrada por lista',async()=>{ir('#/porenviar');await hasta(()=>$('.pe'),'fila');igual($$('.pe').length,1,'filas');return tx('.pe')});
  await red('ok');
- await paso('vuelve la señal: la lista se manda sola',async()=>{ir('#/inicio');await espera(async()=>await lista()==='ok,ok,no,-,ok','servidor',40000);await hasta(()=>$('#salida').hidden,'franja vacía');await hasta(()=>/4\/5/.test(tx('[data-compras="rec:r4"]')),'contador')});
+ await paso('vuelve la señal: la lista se manda sola',async()=>{ir('#/inicio');await espera(async()=>await lista()==='ok,ok,no,-,ok','servidor',40000);await hasta(()=>$('#salida').hidden,'franja vacía');await cont()});
  await paso('palomear y pagar sin señal: llega en orden y una vez',async()=>{await red('cortada');await toque('[data-compras="rec:r4"]');await hasta(()=>$('.modal-wrap [data-ver]'),'lista');m('pr4','ok');boton(/Registrar pago/).click();await hasta(()=>$('.modal-wrap [name=monto]'),'pagar');pon('.modal-wrap [name=monto]','450');boton(/Ya lo pagué/).click();await hasta(()=>$('.momento.local'),'guardado');await cierra();await red('ok');await espera(async()=>(await G()).some(g=>g.concepto==='Despensa'),'pago',40000);await zz(1500);igual((await G()).filter(g=>g.concepto==='Despensa').length,1,'pagos');const e=await est();const u=e.marcas.slice(-1)[0];igual(u[0]+u[2],'pr4'+mas(0),'marca antes de cerrar');igual(await lista(),'-,-,-,-,-','lista nueva limpia');await hasta(()=>$('#salida').hidden,'vacía',20000)});
  await paso('quien registra no ve «Deshacer pago»',async()=>{const g=(await G()).find(x=>x.concepto==='Despensa');ir('#/gasto/'+g.id);await hasta(()=>$('.det-amt'),'detalle');if($('#bDeshacer'))throw new Error('sale')});
  }log(errs.length?'ERRORES EN PÁGINA:\n'+errs.join('\n'):'sin errores en la página');log(`FIN: ${n} bien, ${mal} mal`)};

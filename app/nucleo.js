@@ -1,6 +1,6 @@
 /* ARCAPAY: lo que se necesita para abrir. Lo demás está en su propio archivo y se carga al usarse. */
 'use strict';
-const APP_VERSION = '1.29.0';
+const APP_VERSION = '1.30.0';
 
 
 const API_APP = 26; // lo mínimo que esta pantalla le pide al servidor; lo nuevo (envíos y avisos) se enciende solo cuando el servidor lo tiene 
@@ -27,6 +27,7 @@ const MAX_BYTES = 20 * 1024 * 1024;
 
 
 const ICONS = {
+  deshacer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   nube: '<path d="M3 3l18 18"/><path d="M8.5 6.2A6 6 0 0 1 17.6 10 4 4 0 0 1 20.7 16.4"/><path d="M6.6 9A4.6 4.6 0 0 0 7 18h10"/>',
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
@@ -144,14 +145,44 @@ function parteReembolso(txt, monto) {
   if (mm) { parte = mm[1].replace(',', '.') + '%'; f = parseFloat(parte) / 100; }
   if (f === null) return { n: parseMonto(t), parte: '' };
   if (!(f > 0) || f > 1) return { n: 0, parte, mal: 'Escribe una parte de hasta 1 (por ejemplo 2/3) o un porcentaje de hasta 100%.' };
-  if (!(monto > 0)) return { n: 0, parte, mal: 'Escribe primero el monto para calcular la parte que te reembolsan.' };
+  if (!(monto > 0)) return { n: 0, parte, falta: true, mal: 'Escribe primero el monto para calcular la parte que te reembolsan.' };
   return { n: Math.round(monto * f * 100) / 100, parte };
 }
 
 const PARTES_RB = ['', '2/3', '1/2', '1/3'];
+// El servidor guarda cuánto te reembolsan, no la parte. Mientras falta el monto, la parte (2/3, 50%) se recuerda en este dispositivo.
+const RECUERDA = {
+  leer(caja) { try { return JSON.parse(LS.get(caja) || '{}') || {}; } catch (e) { return {}; } },
+  poner(caja, id, v) {
+    if (!id) return;
+    const o = this.leer(caja); delete o[id]; if (v) o[id] = v;
+    const k = Object.keys(o); k.slice(0, Math.max(0, k.length - 80)).forEach((x) => delete o[x]);
+    LS.set(caja, JSON.stringify(o));
+  }
+};
+const parteDe = (id) => (id && RECUERDA.leer('cg_rbparte')[id]) || '';
 
 const DIAS_SEM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const diaSem = (ymd) => { const d = ymd ? new Date(ymd + 'T12:00:00') : null; return d && !isNaN(d) ? d.getDay() : -1; };
+const MESES_FREC = { mensual: 1, bimestral: 2, trimestral: 3, semestral: 6, anual: 12 };
+// Misma fecha, uno o más periodos adelante o atrás. Vacío cuando no hay una sola respuesta (quincenas que no caen en 15 o fin de mes).
+function fechaPeriodo(f, frec, n) {
+  if (!f) return '';
+  if (frec === 'semanal') { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + 7 * n); return ymdOf(d); }
+  const [y, m, d] = f.split('-').map(Number), ult = (a, b) => new Date(a, b, 0).getDate();
+  if (frec === 'quincenal') {
+    const fin = d === ult(y, m);
+    if (d !== 15 && !fin) return '';
+    if (n > 0) return d === 15 ? ymdOf(new Date(y, m - 1, ult(y, m), 12)) : ymdOf(new Date(y, m, 15, 12));
+    return fin && d !== 15 ? ymdOf(new Date(y, m - 1, 15, 12)) : ymdOf(new Date(y, m - 1, 0, 12));
+  }
+  const k = MESES_FREC[frec];
+  if (!k) return '';
+  const t = new Date(y, m - 1 + k * n, 1, 12);
+  t.setDate(Math.min(d, ult(t.getFullYear(), t.getMonth() + 1)));
+  return ymdOf(t);
+}
+const fechaDia = (f) => (f ? `${DIAS_SEM[diaSem(f)]} ${fdate(f)}` : '');
 const freqTxt = (r) => (r && r.frecuencia === 'semanal' && diaSem(r.proxima || r.fecha) >= 0 ? 'Cada ' + DIAS_SEM[diaSem(r.proxima || r.fecha)] : (r && FREQ[r.frecuencia]) || '');
 const partesRb = () => `<div class="chips rb-partes" data-rb-partes role="group" aria-label="Parte que te reembolsan">${PARTES_RB.map((p) => `<button type="button" data-parte="${p}"><span>${p || 'Todo'}</span></button>`).join('')}</div>`;
 function enlazarPartesRb(caja, fp, alCambiar) {
@@ -215,7 +246,8 @@ function cargarResto() {
 }
 // Suplentes: cargan su archivo y siguen con la función de verdad.
 function leerCfdi(...a) { return perezosa('captura', 'leerCfdi', a); } function vGastoForm(...a) { return perezosa('captura', 'vGastoForm', a); } function firmaRecibido(...a) { return perezosa('captura', 'firmaRecibido', a); }
-function editarEncargo(...a) { return perezosa('encargos', 'editarEncargo', a); } function modalDictar(...a) { return perezosa('encargos', 'modalDictar', a); } function vEfectivo(...a) { return perezosa('encargos', 'vEfectivo', a); } function modalVuelo(...a) { return perezosa('encargos', 'modalVuelo', a); } function modalLista(...a) { return perezosa('encargos', 'modalLista', a); } function modalNomina(...a) { return perezosa('encargos', 'modalNomina', a); } function formPago(...a) { return perezosa('encargos', 'formPago', a); } function pedirMonto(...a) { return perezosa('encargos', 'pedirMonto', a); } function modalMonto(...a) { return perezosa('encargos', 'modalMonto', a); }
+function editarEncargo(...a) { return perezosa('encargos', 'editarEncargo', a); } function modalDictar(...a) { return perezosa('encargos', 'modalDictar', a); } function vEfectivo(...a) { return perezosa('encargos', 'vEfectivo', a); } function modalVuelo(...a) { return perezosa('encargos', 'modalVuelo', a); } function modalLista(...a) { return perezosa('encargos', 'modalLista', a); } function modalNomina(...a) { return perezosa('encargos', 'modalNomina', a); } function formPago(...a) { return perezosa('encargos', 'formPago', a); } function guardarEncargo(...a) { return perezosa('encargos', 'guardarEncargo', a); } function regresarPendiente(...a) { return perezosa('encargos', 'regresarPendiente', a); } function quitarDeNomina(...a) { return perezosa('encargos', 'quitarDeNomina', a); }
+function pedirMonto(...a) { return perezosa('encargos', 'pedirMonto', a); } function modalMonto(...a) { return perezosa('encargos', 'modalMonto', a); }
 function modalFiltros(...a) { return perezosa('detalle', 'modalFiltros', a); } function vGasto(...a) { return perezosa('detalle', 'vGasto', a); } function verArchivo(...a) { return perezosa('detalle', 'verArchivo', a); }
 function exportCsv(...a) { return perezosa('reportes', 'exportCsv', a); } function avisoProveedor(...a) { return perezosa('reportes', 'avisoProveedor', a); } function modalReporte(...a) { return perezosa('reportes', 'modalReporte', a); } function vReportes(...a) { return perezosa('reportes', 'vReportes', a); }
 function modalVerPago(...a) { return perezosa('pagar', 'modalVerPago', a); } function modalHecha(...a) { return perezosa('pagar', 'modalHecha', a); } function modalPagar(...a) { return perezosa('pagar', 'modalPagar', a); } function reciboDeGasto(...a) { return perezosa('pagar', 'reciboDeGasto', a); }
@@ -643,13 +675,14 @@ function modal(o) {
     if (antes && antes.isConnected && antes !== document.body && !$('#modal-root').lastElementChild) antes.focus({ preventScroll: true });
   };
   wrap.addEventListener('click', (ev) => { if (ev.target.closest('[data-close]')) close(); else if (ev.target === wrap) salirConCuidado(); });
+  const intento = (e) => wrap.dispatchEvent(new CustomEvent('intento', { detail: e }));
   $$('[data-act]', wrap).forEach((b) => b.addEventListener('click', async () => {
     const a = acts[+b.dataset.act];
     if (!a.onClick) return close();
     const old = b.innerHTML;
     b.disabled = true; b.innerHTML = '<span class="spin"></span>';
-    try { const r = await a.onClick(wrap, close); if (r !== false) close(); }
-    catch (e) { const er = $('.err', wrap); if (er) er.textContent = e.message; else toast(e.message, 'err'); }
+    try { const r = await a.onClick(wrap, close); intento(r === false ? new Error('No se guardó.') : null); if (r !== false) close(); }
+    catch (e) { const er = $('.err', wrap); if (er) er.textContent = e.message; else toast(e.message, 'err'); intento(e); }
     finally { if (b.isConnected) { b.disabled = false; b.innerHTML = old; } }
   }));
   if (o.onMount) o.onMount(wrap, close);
@@ -1230,6 +1263,7 @@ function leerEfe(sel, tipoPago, d) {
 const botonCola = () => `<a class="btn sm en-cola" href="#/porenviar">${ic('send')}Por enviar</a>`;
 function pendItem(x, ordenando) {
   const k = x.tipo + ':' + x.id;
+  if (x.lista) x.lista = SALIDA.conMarcas(x, x.lista);
   PEND.set(k, x);
   const tarea = esTarea(x), ct = conTarea(x), comoTarea = tarea || ct;
   const quien = x.encargado_id ? (x.encargado_id === S.user.id ? (verTotales() ? (comoTarea ? 'La haces tú' : 'Lo pagas tú') : '') : (comoTarea ? 'La hace ' : 'Lo paga ') + nomUser(x.encargado_id)) : (verTotales() ? 'Sin encargado' : '');
@@ -2297,15 +2331,15 @@ const rbEncOn = () => v153() && cobrarOn();
 
 function rbEncTxt(x, minus) {
   if (!rbEncOn() || !x || !x.cobrar_a) return '';
-  const n = nomDeu(x.cobrar_a) || 'otra persona', pc = +x.por_cobrar || 0;
-  return pc > 0 ? `${n} reembolsa ${money(pc, x.moneda)}` : `${minus ? 'lo' : 'Lo'} reembolsa ${n}`;
+  const n = nomDeu(x.cobrar_a) || 'otra persona', pc = +x.por_cobrar || 0, parte = +x.monto > 0 ? '' : parteDe(x.id);
+  return parte ? `${n} reembolsa ${parte}` : pc > 0 ? `${n} reembolsa ${money(pc, x.moneda)}` : `${minus ? 'lo' : 'Lo'} reembolsa ${n}`;
 }
 const rbEncMini = (x) => (rbEncTxt(x) ? `<span class="mini rb-mini">${ic('cobrar')}${esc(rbEncTxt(x, true))}</span>` : '');
 
 function cajaReembolso(r) {
   
   const id = r && r.cobrar_a ? r.cobrar_a : '';
-  const pc = id && +r.por_cobrar > 0 ? fmtMonto(r.por_cobrar) : '';
+  const pc = id && !(+r.monto > 0) && parteDe(r.id) ? parteDe(r.id) : id && +r.por_cobrar > 0 ? fmtMonto(r.por_cobrar) : '';
   return `<div class="rb-box" data-rb>
       <label class="chk"><input type="checkbox" name="reembolsable" ${id ? 'checked' : ''}><span><b>Me lo reembolsan</b><small>Se paga por alguien más y me lo van a pagar</small></span></label>
       <div data-rb-campos ${id ? '' : 'hidden'}>
@@ -2319,15 +2353,17 @@ function cajaReembolso(r) {
       </div></div>`;
 }
 
-function enlazarReembolso(el, r, leerMonto, moneda) {
+// sinMonto: el encargo se puede guardar aunque todavía no haya monto (la parte se calcula cuando se ponga).
+function enlazarReembolso(el, r, leerMonto, moneda, sinMonto) {
   const caja = $('[data-rb]', el);
   if (!caja) return null;
   const chk = $('[name=reembolsable]', caja), fn = $('[name=cobrar_nombre]', caja), fp = $('[name=por_cobrar]', caja);
   const id0 = r && r.cobrar_a && nomDeu(r.cobrar_a) ? r.cobrar_a : '';
   const pintar = () => {
     $('[data-rb-campos]', caja).hidden = !chk.checked;
-    const m = leerMonto(), mon = moneda();
-    $('[data-rb-hint]', caja).textContent = textoReembolso(m, parteReembolso(fp.value, m), mon, 'Cuando se registre el pago, pasa solo a «Por cobrar».', 'pago');
+    const m = leerMonto(), mon = moneda(), rp = parteReembolso(fp.value, m);
+    $('[data-rb-hint]', caja).textContent = rp.falta && sinMonto ? `Puedes guardarlo sin monto. Cuando lo pongas se calcula la parte (${rp.parte}).`
+      : textoReembolso(m, rp, mon, 'Cuando se registre el pago, pasa solo a «Por cobrar».', 'pago');
   };
   chk.addEventListener('change', () => { pintar(); if (chk.checked && !fn.value) fn.focus(); });
   fp.addEventListener('input', pintar);
@@ -2336,12 +2372,13 @@ function enlazarReembolso(el, r, leerMonto, moneda) {
   pintar();
   return {
     pintar,
+    parte: () => (chk.checked ? parteReembolso(fp.value, 1).parte : ''),
     leer: () => {
       const d = { cobrar_a: '' }; 
       if (!chk.checked) return d;
       const nombre = fn.value.trim(), m = leerMonto(), rp = parteReembolso(fp.value, m), pc = rp.n;
       if (!nombre) { fn.focus(); throw new Error('Escribe quién te lo va a reembolsar'); }
-      if (rp.mal) { fp.focus(); throw new Error(rp.mal); }
+      if (rp.mal && !(rp.falta && sinMonto)) { fp.focus(); throw new Error(rp.mal); }
       if (m > 0 && pc > m) { fp.focus(); throw new Error('Lo que te reembolsan no puede ser mayor al monto del pago'); }
       const hit = buscarDeudor(nombre);
       if (id0 && nombre.toLowerCase() === nomDeu(id0).toLowerCase()) d.cobrar_a = id0;
@@ -2758,21 +2795,40 @@ const CM = {
 /* ---------- Guardar sin señal ----------
    La cola vive en app/envios.js. Aquí se decide cuándo usarla, cuándo mandarla y cómo se ve. */
 const SALIDA = {
-  items: [], sinRed: false, mandando: false, prox: 0, fallas: 0,
+  items: [], marcas: [], curso: new Map(), red: Promise.resolve(), sinRed: false, mandando: false, prox: 0, fallas: 0,
   on() { return !IS_GAS && !S.vista && !!S.user && !!window.ENVIOS && ENVIOS.sirve(); },
   // Lo que ya se capturó de un pendiente y todavía no se manda (para no registrarlo dos veces).
   de(x, b) {
     if (!x || !this.on()) return null;
     return this.items.find((e) => { const p = e.rev && e.rev.pend; return p && p.tipo === x.tipo && p.id === x.id && (p.b || '') === (b || x.nominaB || ''); }) || null;
   },
+  // Lo palomeado de una lista que todavía no se manda.
+  marcasDe(id) { return this.marcas.filter((e) => e.marca.rec === id); },
+  conMarcas(x, lista) {
+    const m = this.on() ? this.marcasDe(x.id).filter((e) => e.estado !== 'error' && (e.marca.fecha || '') === (x.fecha || '')) : [];
+    return m.length ? lista.map((i) => { const e = m.find((y) => y.payload.p === i.p); return e ? Object.assign({}, i, { estado: e.payload.estado }) : i; }) : lista;
+  },
+  // En «Por enviar» cada lista cuenta como una sola captura, con todo lo que se palomeó.
+  listas() {
+    const g = new Map();
+    this.marcas.filter((e) => !this.curso.has(e.id)).forEach((e) => {
+      const k = e.marca.rec, o = g.get(k) || { id: 'lista:' + k, rec: k, lista: true, resumen: e.resumen, t: e.t, estado: 'espera', error: '', archivos: [], marcas: [] };
+      o.marcas.push(e); o.t = Math.min(o.t, e.t);
+      if (e.estado === 'error') { o.estado = 'error'; o.error = e.error; }
+      g.set(k, o);
+    });
+    return [...g.values()];
+  },
+  todo() { return this.on() ? this.items.concat(this.listas()).sort((a, b) => a.t - b.t) : []; },
   async refrescar() {
-    if (!this.on()) { this.items = []; pintarSalida(); return; }
+    if (!this.on()) { this.items = []; this.marcas = []; pintarSalida(); return; }
     const uid = S.user.id;
-    try { const l = await ENVIOS.lista(uid); if (S.user && S.user.id === uid) this.items = l; } catch (e) { /* sin guardado en este dispositivo */ }
+    try { const l = await ENVIOS.lista(uid); if (S.user && S.user.id === uid) { this.items = l.filter((e) => !e.marca); this.marcas = l.filter((e) => e.marca); } } catch (e) { /* sin guardado en este dispositivo */ }
     pintarSalida();
+    document.dispatchEvent(new Event('salida'));
   },
   async mandar(yaMismo) {
-    if (!this.on() || this.mandando || !this.items.some((e) => !['revisar', 'error'].includes(e.estado))) return;
+    if (!this.on() || this.mandando || !this.todo().some((e) => !['revisar', 'error'].includes(e.estado))) return;
     if (!yaMismo && Date.now() < this.prox) return;
     this.mandando = true; pintarSalida();
     let r = 'red';
@@ -2806,9 +2862,11 @@ async function apiGuarda(accion, payload, o) {
     return p;
   };
   if (!SALIDA.on()) return api(accion, await listo());
-  const id = ENVIOS.nuevoId();
+  const id = ENVIOS.nuevoId(), pend = o.rev && o.rev.pend, faltan = () => (pend && pend.tipo === 'rec' ? SALIDA.marcasDe(pend.id).filter((e) => e.estado !== 'error').length : 0);
   let intentado = false;
-  if (navigator.onLine !== false) {
+  // Primero sale lo palomeado de esa lista: al registrar el pago la lista se cierra.
+  if (navigator.onLine !== false && faltan()) { await ENVIOS.enviar().catch(() => {}); await SALIDA.refrescar(); }
+  if (navigator.onLine !== false && !faltan()) {
     try { return await api(accion, await listo(), { envio: id, limite: ENVIOS.limite(fs.slice(0, n).reduce((t, f) => t + f.file.size, 0)) }); }
     catch (e) { if (!e.red) throw e; intentado = true; }
   }
@@ -2820,6 +2878,28 @@ async function apiGuarda(accion, payload, o) {
   await SALIDA.refrescar();
   return { local: true };
 }
+/* Palomear una lista. Se guarda primero en el teléfono y luego se manda: si se va la señal o se cierra la app no se pierde.
+   Solo cuenta lo último que se marcó de cada producto, así que mandarlo dos veces no cambia nada. */
+async function marcaGuarda(x, p, estado) {
+  const manda = () => api('lista.marcar', { id: x.id, p, estado }, { limite: 15000 }); // con señal floja no se espera más: se manda después
+  if (!SALIDA.on()) return manda();
+  const cola = SALIDA.marcasDe(x.id).some((e) => !SALIDA.curso.has(e.id) && e.estado !== 'error');
+  let e;
+  try { e = await ENVIOS.marcar({ uid: S.user.id, rec: x.id, fecha: x.fecha || '', p, estado, resumen: { clase: 'Lista de compras', concepto: x.concepto, area_id: x.area_id } }); }
+  catch (er) { return manda(); }
+  if (!sinSenal() && !cola) {
+    const c = SALIDA.curso; c.set(e.id, (c.get(e.id) || 0) + 1);
+    const r = SALIDA.red.then(() => { if (sinSenal()) throw Object.assign(new Error('Sin señal'), { red: true }); return manda(); });
+    SALIDA.red = r.catch(() => {});
+    try { const d = await r; await ENVIOS.quitarMarca(e.id, e.v); return d; }
+    catch (er) { if (!er.red) { await ENVIOS.quitarMarca(e.id, e.v); throw er; } }
+    finally { const n = c.get(e.id) - 1; if (n > 0) c.set(e.id, n); else c.delete(e.id); }
+  }
+  if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then((r) => r.sync && r.sync.register('arcapay-envios')).catch(() => {});
+  await SALIDA.refrescar();
+  if (navigator.onLine !== false) SALIDA.mandar();
+  return { local: true };
+}
 // Avisos en el teléfono: se encienden solos cuando el servidor trae su clave pública.
 const avisosTelOn = () => !IS_GAS && !S.vista && !!(S.cat && S.cat.push && S.cat.push.clave);
 // En la laptop no se dice «teléfono».
@@ -2829,7 +2909,7 @@ const sinSenal = () => navigator.onLine === false || SALIDA.sinRed;
 function pintarSalida() {
   const el = $('#salida');
   if (!el) return;
-  const l = SALIDA.on() ? SALIDA.items : [], ver = l.filter((e) => e.estado === 'revisar' || e.estado === 'error').length, esp = l.length - ver;
+  const l = SALIDA.todo(), ver = l.filter((e) => e.estado === 'revisar' || e.estado === 'error').length, esp = l.length - ver;
   const cls = ver ? 'mal' : esp ? 'esp' : sinSenal() ? 'sin' : '';
   el.hidden = !cls;
   if (!cls) { el.innerHTML = ''; return; }
@@ -2848,11 +2928,12 @@ if (window.ENVIOS && ENVIOS.sirve() && !IS_GAS) {
       CM.marcarVieja(); S.recs = null;
       toastS('listo', `Se envió: ${(m.resumen && m.resumen.concepto) || 'tu captura'}`);
     }
+    if (m.tipo === 'cerrada' && m.uid === S.user.id) { CM.marcarVieja(); S.recs = null; toast(`«${m.resumen.concepto || 'La lista'}» ya se había cerrado: lo que marcaste sin señal ya no hizo falta.`); }
     clearTimeout(juntar);
     juntar = setTimeout(async () => {
-      const antes = SALIDA.items.length;
+      const antes = SALIDA.todo().length;
       await SALIDA.refrescar();
-      if (/^#\/porenviar/.test(location.hash) ? !$('.modal-wrap') : m.tipo === 'enviado' && SALIDA.items.length < antes && enLista() && !enUso()) { const y = window.scrollY; await router(); window.scrollTo(0, y); }
+      if (/^#\/porenviar/.test(location.hash) ? !$('.modal-wrap') : m.tipo === 'enviado' && SALIDA.todo().length < antes && enLista() && !enUso()) { const y = window.scrollY; await router(); window.scrollTo(0, y); }
     }, 250);
   });
   window.addEventListener('online', () => { SALIDA.sinRed = false; SALIDA.prox = 0; pintarSalida(); setTimeout(() => SALIDA.mandar(), 1500); });
@@ -3141,7 +3222,7 @@ document.addEventListener('click', async (ev) => {
   if (!lo) return;
   ev.preventDefault();
   if (S.vista) { salirVista(); return; }
-  const n = SALIDA.on() ? SALIDA.items.length : 0;
+  const n = SALIDA.todo().length;
   if (n && !(await confirmar(`Tienes ${plural(n, 'captura')} por enviar`, 'Se quedan guardadas en ' + ESTE + ' y se mandan cuando vuelvas a entrar con tu usuario.', 'Cerrar sesión'))) return;
   if (avisosTelOn() && LS.get('cg_push')) await soltarAvisosTel().catch(() => {});
   try { await api('auth.logout'); } catch (e) {}
@@ -3226,7 +3307,7 @@ document.addEventListener('visibilitychange', () => {
   loadInit().catch(() => {}).then(() => { if (S.nav === nav0 && !enUso()) router(); });
 });
 function logoutLocal() {
-  S.token = null; S.cat = null; S.user = null; LS.del('cg_token'); SALIDA.items = []; anotarSesion();
+  S.token = null; S.cat = null; S.user = null; LS.del('cg_token'); SALIDA.items = []; SALIDA.marcas = []; anotarSesion();
   CM.invalidar(); CM.confirmado = false; LS.del('cg_uid');
   const bl = $('.bloqueo'); if (bl) { bl.remove(); document.body.classList.remove('bloqueada'); }
   $$('.modal-wrap').forEach((x) => x.remove());
@@ -3355,12 +3436,17 @@ async function entrar() {
   await loadInit();
   marcarActividad();
   renderShell();
+  const guardado = SALIDA.refrescar();
   if (S.pend.length) { go('#/gasto/nuevo', true); return; }
   if (!location.hash || location.hash === '#' || location.hash === '#/') history.replaceState(null, '', '#/inicio');
+  // Lo guardado sin señal se lee antes de pintar los pendientes, para que ya salga marcado. Si tarda, no se espera.
+  let tarde = true;
+  await Promise.race([guardado.then(() => { tarde = false; }), sleep(400)]);
   router();
+  if (tarde) guardado.then(() => { if (SALIDA.todo().length && enLista() && !enUso()) router(); });
   if (LS.get(NOV_K) !== APP_VERSION) avisarNovedades();
   precargaPronto(1500);
-  SALIDA.refrescar().then(() => SALIDA.mandar());
+  guardado.then(() => SALIDA.mandar());
   setTimeout(cargarResto, 2500);
   if (avisosTelOn()) setTimeout(() => { if (S.user) revisarAvisosTel(); }, 6000);
 }

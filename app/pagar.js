@@ -1,6 +1,6 @@
 /* ARCAPAY: Pagar un pendiente, marcar una tarea y el recibo. */
 'use strict';
-trozo('pagar', '1.29.0');
+trozo('pagar', '1.30.0');
 async function modalVerPago(x) {
   let docs = [], pago = x.pago || null;
   if (x.archivos || x.pago === undefined) {
@@ -81,6 +81,17 @@ function modalHecha(x) {
   });
 }
 
+// Se pagó antes de tiempo y la siguiente fecha se recorrió: se ofrece dejar el día de siempre.
+function ofrecerDia(mo, x, r, pagado, alListo) {
+  const p = r && r.recurrente && r.recurrente.proxima, normal = fechaPeriodo(x.fecha, x.frecuencia, 1);
+  if (!p || !normal || !can('asistente') || !(pagado < x.fecha) || !(p < normal)) return;
+  mo.opcion(`Como lo adelantaste, el siguiente se recorrió al ${fechaDia(p)}.`, `Dejarlo el ${fechaDia(normal)}`, async () => {
+    const k = await guardarEncargo(x.id, { proxima: normal });
+    if (k.proxima !== normal) throw new Error(`Quedó para el ${fechaDia(k.proxima)}.`);
+    if (alListo) alListo(k);
+    return `Listo. El siguiente es el ${fechaDia(normal)}`;
+  });
+}
 async function modalPagar(x) {
   if (esTarea(x)) return modalHecha(x);
   if (yaCapturado(x)) return;
@@ -110,7 +121,7 @@ async function modalPagar(x) {
       ${listaResumen(x)}
       ${tope ? `<p class="tope-n" data-tope>${ic('billete')}<span>Presupuesto: hasta <b>${esc(money(tope, 'MXN'))}</b>. Anota cuánto fue o toma la foto del ticket y se llena solo.</span></p>` : ''}
       ${montoPend(x) ? '<p class="hint" data-pc-nota style="margin:0 0 12px;color:var(--warn)">El monto de esta vez no está puesto: lo que escribas aquí queda como el monto de este pago.</p>' : ''}
-      ${rbEncTxt(x) ? `<p class="hint" data-rb-nota style="margin:0 0 12px">${esc(rbEncTxt(x))}: al registrarlo queda en «Por cobrar».</p>` : ''}
+      ${rbEncTxt(x) ? `<p class="hint" data-rb-nota style="margin:0 0 12px">${esc(rbEncTxt(x))}: al registrarlo queda en «Por cobrar».${x.tipo === 'rec' && !x.nominaB && puedePonerMonto(x) ? ' <button type="button" class="link" data-rb-parte>Me reembolsan solo una parte</button>' : ''}</p>` : ''}
       ${pago ? `<details class="more pay-mas"><summary>${ic('copy')}<span>Datos para pagar${resumenCorto(pago) ? ' · ' + esc(resumenCorto(pago)) : ''}</span></summary>${bloquePago(pago, x, true)}</details>` : ''}
       ${docs.length ? `<div class="chips-row" style="margin-bottom:12px">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div>` : ''}
       ${sobre ? `<p class="sobre-n" data-sobre-nota>${ic('eyeoff')}Sobre cerrado</p><p class="hint" style="margin:0 0 14px">No hay que escribir el monto: solo confirma que ya lo entregaste.</p>`
@@ -160,18 +171,22 @@ async function modalPagar(x) {
         mo.ok(r, (r.recurrente ? `Listo, ya se le pagó a todos${r.recurrente.proxima ? '. La siguiente nómina es el ' + fdate(r.recurrente.proxima) : ''}` : `Listo. ${faltan === 1 ? 'Falta 1 persona' : faltan ? `Faltan ${faltan} personas` : 'Quedó registrado'}`)
           + (r.efectivo ? `. ${fondoTxt(r.efectivo.saldo)}` : ''));
         mo.alCerrar(() => { files.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); }); });
+        if (r.gasto) RECUERDA.poner('cg_fprev', r.gasto.id, x.fecha);
+        ofrecerDia(mo, x, r, v('fecha'));
         if (x.alNominar) x.alNominar(r);
         return;
       }
       mo.ok(r, (r.recurrente && r.recurrente.proxima ? `Listo. El siguiente es el ${fdate(r.recurrente.proxima)}${r.recurrente.por_confirmar ? ', con monto por confirmar' : ''}` : (sobre ? 'Listo, quedó registrada la entrega' : ct ? 'Listo, quedó hecha y pagada' : 'Listo, quedó registrado')) + (rbEncOn() && r.heredado ? `. Queda por cobrar a ${r.heredado.nombre}` : '')
         + (r.efectivo ? `. ${fondoTxt(r.efectivo.saldo)}` : ''));
+      if (r.gasto && x.tipo === 'rec') { RECUERDA.poner('cg_fprev', r.gasto.id, x.fecha); ofrecerDia(mo, x, r, v('fecha'), () => router()); }
       mo.alCerrar(() => {
         files.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
         if (r.avisar && can('admin')) avisarGasto(r.gasto.id);
       });
       router();
     } }],
-    onMount: (el) => {
+    onMount: (el, cerrar) => {
+      const bp = $('[data-rb-parte]', el); if (bp) bp.addEventListener('click', () => { cerrar(); modalMonto(x, modalPagar); });
       const fm = $('[name=monto]', el);
       if (fm) {
         fm.addEventListener('focus', () => fm.select());
@@ -273,6 +288,18 @@ function momentoPago(info) {
       sonar('pago');
       vibrar([18, 50, 26]); 
       $('[data-mo-listo]', w).focus();
+    },
+    // Una decisión más antes de cerrar. hacer() devuelve lo que se dice al terminar; si falla, se explica y todo queda como estaba.
+    opcion(texto, boton, hacer) {
+      const c = document.createElement('div');
+      c.className = 'mo-op';
+      c.innerHTML = `<p>${esc(texto)}</p><button type="button" class="btn block">${esc(boton)}</button>`;
+      $('.mo-acc', w).before(c);
+      $('button', c).addEventListener('click', async (ev) => {
+        const b = ev.currentTarget; b.disabled = true; b.innerHTML = '<span class="spin"></span> Guardando…';
+        try { $('.mo-est span', w).textContent = await hacer(); c.remove(); $('[data-mo-listo]', w).focus(); }
+        catch (e) { cerrar(); toast(`El pago sí quedó registrado, pero no se cambió la fecha. ${e.message}`, 'err'); }
+      });
     },
     // Sin señal: todavía no está pagado para los demás, así que no lleva el sello de «Pagado» ni recibo.
     guardado() {

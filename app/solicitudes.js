@@ -1,6 +1,6 @@
 /* ARCAPAY: Solicitudes de pago. */
 'use strict';
-trozo('solicitudes', '1.29.0');
+trozo('solicitudes', '1.30.0');
 function modalDatosBanco(p, alGuardar) {
   modal({
     title: 'Datos para pagar',

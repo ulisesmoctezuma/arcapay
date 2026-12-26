@@ -1,6 +1,6 @@
 /* ARCAPAY: Encargar pagos y tareas, listas de compras, nómina, dictado y asistente. */
 'use strict';
-trozo('encargos', '1.29.0');
+trozo('encargos', '1.30.0');
 const diasSemana = () => `<div class="dias-sem" data-dias hidden><div class="chips" role="group" aria-label="Día de la semana">${[1, 2, 3, 4, 5, 6, 0].map((i) => `<button type="button" data-dia="${i}" aria-pressed="false" aria-label="${DIAS_SEM[i]}"><span>${['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][i]}</span></button>`).join('')}</div><small class="hint" data-dias-tx></small></div>`;
 function enlazarDiasSemana(el) {
   const caja = $('[data-dias]', el), fr = $('[name=frecuencia]', el), fp = $('[name=proxima]', el);
@@ -36,7 +36,47 @@ const margenLista = () => { const n = Number(S.cat && S.cat.config ? S.cat.confi
 const calcPres = (aprox) => (aprox > 0 ? Math.ceil(Math.round(aprox * 100) * (100 + margenLista()) / 100000 - 1e-9) * 10 : 0);
 const estLista = (l) => { const va = vaLista(l); return { aprox: Math.round(va.reduce((a, i) => a + importeIt(i), 0) * 100) / 100, sin: va.filter((i) => !(+i.pr > 0)).length, n: va.length }; };
 
-function editarEncargo(r) { return esTarea(r) ? formTarea(r) : esNomina(r) ? formNomina(r) : formPago(r); }
+function editarEncargo(r, pre) { return esTarea(r) ? formTarea(r, pre) : esNomina(r) ? formNomina(r, pre) : formPago(r, pre); }
+/* Cambiar solo la fecha, el monto o la parte que reembolsan. Pasa por el mismo formulario de «Editar» para mandar exactamente lo mismo
+   que si lo hiciera la persona. Si no se puede guardar, el formulario se queda a la vista con el motivo. */
+async function guardarEncargo(id, cambios) {
+  const b = busy('Guardando…');
+  try {
+    const x = await api('rec.get', { id });
+    if (!x || !x.rec) throw new Error('No se encontró ese encargo.');
+    const r = Object.assign({}, await recPorId(id), x.rec);
+    await new Promise((res, rej) => { Promise.resolve(editarEncargo(r, { guardar: Object.assign({}, cambios, { fin: (e) => (e ? rej(e) : res()) }) })).catch(rej); });
+    S.recs = null;
+    return (await api('rec.get', { id })).rec;
+  } finally { b.close(); }
+}
+function guardarSolo(el, g) {
+  const q = (n) => $(`[name=${n}]`, el), pon = (n, v) => { const c = q(n); if (!c || v === undefined) return; c.value = v; c.dispatchEvent(new Event('input', { bubbles: true })); c.dispatchEvent(new Event('change', { bubbles: true })); };
+  el.classList.add('solo');
+  if (g.activo && q('activo')) q('activo').checked = true;
+  pon('proxima', g.proxima);
+  if (g.monto) pon('monto', fmtMonto(g.monto));
+  pon('por_cobrar', g.reembolso);
+  el.addEventListener('intento', (ev) => { el.classList.remove('solo'); g.fin(ev.detail); }, { once: true });
+  $('.modal-f .btn.primary', el).click();
+}
+// El pago ya se separó: su pendiente vuelve a la fecha en que estaba.
+async function regresarPendiente(id, nombre, fecha) {
+  if (!fecha) return;
+  try {
+    const r = await guardarEncargo(id, { proxima: fecha, activo: true });
+    if (r.proxima === fecha) toastS('listo', `Listo. «${nombre}» regresó a pendientes para el ${fechaDia(fecha)}`);
+    else toast(`El pago ya se separó, pero «${nombre}» quedó para el ${fechaDia(r.proxima)}. Edítalo para cambiar la fecha.`, 'err');
+    router();
+  } catch (e) { toast(`El pago ya se separó, pero falta la fecha de «${nombre}»: edítalo y ponle el ${fdate(fecha)}. ${e.message}`, 'err'); }
+}
+// Una nómina a medias tiene marcada a la persona como pagada. Si el servidor no deja quitarle la marca, no se toca nada.
+async function quitarDeNomina(id, b, nombre) {
+  let r = null;
+  try { r = await api('nomina.marcar', { id, b, estado: '' }); } catch (e) { if (e.red) throw e; }
+  const p = r && (r.nomina || []).find((y) => y.b === b);
+  if (!p || p.estado === 'pagado') throw new Error(`Esta nómina va a medias y todavía no se puede quitar el pago de ${nombre || 'esta persona'} desde aquí. No se cambió nada.`);
+}
 /* Dictar un encargo: se entiende aquí mismo, en el teléfono, sin mandar el texto a ningún servidor. Nada se guarda sin pasar por el formulario. */
 const DIC_SIN = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const DIC_DIAS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
@@ -676,7 +716,7 @@ function modalLista(x) {
   
   
   const encarga = v1140() && can('asistente');
-  let lista = (x.lista || []).map((i) => Object.assign({}, i)), cola = Promise.resolve();
+  let lista = SALIDA.conMarcas(x, x.lista || []).map((i) => Object.assign({}, i)), cola = Promise.resolve();
   
   const conPrecios = v1160() && !tarea;
   let info = x.presupuesto_info || null;
@@ -718,6 +758,7 @@ function modalLista(x) {
   const m = modal({
     title: x.concepto || 'Lista de compras',
     body: `<p class="lst-prog" data-prog role="status">${esc(prog())}</p>
+      <p class="lst-cola" data-cola role="status" hidden></p>
       ${conPrecios ? '<p class="lst-pres" data-pres hidden></p>' : ''}
       <ul class="lst-ver" data-ver>${lista.map(fila).join('')}</ul>
       ${encarga ? `<p class="hint">Quita la palomita de <b>Esta vez</b> a lo que no se necesita: a quien compra ya no le aparece. La próxima vez la lista vuelve completa.</p>` : ''}
@@ -734,6 +775,17 @@ function modalLista(x) {
     }
   });
   pintarPres();
+  // Qué pasa con lo que se palomea sin señal. Se actualiza solo cuando se va mandando.
+  const pintarCola = () => {
+    const el = $('[data-cola]', m.el);
+    if (!m.el.isConnected) { document.removeEventListener('salida', pintarCola); return; }
+    if (!puede || !SALIDA.on()) return;
+    const l = SALIDA.marcasDe(x.id).filter((e) => !SALIDA.curso.has(e.id)), mal = l.find((e) => e.estado === 'error');
+    el.hidden = !l.length && !sinSenal();
+    el.classList.toggle('mal', !!mal);
+    el.innerHTML = `${ic(mal ? 'alert' : 'nube')}<span>${mal ? `Algo no se pudo mandar: ${esc(mal.error)} Revísalo en «Por enviar».` : l.length ? `${plural(l.length, 'marca')} por enviar. ${l.length === 1 ? 'Se guardó en ' + ESTE + ' y se manda sola' : 'Se guardaron en ' + ESTE + ' y se mandan solas'} al volver la señal.` : 'Sin señal. Sigue marcando: se guarda en ' + ESTE + ' y se manda solo.'}</span>`;
+  };
+  document.addEventListener('salida', pintarCola); pintarCola();
   const ul = $('[data-ver]', m.el);
   cargarFotos(lista.filter((i) => i.foto).map((i) => i.p)).then(() => pintarFotos(ul));
   pintarFotos(ul);
@@ -749,10 +801,12 @@ function modalLista(x) {
     repintar(pid);
     if (nuevo === 'ok' && navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {  } }
     enVuelo++;
-    cola = cola.then(() => api('lista.marcar', { id: x.id, p: pid, estado: nuevo }).then((r) => {
+    const env = marcaGuarda(x, pid, nuevo).then((r) => {
       enVuelo--;
-      if (!enVuelo && r && Array.isArray(r.lista)) { lista = r.lista.map((i) => Object.assign({}, i)); if (r.presupuesto_info !== undefined) info = r.presupuesto_info; ul.innerHTML = lista.map(fila).join(''); pintarFotos(ul); $('[data-prog]', m.el).textContent = prog(); pintarPres(); }
-    }).catch((e) => { enVuelo--; const v = lista.find((i) => i.p === pid); if (v && v.estado === nuevo) { v.estado = antes; repintar(pid); } toast(e.message, 'err'); }));
+      if (r && r.local) return;
+      if (!enVuelo && r && Array.isArray(r.lista)) { lista = SALIDA.conMarcas(x, r.lista).map((i) => Object.assign({}, i)); if (r.presupuesto_info !== undefined) info = r.presupuesto_info; ul.innerHTML = lista.map(fila).join(''); pintarFotos(ul); $('[data-prog]', m.el).textContent = prog(); pintarPres(); }
+    }).catch((e) => { enVuelo--; const v = lista.find((i) => i.p === pid); if (v && v.estado === nuevo) { v.estado = antes; repintar(pid); } toast(e.message, 'err'); });
+    cola = Promise.all([cola, env]);
   };
   ul.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-m]');
@@ -1027,6 +1081,7 @@ async function formNomina(r, pre) {
       LS.set('cg_ult', JSON.stringify(Object.assign({}, ult, { encargado: d.responsable_id })));
       if (gente.some((p) => !p.b || p.banca || p.telCambio)) await loadInit().catch(() => {});
       S.recs = null;
+      if (pre && pre.guardar) return;
       toastS('listo', nuevo && d.responsable_id && d.responsable_id !== S.user.id ? `Encargada a ${nomUser(d.responsable_id)}` : res.rec && res.rec.proxima && res.rec.proxima !== d.proxima ? `Guardada. La siguiente es el ${fdate(res.rec.proxima)}` : 'Guardada');
       router();
     } }].filter(Boolean),
@@ -1092,6 +1147,7 @@ async function formNomina(r, pre) {
       if (q('efectivo_de')) { q('efectivo_de').addEventListener('change', pintarEfe); q('responsable_id').addEventListener('change', pintarEfe); }
       enlazarArea(el, pintarSelects);
       el.addEventListener('input', () => { $('.err', el).textContent = ''; });
+      if (pre && pre.guardar) guardarSolo(el, pre.guardar);
     }
   });
 }
@@ -1288,6 +1344,8 @@ async function formPago(r, pre) {
       LS.set('cg_ult', JSON.stringify(Object.assign({}, ult, { encargado: d.responsable_id })));
       if ((!hit && pn) || otraPersona || datosBanco || d.cobrar_nombre) await loadInit().catch(() => {});
       S.recs = null;
+      if (rb && !tope) RECUERDA.poner('cg_rbparte', res.rec.id, rb.parte());
+      if (pre && pre.guardar) return;
       toastS('listo', fallos ? 'Guardado, pero faltó subir un documento' : nuevo && d.responsable_id && d.responsable_id !== S.user.id ? `${ct ? 'Encargada' : 'Encargado'} a ${nomUser(d.responsable_id)}` : ct ? 'Guardada' : 'Guardado');
       router();
     } }].filter(Boolean),
@@ -1462,7 +1520,7 @@ async function formPago(r, pre) {
       }
       const cajaBanco = $('#pgBanco', el);
       if (cajaBanco) banco = enlazarProvBanco(q('proveedor_nombre'), cajaBanco);
-      rb = enlazarReembolso(el, r, () => parseMonto(fm.value), () => q('moneda').value);
+      rb = enlazarReembolso(el, r, () => parseMonto(fm.value), () => q('moneda').value, true);
       if (rb) { fm.addEventListener('input', rb.pintar); q('moneda').addEventListener('change', rb.pintar); }
       
       const cajaMv = $('[data-mv]', el);
@@ -1481,6 +1539,7 @@ async function formPago(r, pre) {
       }
       el.addEventListener('input', () => { $('.err', el).textContent = ''; });
       $$('[data-doc]', el).forEach((b) => b.addEventListener('click', () => verArchivo(docs.find((a) => a.id === b.dataset.doc), { puede_editar: can('asistente') }, () => b.remove())));
+      if (pre && pre.guardar) guardarSolo(el, pre.guardar);
     }
   });
 }
@@ -1554,6 +1613,7 @@ async function formTarea(r, pre) {
       nuevosDocs.forEach((f) => { if (f.url) URL.revokeObjectURL(f.url); });
       LS.set('cg_ult', JSON.stringify(Object.assign({}, ult, { encargado: d.responsable_id })));
       S.recs = null;
+      if (pre && pre.guardar) return;
       toastS('listo', fallos ? 'Guardada, pero faltó subir un documento' : nuevo && d.responsable_id && d.responsable_id !== S.user.id ? `Encargada a ${nomUser(d.responsable_id)}` : 'Guardada');
       router();
     } }].filter(Boolean),
@@ -1575,6 +1635,7 @@ async function formTarea(r, pre) {
       enlazarAdjuntos(el, $('#pgNuevos', el), nuevosDocs);
       el.addEventListener('input', () => { $('.err', el).textContent = ''; });
       $$('[data-doc]', el).forEach((b) => b.addEventListener('click', () => verArchivo(docs.find((a) => a.id === b.dataset.doc), { puede_editar: can('asistente') }, () => b.remove())));
+      if (pre && pre.guardar) guardarSolo(el, pre.guardar);
     }
   });
 }
@@ -1593,26 +1654,55 @@ async function pedirMonto(x, boton) {
   router();
 }
 
-function modalMonto(x) {
+// alListo: a dónde seguir (por ejemplo, a registrar el pago) con el monto ya puesto.
+function modalMonto(x, alListo) {
   const quien = x.encargado_id && x.encargado_id !== S.user.id ? nomUser(x.encargado_id) : '';
+  const conRb = rbEncOn() && !!x.cobrar_a, deu = conRb ? nomDeu(x.cobrar_a) || 'otra persona' : '', antes = +x.por_cobrar > 0;
   modal({
     title: 'Poner monto',
     body: `<p class="pg-t"><b>${esc(x.concepto)}</b><br><small class="muted">${esc([nomArea(x.area_id), x.fecha ? fdate(x.fecha) : '', quien ? 'Lo paga ' + quien : ''].filter(Boolean).join(' · '))}</small></p>
       <label class="fld"><span>Monto de esta vez *</span><div class="money-in"><input name="monto" inputmode="decimal" autocomplete="off" placeholder="0.00"><select name="moneda" disabled><option>${esc(x.moneda || 'MXN')}</option></select></div></label>
+      ${conRb ? `<div class="rb-box"><label class="fld"><span>¿Cuánto te reembolsa ${esc(deu)}?</span><input name="por_cobrar" inputmode="decimal" autocomplete="off" placeholder="Todo" value="${esc(parteDe(x.id) || (antes ? fmtMonto(x.por_cobrar) : ''))}"></label>
+        ${partesRb()}<p class="hint" data-rb-hint></p></div>` : ''}
       <p class="hint" style="margin:0 0 4px">Después de este pago vuelve a quedar por confirmar.</p>
       <p class="err"></p>`,
     actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: 'Guardar monto', cls: 'primary', onClick: async (el) => {
       const f = $('[name=monto]', el), monto = parseMonto(f.value);
       if (!(monto > 0)) { f.focus(); throw new Error('Escribe el monto de esta vez'); }
+      const fp = $('[name=por_cobrar]', el), rp = fp ? parteReembolso(fp.value, monto) : { n: 0, parte: '' };
+      if (rp.mal) { fp.focus(); throw new Error(rp.mal); }
+      if (rp.n > monto) { fp.focus(); throw new Error('Lo que te reembolsan no puede ser mayor al monto del pago'); }
       const r = await api('rec.monto', { id: x.id, monto });
       S.recs = null;
-      toast(r.avisado && quien ? `Monto guardado. Se le avisó a ${quien} ${porDonde(r)}` : 'Monto guardado');
+      let falta = false;
+      if (conRb) {
+        if (rp.n > 0 || antes) {
+          try {
+            const k = await guardarEncargo(x.id, { monto, reembolso: rp.n > 0 ? fmtMonto(rp.n) : '' }), pc = +k.por_cobrar || 0;
+            falta = Math.abs((pc || monto) - (rp.n || monto)) > 0.004;
+          } catch (e) { falta = true; }
+        }
+        RECUERDA.poner('cg_rbparte', x.id, rp.parte);
+      }
+      if (falta) {
+        const abierto = $('.modal-wrap [name=cobrar_nombre]'); // el formulario quedó a la vista con el motivo
+        toast('El monto quedó guardado, pero no la parte que te reembolsan. ' + (abierto ? 'Revísala aquí y guarda.' : 'Abre el pago con «Editar» y elígela ahí.'), 'err');
+        if (!abierto) router();
+        return;
+      }
+      toast(r.avisado && quien ? `Monto guardado. Se le avisó a ${quien} ${porDonde(r)}` : rp.n > 0 && rp.n < monto ? `Monto guardado. ${deu} te reembolsa ${money(rp.n, x.moneda)}` : 'Monto guardado');
       router();
+      if (alListo) setTimeout(() => alListo(Object.assign({}, x, { monto, por_cobrar: rp.n || 0 })), 0);
     } }],
     onMount: (el) => {
       const f = $('[name=monto]', el);
       f.addEventListener('blur', () => { const n = parseMonto(f.value); f.value = n ? fmtMonto(n) : ''; });
       f.addEventListener('input', () => { $('.err', el).textContent = ''; });
+      const fp = $('[name=por_cobrar]', el);
+      if (fp) {
+        const pintar = () => { const m = parseMonto(f.value), rp = parteReembolso(fp.value, m); $('.err', el).textContent = ''; $('[data-rb-hint]', el).textContent = rp.falta ? `Se calcula al escribir el monto (${rp.parte}).` : textoReembolso(m, rp, x.moneda, `${deu} te reembolsa todo.`, 'pago'); };
+        f.addEventListener('input', pintar); fp.addEventListener('input', pintar); enlazarPartesRb(el, fp, pintar); pintar();
+      }
       f.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); $('.modal-f .btn.primary', el).click(); } });
       setTimeout(() => f.focus(), 80);
     }

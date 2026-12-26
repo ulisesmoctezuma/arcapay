@@ -1,6 +1,6 @@
 /* ARCAPAY: Más: novedades, contraseña, huella y velocidad. */
 'use strict';
-trozo('mas', '1.29.0');
+trozo('mas', '1.30.0');
 function vMas() {
   view(`<header class="ph"><div><h1>Más</h1><p class="sub">${esc(S.user.nombre)} · ${esc(ROL[S.user.rol][0])}</p></div></header>
     <section class="card" style="padding:4px 12px">
@@ -121,6 +121,7 @@ function seccionVelocidad() {
 }
 /* Novedades: se muestran una vez por versión, la primera vez que se abre la versión nueva. La más nueva va primero. */
 const NOVEDADES = [
+  { v: '1.30.0', puntos: ['Las listas de compras se palomean sin señal: lo que marques se guarda y se manda solo.', 'Al poner el monto eliges ahí mismo la parte que te reembolsan (2/3, la mitad…), y puedes cambiar la fecha de un pago aunque todavía no sepas el monto.', 'Si adelantas un pago y la siguiente fecha se recorre, un botón la deja en el día de siempre.', '«Deshacer pago», en el detalle: separa un pago registrado donde no era y regresa el pendiente a su fecha.'] },
   { v: '1.29.0', puntos: ['Ya puedes registrar sin señal: gastos, pagos, tareas hechas y solicitudes se guardan en tu teléfono con sus fotos y se mandan solos al volver la señal.', 'Arriba de la pantalla ves lo que falta por enviar. Tócalo para revisarlo o mandarlo en ese momento.', 'La app abre más rápido: carga primero lo que usas y lo demás después.'] },
   { v: '1.28.0', si: () => v1280(), puntos: ['En Pendientes, «Asistente» abre un chat con Claude: escribe o habla, y si te falta decir el día, el monto o quién lo hace, te lo pregunta.', 'También le puedes pedir «en la despensa de hoy agrega leche y huevo»: abre esa lista con los productos ya puestos para que la guardes.', 'Nada se guarda desde el chat: cada encargo lo revisas en el formulario de siempre.'] },
   { v: '1.27.7', puntos: ['El dictado entiende mejor: «Registra una tarea para Saúl…», «y que la guarde», «a cualquier hora», «anótalo en Hogar» o «para mí» ya se acomodan solos y la descripción queda limpia.', 'Si dictas de madrugada, «mañana» es el día que empieza al despertar.'] },

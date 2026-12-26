@@ -1,6 +1,6 @@
 /* ARCAPAY: Avisos por WhatsApp. */
 'use strict';
-trozo('avisos', '1.29.0');
+trozo('avisos', '1.30.0');
 const COMPARTE_DEF = '{saludo}. Comparto el comprobante del pago de {descripcion} por {monto}, hecho el {fecha}.';
 const COMPARTE_SIN = '{saludo}. Ya quedó el pago de {descripcion} por {monto}, hecho el {fecha}.';
 

@@ -1,6 +1,6 @@
 /* ARCAPAY: Reportes y PDF. */
 'use strict';
-trozo('reportes', '1.29.0');
+trozo('reportes', '1.30.0');
 function exportCsv(items, nombre) {
   const cols = [
     ['Fecha', (g) => g.fecha], ['Área', (g) => nomArea(g.area_id)], ['Descripción', (g) => g.concepto], ['Proveedor', (g) => nomProv(g.proveedor_id)],

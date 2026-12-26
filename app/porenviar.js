@@ -1,9 +1,18 @@
 /* ARCAPAY: «Por enviar», lo capturado sin señal que sigue en este teléfono. */
 'use strict';
-trozo('porenviar', '1.29.0');
+trozo('porenviar', '1.30.0');
 const PE_ESTADO = { espera: ['Se manda solo cuando haya señal.', 'esp'], duda: ['Se cortó la señal al mandarlo. Se comprueba y se manda solo.', 'esp'], enviando: ['Enviando…', 'esp'] };
 const horaLocal = (t) => { const f = new Date(t), p = (n) => String(n).padStart(2, '0'), d = `${f.getFullYear()}-${p(f.getMonth() + 1)}-${p(f.getDate())}`; return `${d === today() ? 'hoy' : 'el ' + fdate(d)} a las ${horaTxt(p(f.getHours()) + ':' + p(f.getMinutes()))}`; };
+function peLista(e) {
+  const n = e.marcas.length, mal = e.estado === 'error';
+  return `<div class="pe" data-pe="${esc(e.id)}"><div class="pe-h"><div><b>${esc(e.resumen.concepto || 'Lista de compras')}</b>
+      <small>${esc(['Lista de compras', e.resumen.area_id ? nomArea(e.resumen.area_id) : ''].filter(Boolean).join(' · '))}</small>
+      <small>${esc(`${plural(n, 'producto marcado', 'productos marcados')} desde ${horaLocal(e.t)}`)}</small></div></div>
+    <p class="pe-e ${mal ? 'mal' : 'esp'}">${esc(mal ? e.error : PE_ESTADO.espera[0])}</p>
+    <div class="actions"><button type="button" class="btn sm ghost" data-a="quitar">Quitar</button>${mal ? '<button type="button" class="btn sm primary" data-a="otra">Intentar otra vez</button>' : ''}</div></div>`;
+}
 function peItem(e) {
+  if (e.lista) return peLista(e);
   const r = e.resumen, mal = e.estado === 'error' || e.estado === 'revisar', [txt, cls] = mal ? [e.error, 'mal'] : PE_ESTADO[e.estado] || PE_ESTADO.espera;
   return `<div class="pe" data-pe="${esc(e.id)}"><div class="pe-h"><div><b>${esc(r.concepto || 'Captura')}</b>
       <small>${esc([r.clase, r.area_id ? nomArea(r.area_id) : '', r.quien].filter(Boolean).join(' · '))}</small>
@@ -19,7 +28,7 @@ async function vPorEnviar() {
   const ok = guard();
   await SALIDA.refrescar();
   if (!ok()) return;
-  const l = SALIDA.on() ? SALIDA.items : [], hay = l.some((e) => !['error', 'revisar'].includes(e.estado));
+  const l = SALIDA.todo(), hay = l.some((e) => !['error', 'revisar'].includes(e.estado));
   view(`<a class="back" href="#/inicio">${ic('chevL')}Inicio</a>
     <header class="ph"><div><h1>Por enviar</h1><p class="sub">Lo que registraste sin señal. Está guardado en ${ESTE} y todavía no lo ve nadie más.</p></div></header>
     ${hay ? `<button type="button" class="btn primary block" id="bEnviar" style="margin-bottom:14px">${ic('send')}Enviar ahora</button>` : ''}
@@ -32,12 +41,14 @@ async function vPorEnviar() {
     if (!e) return;
     const a = b.dataset.a, nombre = (e.resumen && e.resumen.concepto) || 'esta captura';
     if (a === 'ver') { modalPorEnviar(e); return; }
-    if (a === 'quitar' && !(await confirmar('¿Quitar sin enviar?', e.gid ? `«${nombre}» ya quedó registrado; lo que se quita es el comprobante que falta subir.` : `«${nombre}» y sus comprobantes se borran de ${ESTE} y no llegan a ARCAPAY.`, 'Quitar', true))) return;
+    if (a === 'quitar' && !(await confirmar('¿Quitar sin enviar?', e.lista ? `Lo que marcaste en «${nombre}» se borra de ${ESTE} y los demás no lo verán.` : e.gid ? `«${nombre}» ya quedó registrado; lo que se quita es el comprobante que falta subir.` : `«${nombre}» y sus comprobantes se borran de ${ESTE} y no llegan a ARCAPAY.`, 'Quitar', true))) return;
     if (a === 'ya' && !(await confirmar('¿Ya está registrado?', `«${nombre}» se quita de ${ESTE} sin mandarlo otra vez.`, 'Sí, quitarlo'))) return;
     if (a === 'forzar' && !(await confirmar('¿Enviarlo de todos modos?', 'Si ya estaba registrado, quedará dos veces.', 'Enviarlo'))) return;
     $$('button', el).forEach((x) => { x.disabled = true; });
     try {
-      if (a === 'quitar' || a === 'ya') { await ENVIOS.quitar(e.id); toast('Quitado de ' + ESTE); }
+      if (e.lista && a === 'quitar') { await ENVIOS.quitarLista(S.user.id, e.rec); toast('Quitado de ' + ESTE); }
+      else if (e.lista) { await ENVIOS.reintentarLista(S.user.id, e.rec); await SALIDA.refrescar(); await SALIDA.mandar(true); }
+      else if (a === 'quitar' || a === 'ya') { await ENVIOS.quitar(e.id); toast('Quitado de ' + ESTE); }
       else { await ENVIOS.reintentar(e.id, a === 'forzar'); await SALIDA.refrescar(); await SALIDA.mandar(true); }
     } catch (er) { toast('No se pudo. Inténtalo otra vez.', 'err'); }
     if (ok()) router();

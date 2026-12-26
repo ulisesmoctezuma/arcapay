@@ -77,6 +77,27 @@
     for (const r of rs) if (r.uid === uid) { try { out.push(await leerJson(r.c)); } catch (e) { /* dañada: se deja donde está */ } }
     return out.sort((a, b) => a.t - b.t);
   }
+  /* Palomear una lista: un registro por producto, y lo último que se marcó pisa lo anterior. «v» dice si alguien lo cambió mientras se mandaba. */
+  let turno = Promise.resolve();
+  function marcar(o) {
+    const una_ = async () => {
+      const d = await abrir(), id = ['m', o.uid, o.rec, o.p].join('-'), v = nuevoId(), t = Date.now();
+      const e = { id, uid: o.uid, t, v, accion: 'lista.marcar', payload: { id: o.rec, p: o.p, estado: o.estado }, marca: { rec: o.rec, fecha: o.fecha || '' }, resumen: o.resumen || {}, rev: null, juntos: 0, archivos: [], estado: 'espera', intentos: 0, error: '' };
+      const c = await cifrarJson(e);
+      await tx(d, ['q'], 'readwrite', (g) => g('q').put({ id, uid: o.uid, t, v, c }));
+      return e;
+    };
+    const r = turno.then(una_); turno = r.catch(() => {});
+    return r;
+  }
+  // Solo toca el registro si sigue siendo el mismo que se leyó.
+  async function siSigue(id, v, nuevo) {
+    const d = await abrir(), c = nuevo ? await cifrarJson(nuevo) : null;
+    await tx(d, ['q'], 'readwrite', (g) => { const s = g('q'), r = s.get(id); r.onsuccess = () => { if (r.result && r.result.v === v) { if (c) s.put({ id, uid: nuevo.uid, t: nuevo.t, v, c }); else s.delete(id); } }; });
+  }
+  const quitarMarca = (id, v) => siSigue(id, v, null);
+  const quitarLista = (uid, rec) => conCandado(async () => { for (const e of await lista(uid)) if (e.marca && e.marca.rec === rec) await siSigue(e.id, e.v, null); avisar({ tipo: 'cambio' }); });
+  const reintentarLista = (uid, rec) => conCandado(async () => { for (const e of await lista(uid)) if (e.marca && e.marca.rec === rec && e.estado === 'error') await siSigue(e.id, e.v, Object.assign(e, { estado: 'espera', error: '', intentos: 0 })); avisar({ tipo: 'cambio' }); });
   async function deOtros(uid) { const d = await abrir(); return ((await tx(d, ['q'], 'readonly', (g) => g('q').getAll())) || []).filter((r) => r.uid !== uid).length; }
   async function una(id) { const d = await abrir(), r = await tx(d, ['q'], 'readonly', (g) => g('q').get(id)); return r ? leerJson(r.c) : null; }
   async function archivo(e, i) { const d = await abrir(), o = await tx(d, ['f'], 'readonly', (g) => g('f').get(e.id + '/' + i)); return o ? new Blob([await abrirCifrado(o)], { type: e.archivos[i].mime }) : null; }
@@ -219,6 +240,24 @@
     avisar({ tipo: 'enviado', uid: e.uid, resumen: e.resumen, accion: e.accion });
     return 'listo';
   }
+  /* Una marca de la lista se puede repetir sin riesgo, así que no se le pregunta nada a la persona. Lo único que se cuida es
+     no marcar la lista siguiente: si esa compra ya se cerró, la marca se descarta. */
+  async function mandarMarca(s, e, sigue) {
+    const k = e.marca.rec + '|' + e.marca.fecha;
+    try {
+      if (!sigue.has(k)) sigue.set(k, await pendienteSigue(s, { tipo: 'rec', id: e.marca.rec, fecha: e.marca.fecha }));
+      const x = sigue.get(k);
+      if (x && x.code === 401) { sigue.delete(k); return 'sesion'; }
+      if (x === 'si') { await siSigue(e.id, e.v, null); return 'cerrada'; }
+      const r = await llamar(s, e.accion, e.payload);
+      if (r.ok) { await siSigue(e.id, e.v, null); return 'listo'; }
+      if (r.code === 401) return 'sesion';
+      e.intentos++;
+      if ((!r.code || r.code >= 500) && e.intentos < 4) { await siSigue(e.id, e.v, e); return 'red'; }
+      await siSigue(e.id, e.v, Object.assign(e, { estado: 'error', error: r.error || 'El servidor no lo aceptó.' }));
+      return 'error';
+    } catch (er) { if (er.red) return 'red'; throw er; }
+  }
   /* Manda en orden lo del usuario con sesión. Devuelve listo · red · sesion · ocupado. */
   function enviar() {
     return conCandado(async () => {
@@ -226,19 +265,28 @@
       if (!s0 || !s0.token || !s0.url) return 'sesion';
       // El teléfono dice que no hay señal: se confirma con una consulta que no guarda nada antes de mandar algo.
       if (navigator.onLine === false) { try { await llamar(s0, 'ping', {}, null, 8000); } catch (e) { return 'red'; } }
+      const sigue = new Map(), avisos = new Map(); // de cada lista se avisa una sola vez, al terminar
+      const cerrarListas = async () => {
+        if (!avisos.size) return;
+        const faltan = new Set((await lista(s0.uid)).filter((e) => e.marca && e.estado !== 'error').map((e) => e.marca.rec));
+        avisos.forEach((a, rec) => { if (!faltan.has(rec)) avisar({ tipo: a.como === 'listo' ? 'enviado' : 'cerrada', uid: s0.uid, resumen: a.resumen, accion: 'lista.marcar' }); });
+        avisar({ tipo: 'cambio' });
+      };
       for (const x of await lista(s0.uid)) {
         const s = await sesion(); // pudo cambiar (huella, contraseña u otro usuario)
-        if (!s || s.uid !== s0.uid) return 'sesion';
+        if (!s || s.uid !== s0.uid) { await cerrarListas(); return 'sesion'; }
         const e = await una(x.id);
         if (!e || e.uid !== s.uid || e.estado === 'revisar' || e.estado === 'error') continue;
-        const r = await mandarUna(s, e);
-        if (r === 'red' || r === 'sesion') { avisar({ tipo: 'cambio' }); return r; }
+        const r = e.marca ? await mandarMarca(s, e, sigue) : await mandarUna(s, e);
+        if (e.marca && (r === 'listo' || r === 'cerrada')) { const a = avisos.get(e.marca.rec); if (!a || r === 'listo') avisos.set(e.marca.rec, { como: r, resumen: e.resumen }); }
+        if (r === 'red' || r === 'sesion') { await cerrarListas(); avisar({ tipo: 'cambio' }); return r; }
       }
+      await cerrarListas();
       return 'listo';
     }, true);
   }
   function nuevoId() { const b = crypto.getRandomValues(new Uint8Array(12)); return 'e' + Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(''); }
 
-  raiz.ENVIOS = { abrir, sesion, agregar, lista, deOtros, archivo, quitar, reintentar, enviar, nuevoId, limite, alCambiar: (f) => oyentes.add(f),
+  raiz.ENVIOS = { abrir, sesion, agregar, marcar, quitarMarca, quitarLista, reintentarLista, lista, deOtros, archivo, quitar, reintentar, enviar, nuevoId, limite, alCambiar: (f) => oyentes.add(f),
     sirve: () => !!(raiz.indexedDB && raiz.crypto && crypto.subtle && raiz.isSecureContext) };
 })(self);

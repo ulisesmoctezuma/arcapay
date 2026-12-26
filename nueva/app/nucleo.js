@@ -2881,7 +2881,7 @@ async function apiGuarda(accion, payload, o) {
 /* Palomear una lista. Se guarda primero en el teléfono y luego se manda: si se va la señal o se cierra la app no se pierde.
    Solo cuenta lo último que se marcó de cada producto, así que mandarlo dos veces no cambia nada. */
 async function marcaGuarda(x, p, estado) {
-  const manda = () => api('lista.marcar', { id: x.id, p, estado });
+  const manda = () => api('lista.marcar', { id: x.id, p, estado }, { limite: 15000 }); // con señal floja no se espera más: se manda después
   if (!SALIDA.on()) return manda();
   const cola = SALIDA.marcasDe(x.id).some((e) => !SALIDA.curso.has(e.id) && e.estado !== 'error');
   let e;
@@ -2889,7 +2889,7 @@ async function marcaGuarda(x, p, estado) {
   catch (er) { return manda(); }
   if (!sinSenal() && !cola) {
     const c = SALIDA.curso; c.set(e.id, (c.get(e.id) || 0) + 1);
-    const r = SALIDA.red.then(manda);
+    const r = SALIDA.red.then(() => { if (sinSenal()) throw Object.assign(new Error('Sin señal'), { red: true }); return manda(); });
     SALIDA.red = r.catch(() => {});
     try { const d = await r; await ENVIOS.quitarMarca(e.id, e.v); return d; }
     catch (er) { if (!er.red) { await ENVIOS.quitarMarca(e.id, e.v); throw er; } }

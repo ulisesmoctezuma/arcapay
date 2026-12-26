@@ -29,6 +29,7 @@
     const escribe = ['lista.marcar', 'rec.save', 'rec.monto', 'gastos.delete', 'nomina.marcar', 'gastos.save', 'pagos.pagar', 'nomina.pagar', 'tareas.hecha', 'sol.save', 'files.upload'].includes(q.action);
     if (escribe && e.nuevo && q.envio) { const y = e.envios[q.envio]; if (y) { e.log.push('repetido ' + q.action); return ok(y); } }
     const r = accion(e, q, p, u, ok, no);
+    if (r.ok && q.leer) r.leidos = q.leer.map((x) => { const y = accion(e, { action: x.a || x.action, payload: x.p || x.payload || {} }, x.p || x.payload || {}, u, ok, no); return y; });
     if (escribe) { e.log.push((r.ok ? '' : 'rechazo ') + q.action + ' ' + (q.envio || 'sin-numero')); if (r.ok && e.nuevo && q.envio) e.envios[q.envio] = r.data; }
     return r;
   }

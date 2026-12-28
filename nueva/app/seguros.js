@@ -668,7 +668,7 @@ const TK_MARCAS = { SAMSUNG: 'Samsung', LG: 'LG', SONY: 'Sony', HISENSE: 'Hisens
   XIAOMI: 'Xiaomi', HUAWEI: 'Huawei', MOTOROLA: 'Motorola', LENOVO: 'Lenovo', HP: 'HP', DELL: 'Dell', ASUS: 'Asus', ACER: 'Acer', WHIRLPOOL: 'Whirlpool', MABE: 'Mabe', FRIGIDAIRE: 'Frigidaire',
   ELECTROLUX: 'Electrolux', BOSCH: 'Bosch', KITCHENAID: 'KitchenAid', OSTER: 'Oster', NINJA: 'Ninja', DYSON: 'Dyson', BOSE: 'Bose', JBL: 'JBL', NINTENDO: 'Nintendo', XBOX: 'Xbox', PLAYSTATION: 'PlayStation',
   PS5: 'PlayStation', DEWALT: 'DeWalt', TRUPER: 'Truper', MAKITA: 'Makita', ROKU: 'Roku', JVC: 'JVC', SHARP: 'Sharp', HAIER: 'Haier', MIDEA: 'Midea', MIRAGE: 'Mirage', ATVIO: 'Atvio', GARMIN: 'Garmin', TESLA: 'Tesla' };
-const tkNombre = (t) => String(t || '').split(' ').map((w) => (w.length > 3 && /^[A-ZÑ]+$/.test(w) ? w[0] + w.slice(1).toLowerCase() : w)).join(' ');
+const tkNombre = (t) => String(t || '').split(' ').map((w, i) => (i && /^(DE|DEL|LA|LAS|EL|LOS|Y|CON|PARA)$/.test(w) ? w.toLowerCase() : w.length > 3 && /^[A-ZÑ]+$/.test(w) ? w[0] + w.slice(1).toLowerCase() : w)).join(' ');
 const tkMarca = (t) => { const w = String(t || '').toUpperCase().split(/[^A-Z0-9]+/).find((x) => TK_MARCAS[x]); return w ? TK_MARCAS[w] : ''; };
 function tkGarantia(el, q, pintar, o) {
   const caja = $('#garTk', el), msg = $('[data-tk-msg]', el), ficha = $('[data-tk-file]', el), bts = $('[data-tk-bts]', el), arts = $('[data-tk-arts]', el);

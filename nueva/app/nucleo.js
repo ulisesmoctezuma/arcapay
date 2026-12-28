@@ -543,7 +543,7 @@ const cobrarOn = () => !!S.cat && Array.isArray(S.cat.contactos) && !['solicitan
 
 const v15 = () => !!S.cat && verCmp(S.cat.version || '0', '1.5.0') >= 0;
 
-const v1280 = () => !!S.cat && !S.cat.sinAsistente && verCmp(S.cat.version || '0', '1.28.0') >= 0;
+const v1280 = () => !!S.cat && S.cat.asistente === true && !S.cat.sinAsistente; // el asistente con Claude: el servidor lo ofrece cuando ya tiene su llave
 const v160 = () => !!S.cat && verCmp(S.cat.version || '0', '1.6.0') >= 0;
 
 const v170 = () => !!S.cat && verCmp(S.cat.version || '0', '1.7.0') >= 0;
@@ -838,7 +838,7 @@ function b64Blob(b64, mime) {
 }
 
 
-async function tkLeer(p, areaId) {
+async function tkLeer(p, areaId, para) {
   let mime = 'image/jpeg', b64;
   if (p.mime === 'application/pdf') {
     if (p.file.size > 4.5 * 1024 * 1024) return null;
@@ -847,7 +847,7 @@ async function tkLeer(p, areaId) {
     const bmp = await loadBitmap(p.file);
     b64 = await fileB64(await canvasBlob(toCanvas(bmp, 2000), 0.85));
   }
-  return api('ticket.leer', { archivo: b64, mime, area_id: areaId || '' });
+  return api('ticket.leer', Object.assign({ archivo: b64, mime, area_id: areaId || '' }, para ? { para } : {}));
 }
 
 

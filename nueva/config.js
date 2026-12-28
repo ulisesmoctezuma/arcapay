@@ -26,7 +26,7 @@
     const uid = e.sesiones[q.token], u = e.usuarios.find((x) => x.id === uid);
     if (!u && !LIBRE.includes(q.action)) return no(401, 'Tu sesión terminó. Vuelve a entrar.');
     if (q.action === 'lote') return ok({ res: p.acciones.map((a) => atender(e, { action: a.action, payload: a.payload, token: q.token })) });
-    const escribe = ['lista.marcar', 'rec.save', 'rec.monto', 'gastos.delete', 'nomina.marcar', 'gastos.save', 'pagos.pagar', 'nomina.pagar', 'tareas.hecha', 'sol.save', 'files.upload'].includes(q.action);
+    const escribe = ['lista.marcar', 'rec.save', 'rec.monto', 'gastos.delete', 'nomina.marcar', 'gastos.save', 'pagos.pagar', 'nomina.pagar', 'tareas.hecha', 'sol.save', 'files.upload', 'seguros.save'].includes(q.action);
     if (escribe && e.nuevo && q.envio) { const y = e.envios[q.envio]; if (y) { e.log.push('repetido ' + q.action); return ok(y); } }
     const r = accion(e, q, p, u, ok, no);
     if (r.ok && q.leer) r.leidos = q.leer.map((x) => { const y = accion(e, { action: x.a || x.action, payload: x.p || x.payload || {} }, x.p || x.payload || {}, u, ok, no); return y; });
@@ -44,7 +44,7 @@
       if (r.rb_parte && r.monto_variable) r.por_cobrar = ''; dias(r); if (r.nomina) r.nomina.forEach((n) => { n.estado = ''; n.g = ''; }); if (r.lista) r.lista.forEach((n) => { n.estado = ''; }); if (r.monto_variable) r.monto = 0; };
     const parte = (m, t) => { const a = String(t).split('/'); return Math.round(m * (a[1] ? a[0] / a[1] : parseFloat(t) / 100) * 100) / 100; };
     switch (q.action) {
-      case 'app.init': return ok({ version: e.nuevo ? '1.27.9' : '1.27.0', api: 26, envios: e.nuevo || undefined, partes: e.nuevo || undefined, push: e.nuevo ? { clave: raiz.SIM_CLAVE || 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8' } : undefined, user: u, huella: false, seguros: { ver: true },
+      case 'app.init': return ok({ version: e.nuevo ? '1.27.10' : '1.27.0', api: 26, envios: e.nuevo || undefined, partes: e.nuevo || undefined, asistente: e.asistente || undefined, push: e.nuevo ? { clave: raiz.SIM_CLAVE || 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8' } : undefined, user: u, huella: false, seguros: { ver: true },
         areas: [{ id: 'a1', nombre: 'Área Uno', color: '#1f5546', activo: true }, { id: 'a2', nombre: 'Área Dos', color: '#9a6212', activo: true }],
         proveedores: [{ id: 'p1', nombre: 'Proveedor Uno', activo: true }, { id: 'p2', nombre: 'Proveedor Dos', activo: true }], cuentas: [], categorias: [{ id: 'c1', nombre: 'Servicios', activo: true }, { id: 'c2', nombre: 'Nómina', activo: true }], usuarios: e.usuarios, contactos: [{ id: 'k1', nombre: 'Papá Prueba', telefono: '', mensaje: '', activo: true }], productos: [], unidades: [],
         config: { moneda_def: 'MXN', url_app: '' }, monedas: ['MXN', 'USD'], tiposPago: ['Efectivo', 'Transferencia', 'Tarjeta'], tiposDoc: ['Comprobante de pago', 'Recibo o ticket', 'Factura PDF', 'Factura XML', 'Cotización', 'Firma de recibido'], estatus: ['Pagado', 'Pendiente'], frecuencias: ['unica', 'semanal', 'quincenal', 'mensual'] });
@@ -69,7 +69,7 @@
       case 'sol.list': return ok({ items: e.sols.filter((s) => !reg || s.solicitante_id === u.id) });
       case 'sol.get': { const s = e.sols.find((x) => x.id === p.id); return s ? ok({ sol: s, archivos: e.archivos.filter((a) => a.gasto_id === s.id) }) : no(404, 'No existe'); }
       case 'sol.save': { const s = Object.assign({}, p.sol, { id: 's' + (++e.n), estatus: 'Solicitada', solicitante_id: u.id, creado: ahora() }); e.sols.unshift(s); return ok({ sol: s }); }
-      case 'files.upload': guardarArch(e, p.gasto_id, [{ tipo_doc: p.tipo_doc, mime: p.mime, nombre: p.nombre, data: p.data }]); return ok({ id: 'f' + e.n });
+      case 'files.upload': if (raiz.SIM_SINARCH) return no(500, 'No se pudo guardar el archivo'); guardarArch(e, p.gasto_id, [{ tipo_doc: p.tipo_doc, mime: p.mime, nombre: p.nombre, data: p.data }]); return ok({ id: 'f' + e.n });
       case 'envios.ver': return e.nuevo ? ok(e.envios[p.envio] ? { estado: 'hecho', data: e.envios[p.envio] } : { estado: 'nada' }) : no(400, 'Acción desconocida');
       case 'push.alta': e.push.push({ uid: u.id, endpoint: p.endpoint, p256dh: p.p256dh, auth: p.auth }); return ok({});
       case 'push.baja': e.push = e.push.filter((x) => x.endpoint !== p.endpoint); return ok({});
@@ -79,10 +79,14 @@
       case 'cobrar.list': return ok({ items: [], deudores: [], personas: [], total: {} });
       case 'config.get': return ok({ email_admin: 'admin@example.com', correo_pagos: 'si', hora_recordatorio: '8', cobrar_dias: '7', sesion_dias: '30', moneda_def: 'MXN', tipos_pago: 'Efectivo\nTransferencia', calendario: 'no', invitar_responsable: 'no', db_url: '#', carpeta_url: '#', encargados: '{}' });
       case 'users.list': return ok({ items: e.usuarios });
-      case 'seguros.list': return ok({ garantias: [], polizas: [{ clase: 'poliza', id: 'pol1', tipo: 'auto', nombre: 'Auto de muestra', aseguradora: 'Aseguradora', fin: mas(20), dias: 20 }] });
+      case 'seguros.list': return ok({ garantias: e.garantias || [], polizas: [{ clase: 'poliza', id: 'pol1', tipo: 'auto', nombre: 'Auto de muestra', aseguradora: 'Aseguradora', fin: mas(20), dias: 20 }] });
       case 'recados.get': return ok({ v: 2, destinos: [{ id: 'u2', tipo: 'usuario', nombre: 'Saul Prueba', celular_wa: '' }], botones: [{ id: 'b1', para: 'u2', texto: 'Ya voy', icono: 'car', color: '' }], personas: [] });
       case 'avisos.list': return ok({ items: [] });
-      case 'ticket.leer': return ok({ leido: false });
+      case 'seguros.save': { const g = p.garantia; e.garantias = e.garantias || []; let x = e.garantias.find((y) => y.id === g.id); if (!x) { x = { clase: 'garantia', id: 'gar' + (++e.n), archivos: [] }; e.garantias.push(x); } Object.assign(x, g, { id: x.id, dias: 300 }); return ok({ item: x }); }
+      case 'seguros.get': { const x = (e.garantias || []).find((y) => y.id === p.id); return x ? ok({ item: Object.assign({}, x, { archivos: e.archivos.filter((a) => a.gasto_id === x.id) }) }) : no(404, 'No está'); }
+      case 'ticket.leer': { if (raiz.SIM_ILEGIBLE) return ok({ leido: false }); const r = { leido: true, monto: 10699, fecha: mas(-8), forma: '', folio: '', rfc: '', firma: '', proveedor: null, nuevo: { nombre: 'TIENDA DE MUESTRA', rfc: '' }, sugeridos: {} };
+        if (e.nuevo && p.para === 'garantia') r.garantia = { tienda: 'TIENDA DE MUESTRA', ticket: '12345678901234567890', extendida: 30, articulos: [{ codigo: '2', nombre: 'CABLE HDMI 2M', precio: 199, descuento: 0, monto: 199 }, { codigo: '1', nombre: 'PANTALLA SAMSUNG 65 PULGADAS', precio: 12000, descuento: 1500, monto: 10500 }] };
+        return ok(r); }
       default: return no(400, 'Acción desconocida: ' + q.action);
     }
   }

@@ -1200,7 +1200,7 @@ function recComoPend(r) {
     tipo: 'rec', id: r.id, area_id: r.area_id, concepto: r.nombre, categoria_id: r.categoria_id || '', proveedor_id: r.proveedor_id, monto: +r.monto || 0, moneda: r.moneda || 'MXN',
     fecha: r.proxima || '', dias: r.dias === 9999 ? null : r.dias, estado: r.estado, encargado_id: r.responsable_id || '', urgente: false, pide_comprobante: truthy(r.pide_comprobante), pide_firma: truthy(r.pide_firma),
     tipo_pago: r.tipo_pago || '', notas: r.notas || '', archivos: v15() ? -1 : 0, avisar: '', frecuencia: r.frecuencia, puede_pagar: can('registrador') && !!r.activo,
-    cobrar_a: r.cobrar_a || '', por_cobrar: +r.por_cobrar || 0, monto_variable: truthy(r.monto_variable), pidio: r.pidio || null,
+    cobrar_a: r.cobrar_a || '', por_cobrar: +r.por_cobrar || 0, rb_parte: r.rb_parte || '', monto_variable: truthy(r.monto_variable), pidio: r.pidio || null,
     orden: +r.orden || 0, oculto: truthy(r.oculto), tarea: truthy(r.tarea), con_tarea: truthy(r.con_tarea), hora: r.hora || '', comprobante_previo: false, cxp_id: r.cxp_id || '', prestamo: false,
     es_nomina: truthy(r.es_nomina), nomina: Array.isArray(r.nomina) ? r.nomina : [] 
   };

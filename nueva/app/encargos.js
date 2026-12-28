@@ -1,6 +1,6 @@
 /* ARCAPAY: Encargar pagos y tareas, listas de compras, nómina, dictado y asistente. */
 'use strict';
-trozo('encargos', '1.30.0');
+trozo('encargos', '1.31.0');
 const diasSemana = () => `<div class="dias-sem" data-dias hidden><div class="chips" role="group" aria-label="Día de la semana">${[1, 2, 3, 4, 5, 6, 0].map((i) => `<button type="button" data-dia="${i}" aria-pressed="false" aria-label="${DIAS_SEM[i]}"><span>${['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][i]}</span></button>`).join('')}</div><small class="hint" data-dias-tx></small></div>`;
 function enlazarDiasSemana(el) {
   const caja = $('[data-dias]', el), fr = $('[name=frecuencia]', el), fp = $('[name=proxima]', el);
@@ -73,7 +73,7 @@ async function regresarPendiente(id, nombre, fecha) {
 // Una nómina a medias tiene marcada a la persona como pagada. Si el servidor no deja quitarle la marca, no se toca nada.
 async function quitarDeNomina(id, b, nombre) {
   let r = null;
-  try { r = await api('nomina.marcar', { id, b, estado: '' }); } catch (e) { if (e.red) throw e; }
+  try { r = await api('nomina.marcar', { id, b, estado: '', deshacer: true }); } catch (e) { if (e.red) throw e; }
   const p = r && (r.nomina || []).find((y) => y.b === b);
   if (!p || p.estado === 'pagado') throw new Error(`Esta nómina va a medias y todavía no se puede quitar el pago de ${nombre || 'esta persona'} desde aquí. No se cambió nada.`);
 }
@@ -270,6 +270,7 @@ function modalAsistente() {
       const esp = $('[data-esp]', el); if (esp) esp.remove();
       hist.pop();
       if (e.code === 401 || e.code === 423 || e.code === 428) { toast(e.message, 'err'); return; }
+      if (e.code === 404) { S.cat.sinAsistente = true; burbuja('a', `<p>El asistente todavía no está en el servidor. Mientras, usa el dictado sencillo.</p><button type="button" class="btn sm" data-local>${ic('mic')}Dictado sencillo</button>`); return; }
       burbuja('a', `<p>No pude hablar con el asistente: ${esc(e.message || 'sin conexión')}. Vuelve a intentarlo o usa el dictado sencillo.</p><button type="button" class="btn sm" data-local>${ic('mic')}Dictado sencillo</button>`);
       $('[name=ch]', el).value = texto; ajustar();
     } finally { ocupado = false; const b = $('[data-send]', el); if (b) b.disabled = !$('[name=ch]', el).value.trim(); }
@@ -1313,7 +1314,7 @@ async function formPago(r, pre) {
       const datosBanco = banco && pn ? banco.leer() : null;
       if (datosBanco) d.datos_pago = datosBanco;
       
-      if (rb && !tope) Object.assign(d, rb.leer());
+      if (rb && !tope) { Object.assign(d, rb.leer()); if (partesOn()) d.rb_parte = rb.parte(); }
       let otraPersona = false;
       if (conAviso) {
         let cid = v('avisar_id');
@@ -1344,7 +1345,7 @@ async function formPago(r, pre) {
       LS.set('cg_ult', JSON.stringify(Object.assign({}, ult, { encargado: d.responsable_id })));
       if ((!hit && pn) || otraPersona || datosBanco || d.cobrar_nombre) await loadInit().catch(() => {});
       S.recs = null;
-      if (rb && !tope) RECUERDA.poner('cg_rbparte', res.rec.id, rb.parte());
+      if (rb && !tope) RECUERDA.poner('cg_rbparte', res.rec.id, partesOn() ? '' : rb.parte());
       if (pre && pre.guardar) return;
       toastS('listo', fallos ? 'Guardado, pero faltó subir un documento' : nuevo && d.responsable_id && d.responsable_id !== S.user.id ? `${ct ? 'Encargada' : 'Encargado'} a ${nomUser(d.responsable_id)}` : ct ? 'Guardada' : 'Guardado');
       router();
@@ -1662,7 +1663,7 @@ function modalMonto(x, alListo) {
     title: 'Poner monto',
     body: `<p class="pg-t"><b>${esc(x.concepto)}</b><br><small class="muted">${esc([nomArea(x.area_id), x.fecha ? fdate(x.fecha) : '', quien ? 'Lo paga ' + quien : ''].filter(Boolean).join(' · '))}</small></p>
       <label class="fld"><span>Monto de esta vez *</span><div class="money-in"><input name="monto" inputmode="decimal" autocomplete="off" placeholder="0.00"><select name="moneda" disabled><option>${esc(x.moneda || 'MXN')}</option></select></div></label>
-      ${conRb ? `<div class="rb-box"><label class="fld"><span>¿Cuánto te reembolsa ${esc(deu)}?</span><input name="por_cobrar" inputmode="decimal" autocomplete="off" placeholder="Todo" value="${esc(parteDe(x.id) || (antes ? fmtMonto(x.por_cobrar) : ''))}"></label>
+      ${conRb ? `<div class="rb-box"><label class="fld"><span>¿Cuánto te reembolsa ${esc(deu)}?</span><input name="por_cobrar" inputmode="decimal" autocomplete="off" placeholder="Todo" value="${esc(parteDe(x) || (antes ? fmtMonto(x.por_cobrar) : ''))}"></label>
         ${partesRb()}<p class="hint" data-rb-hint></p></div>` : ''}
       <p class="hint" style="margin:0 0 4px">Después de este pago vuelve a quedar por confirmar.</p>
       <p class="err"></p>`,
@@ -1672,10 +1673,12 @@ function modalMonto(x, alListo) {
       const fp = $('[name=por_cobrar]', el), rp = fp ? parteReembolso(fp.value, monto) : { n: 0, parte: '' };
       if (rp.mal) { fp.focus(); throw new Error(rp.mal); }
       if (rp.n > monto) { fp.focus(); throw new Error('Lo que te reembolsan no puede ser mayor al monto del pago'); }
-      const r = await api('rec.monto', { id: x.id, monto });
+      // El servidor nuevo guarda el monto y la parte en un solo paso.
+      const junto = conRb && partesOn(), r = await api('rec.monto', junto ? { id: x.id, monto, rb_parte: rp.parte, por_cobrar: rp.n > 0 ? rp.n : '' } : { id: x.id, monto });
       S.recs = null;
       let falta = false;
-      if (conRb) {
+      if (junto) RECUERDA.poner('cg_rbparte', x.id, '');
+      else if (conRb) {
         if (rp.n > 0 || antes) {
           try {
             const k = await guardarEncargo(x.id, { monto, reembolso: rp.n > 0 ? fmtMonto(rp.n) : '' }), pc = +k.por_cobrar || 0;
@@ -1692,7 +1695,7 @@ function modalMonto(x, alListo) {
       }
       toast(r.avisado && quien ? `Monto guardado. Se le avisó a ${quien} ${porDonde(r)}` : rp.n > 0 && rp.n < monto ? `Monto guardado. ${deu} te reembolsa ${money(rp.n, x.moneda)}` : 'Monto guardado');
       router();
-      if (alListo) setTimeout(() => alListo(Object.assign({}, x, { monto, por_cobrar: rp.n || 0 })), 0);
+      if (alListo) setTimeout(() => alListo(Object.assign({}, x, { monto, por_cobrar: rp.n || 0, rb_parte: rp.parte })), 0);
     } }],
     onMount: (el) => {
       const f = $('[name=monto]', el);

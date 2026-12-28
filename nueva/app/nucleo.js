@@ -1,6 +1,6 @@
 /* ARCAPAY: lo que se necesita para abrir. Lo demás está en su propio archivo y se carga al usarse. */
 'use strict';
-const APP_VERSION = '1.30.0';
+const APP_VERSION = '1.31.0';
 
 
 const API_APP = 26; // lo mínimo que esta pantalla le pide al servidor; lo nuevo (envíos y avisos) se enciende solo cuando el servidor lo tiene 
@@ -150,7 +150,8 @@ function parteReembolso(txt, monto) {
 }
 
 const PARTES_RB = ['', '2/3', '1/2', '1/3'];
-// El servidor guarda cuánto te reembolsan, no la parte. Mientras falta el monto, la parte (2/3, 50%) se recuerda en este dispositivo.
+// La parte que te reembolsan (2/3, 50%) la guarda el servidor desde la 1.27.9 («partes»). Con uno anterior, que solo guarda el importe,
+// se recuerda en este dispositivo mientras falta el monto.
 const RECUERDA = {
   leer(caja) { try { return JSON.parse(LS.get(caja) || '{}') || {}; } catch (e) { return {}; } },
   poner(caja, id, v) {
@@ -160,21 +161,24 @@ const RECUERDA = {
     LS.set(caja, JSON.stringify(o));
   }
 };
-const parteDe = (id) => (id && RECUERDA.leer('cg_rbparte')[id]) || '';
+const partesOn = () => !!(S.cat && S.cat.partes);
+const parteDe = (x) => {
+  const id = x && x.id, l = id && !(+x.monto > 0) ? RECUERDA.leer('cg_rbparte')[id] || '' : '';
+  return (partesOn() && String(x && x.rb_parte || '')) || l; // lo recordado aquí antes de actualizar el servidor no se pierde
+};
 
 const DIAS_SEM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const diaSem = (ymd) => { const d = ymd ? new Date(ymd + 'T12:00:00') : null; return d && !isNaN(d) ? d.getDay() : -1; };
 const MESES_FREC = { mensual: 1, bimestral: 2, trimestral: 3, semestral: 6, anual: 12 };
-// Misma fecha, uno o más periodos adelante o atrás. Vacío cuando no hay una sola respuesta (quincenas que no caen en 15 o fin de mes).
+// Misma fecha, uno o más periodos adelante o atrás (quincenas: de una en una). Vacío si no se repite.
 function fechaPeriodo(f, frec, n) {
   if (!f) return '';
   if (frec === 'semanal') { const d = new Date(f + 'T12:00:00'); d.setDate(d.getDate() + 7 * n); return ymdOf(d); }
   const [y, m, d] = f.split('-').map(Number), ult = (a, b) => new Date(a, b, 0).getDate();
-  if (frec === 'quincenal') {
-    const fin = d === ult(y, m);
-    if (d !== 15 && !fin) return '';
-    if (n > 0) return d === 15 ? ymdOf(new Date(y, m - 1, ult(y, m), 12)) : ymdOf(new Date(y, m, 15, 12));
-    return fin && d !== 15 ? ymdOf(new Date(y, m - 1, 15, 12)) : ymdOf(new Date(y, m - 1, 0, 12));
+  if (frec === 'quincenal') { // las mismas dos fechas de cada mes, igual que las cuenta el servidor: 15 y 30, 1 y 16, 5 y 20
+    const m0 = ult(y, m), fin = d >= 30 || (d === m0 && d >= 28);
+    if (n > 0) return ymdOf(fin ? new Date(y, m, 15, 12) : d <= 15 ? new Date(y, m - 1, Math.min(d + 15, m0), 12) : new Date(y, m, d - 15, 12));
+    return ymdOf(fin ? new Date(y, m - 1, 15, 12) : d > 15 ? new Date(y, m - 1, d - 15, 12) : new Date(y, m - 2, Math.min(d + 15, ult(y, m - 1)), 12));
   }
   const k = MESES_FREC[frec];
   if (!k) return '';
@@ -539,7 +543,7 @@ const cobrarOn = () => !!S.cat && Array.isArray(S.cat.contactos) && !['solicitan
 
 const v15 = () => !!S.cat && verCmp(S.cat.version || '0', '1.5.0') >= 0;
 
-const v1280 = () => !!S.cat && verCmp(S.cat.version || '0', '1.28.0') >= 0;
+const v1280 = () => !!S.cat && !S.cat.sinAsistente && verCmp(S.cat.version || '0', '1.28.0') >= 0;
 const v160 = () => !!S.cat && verCmp(S.cat.version || '0', '1.6.0') >= 0;
 
 const v170 = () => !!S.cat && verCmp(S.cat.version || '0', '1.7.0') >= 0;
@@ -2331,7 +2335,7 @@ const rbEncOn = () => v153() && cobrarOn();
 
 function rbEncTxt(x, minus) {
   if (!rbEncOn() || !x || !x.cobrar_a) return '';
-  const n = nomDeu(x.cobrar_a) || 'otra persona', pc = +x.por_cobrar || 0, parte = +x.monto > 0 ? '' : parteDe(x.id);
+  const n = nomDeu(x.cobrar_a) || 'otra persona', pc = +x.por_cobrar || 0, parte = +x.monto > 0 ? '' : parteDe(x);
   return parte ? `${n} reembolsa ${parte}` : pc > 0 ? `${n} reembolsa ${money(pc, x.moneda)}` : `${minus ? 'lo' : 'Lo'} reembolsa ${n}`;
 }
 const rbEncMini = (x) => (rbEncTxt(x) ? `<span class="mini rb-mini">${ic('cobrar')}${esc(rbEncTxt(x, true))}</span>` : '');
@@ -2339,7 +2343,7 @@ const rbEncMini = (x) => (rbEncTxt(x) ? `<span class="mini rb-mini">${ic('cobrar
 function cajaReembolso(r) {
   
   const id = r && r.cobrar_a ? r.cobrar_a : '';
-  const pc = id && !(+r.monto > 0) && parteDe(r.id) ? parteDe(r.id) : id && +r.por_cobrar > 0 ? fmtMonto(r.por_cobrar) : '';
+  const pc = (id && parteDe(r)) || (id && +r.por_cobrar > 0 ? fmtMonto(r.por_cobrar) : '');
   return `<div class="rb-box" data-rb>
       <label class="chk"><input type="checkbox" name="reembolsable" ${id ? 'checked' : ''}><span><b>Me lo reembolsan</b><small>Se paga por alguien más y me lo van a pagar</small></span></label>
       <div data-rb-campos ${id ? '' : 'hidden'}>

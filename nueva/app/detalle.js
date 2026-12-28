@@ -1,6 +1,6 @@
 /* ARCAPAY: Detalle de un gasto, filtros y visor de archivos. */
 'use strict';
-trozo('detalle', '1.30.0');
+trozo('detalle', '1.31.0');
 const v1240 = () => !!S.cat && +(S.cat.api || 0) >= 24;
 function siguienteSinValidar(id) {
   const xs = [...VAL.items.values()], i = xs.findIndex((g) => String(g.id) === String(id));

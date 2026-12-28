@@ -1,6 +1,6 @@
 /* ARCAPAY: Más: novedades, contraseña, huella y velocidad. */
 'use strict';
-trozo('mas', '1.30.0');
+trozo('mas', '1.31.0');
 function vMas() {
   view(`<header class="ph"><div><h1>Más</h1><p class="sub">${esc(S.user.nombre)} · ${esc(ROL[S.user.rol][0])}</p></div></header>
     <section class="card" style="padding:4px 12px">
@@ -121,6 +121,7 @@ function seccionVelocidad() {
 }
 /* Novedades: se muestran una vez por versión, la primera vez que se abre la versión nueva. La más nueva va primero. */
 const NOVEDADES = [
+  { v: '1.31.0', si: () => avisosTelOn() || partesOn(), puntos: ['Los avisos llegan a tu teléfono, aunque ARCAPAY esté cerrada: enciéndelos en Más › «Avisos en este teléfono». Tócalos y se abre justo ese pago.', 'La parte que te reembolsan (2/3, la mitad…) se queda guardada en el pago: la ves en cualquier equipo y se calcula sola cada vez que pones el monto.', '«Deshacer pago» también sirve en una nómina a medias: esa persona vuelve a quedar por pagar.'] },
   { v: '1.30.0', puntos: ['Las listas de compras se palomean sin señal: lo que marques se guarda y se manda solo.', 'Al poner el monto eliges ahí mismo la parte que te reembolsan (2/3, la mitad…), y puedes cambiar la fecha de un pago aunque todavía no sepas el monto.', 'Si adelantas un pago y la siguiente fecha se recorre, un botón la deja en el día de siempre.', '«Deshacer pago», en el detalle: separa un pago registrado donde no era y regresa el pendiente a su fecha.'] },
   { v: '1.29.0', puntos: ['Ya puedes registrar sin señal: gastos, pagos, tareas hechas y solicitudes se guardan en tu teléfono con sus fotos y se mandan solos al volver la señal.', 'Arriba de la pantalla ves lo que falta por enviar. Tócalo para revisarlo o mandarlo en ese momento.', 'La app abre más rápido: carga primero lo que usas y lo demás después.'] },
   { v: '1.28.0', si: () => v1280(), puntos: ['En Pendientes, «Asistente» abre un chat con Claude: escribe o habla, y si te falta decir el día, el monto o quién lo hace, te lo pregunta.', 'También le puedes pedir «en la despensa de hoy agrega leche y huevo»: abre esa lista con los productos ya puestos para que la guardes.', 'Nada se guarda desde el chat: cada encargo lo revisas en el formulario de siempre.'] },
@@ -163,6 +164,7 @@ const PUSH = {
   sirve: () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
   mio() { try { const o = JSON.parse(LS.get('cg_push') || 'null'); return o && S.user && o.uid === S.user.id ? o : null; } catch (e) { return null; } },
   async sub() { const r = await navigator.serviceWorker.ready; return r.pushManager.getSubscription(); },
+  async cambio(s) { const k = s && s.options && s.options.applicationServerKey; return !!k && b64u(k) !== b64u(deB64u(S.cat.push.clave)); },
   async alta() {
     const r = await navigator.serviceWorker.ready, clave = deB64u(S.cat.push.clave);
     let s = await r.pushManager.getSubscription();
@@ -181,6 +183,11 @@ async function encenderAvisosTel() {
   if (p !== 'granted') throw new Error('Falta tu permiso para mostrar avisos.');
   try { await PUSH.alta(); } catch (e) { throw e.code || e.red ? e : new Error('No se pudieron encender los avisos. Revisa tu internet e inténtalo otra vez.'); }
 }
+// Aviso de prueba: si el servidor no pudo mandarlo, se dice, para que nadie se confíe.
+async function probarAvisosTel() {
+  const r = await api('push.probar', { endpoint: PUSH.mio().endpoint }).catch(() => null);
+  if (!r || r.avisos === 0) toast('Los avisos quedaron encendidos, pero el de prueba no salió. Apágalos y enciéndelos más tarde.', 'err');
+}
 async function soltarAvisosTel() {
   const m = PUSH.mio(), s = PUSH.sirve() ? await PUSH.sub().catch(() => null) : null;
   LS.del('cg_push');
@@ -194,7 +201,7 @@ async function revisarAvisosTel() {
     const m = PUSH.mio(), s = await PUSH.sub();
     if (!m) { LS.del('cg_push'); if (s) await s.unsubscribe(); return; }
     if (Notification.permission !== 'granted') return;
-    if (!s || s.endpoint !== m.endpoint) await PUSH.alta();
+    if (!s || s.endpoint !== m.endpoint || await PUSH.cambio(s)) await PUSH.alta();
   } catch (e) { /* se intenta la próxima vez que se abra */ }
 }
 function enlazarAvisosTel() {
@@ -205,7 +212,7 @@ function enlazarAvisosTel() {
     const quiere = sw.checked;
     sw.disabled = true;
     try {
-      if (quiere) { await encenderAvisosTel(); toastS('listo', 'Avisos encendidos en ' + ESTE); await api('push.probar', { endpoint: PUSH.mio().endpoint }).catch(() => {}); }
+      if (quiere) { await encenderAvisosTel(); toastS('listo', 'Avisos encendidos en ' + ESTE); await probarAvisosTel(); }
       else { await soltarAvisosTel(); toast('Avisos apagados en ' + ESTE); }
     } catch (e) { sw.checked = !quiere; if (sub) sub.textContent = e.message; toast(e.message, 'err'); }
     sw.disabled = false;
@@ -219,7 +226,7 @@ function invitarAvisosTel() {
   $('#bInvANo').addEventListener('click', () => { LS.set('cg_push_no_' + S.user.id, '1'); box.innerHTML = ''; });
   $('#bInvA').addEventListener('click', async (ev) => {
     const b = ev.currentTarget; b.disabled = true;
-    try { await encenderAvisosTel(); box.innerHTML = ''; toastS('listo', 'Avisos encendidos en ' + ESTE); api('push.probar', { endpoint: PUSH.mio().endpoint }).catch(() => {}); }
+    try { await encenderAvisosTel(); box.innerHTML = ''; toastS('listo', 'Avisos encendidos en ' + ESTE); probarAvisosTel(); }
     catch (e) { toast(e.message, 'err'); b.disabled = false; }
   });
 }

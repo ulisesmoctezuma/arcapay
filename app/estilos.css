@@ -446,6 +446,14 @@ a.cx-p{color:inherit;text-decoration:none}
 .pol-pdf-f .pf-main{flex:1;min-width:0}.pol-pdf-f .pf-main b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.pol-pdf-f .pf-main small{display:block;color:var(--muted);font-size:12px}
 .pol-pdf [data-pdf-msg]{margin:0 0 12px;font-size:13px}
 .fld.del-pdf :is(input,select,textarea):not([type=checkbox]){background-color:var(--ok-soft)}.fld.del-pdf :is(input,select,textarea):not(:focus){border-color:var(--ok)}
+.gar-tk .sheet-opt+.sheet-opt{border-top:1px solid var(--line)}
+.gar-tk [data-tk-msg]{margin:0 0 12px;font-size:13px}
+.gtk-min{flex:none;width:40px;height:40px;border-radius:6px;object-fit:cover;background:var(--surface)}
+.gtk-arts{border:0;margin:0 0 12px;padding:0;min-width:0}.gtk-arts legend{font-weight:600;font-size:14px;padding:0;margin-bottom:6px}
+.gtk-a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r-sm);margin-bottom:6px;background:var(--surface);cursor:pointer}
+.gtk-a:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.gtk-a input{flex:none;margin:0;accent-color:var(--accent)}.gtk-a>span{flex:1;min-width:0}.gtk-a b{display:block;font-size:14px;overflow-wrap:anywhere}.gtk-a small{display:block;color:var(--muted);font-size:12px}
+.gtk-a em{flex:none;font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
 .pdf-tag{font-style:normal;font-weight:600;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:1px 6px;margin-left:4px;vertical-align:1px}
 .seg-eb{display:flex;align-items:center;gap:6px}.seg-eb svg{width:16px;height:16px}.seg-m{flex:none;font-weight:600;white-space:nowrap;margin-left:auto;padding-left:8px}
 .lst-g{list-style:none;margin:0;padding:0}.lst-g li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.35}
@@ -1067,3 +1075,4 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 .sep-n{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:var(--warn-soft);color:var(--ink);font-size:14px;line-height:1.45}
 .sep-n p{margin:0}.sep-n .ic{width:20px;height:20px;flex:none;color:var(--warn)}
 @media (max-width:420px){#bDictar span{display:none}}
+@media (max-width:400px){.ph.nw{gap:8px}.ph.nw h1{font-size:22px}}

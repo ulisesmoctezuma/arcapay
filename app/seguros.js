@@ -602,9 +602,16 @@ function formGarantia(x, pre) {
   x = Object.assign({ area_id: (S.cat.areas.find((a) => a.activo) || S.cat.areas[0] || {}).id || '', moneda: S.cat.config.moneda_def || 'MXN', compartida: false, compra: today() }, pre || {}, x || {});
   const v = (k) => esc(x[k] === undefined || x[k] === null ? '' : x[k]);
   const plazos = [[6, '6 meses'], [12, '1 año'], [24, '2 años'], [36, '3 años'], [60, '5 años']];
+  let tkGar = null; // la foto o el PDF del ticket: se sube con la garantía al guardar
   modal({
     title: nuevo ? 'Nueva garantía' : 'Editar garantía',
-    body: `<label class="fld"><span>¿Qué es? *</span><input name="articulo" maxlength="120" value="${v('articulo')}" placeholder="Refrigerador, laptop, colchón…"></label>
+    body: `${v1100() ? `<div class="pol-pdf gar-tk" id="garTk">
+        <div data-tk-bts><button type="button" class="sheet-opt" data-tk="foto">${ic('camera')}<span>Tomar foto del ticket<small>Leo la tienda, la fecha y el precio</small></span></button>
+          <button type="button" class="sheet-opt" data-tk="archivo">${ic('upload')}<span>Subir foto o PDF<small>Del ticket o de la factura</small></span></button></div>
+        <div class="pol-pdf-f" data-tk-file hidden></div>
+        <p class="hint" data-tk-msg role="status" aria-live="polite" hidden></p>
+        <fieldset class="gtk-arts" data-tk-arts hidden><legend>¿Cuál es el artículo?</legend><div data-tk-lista></div></fieldset></div>` : ''}
+      <label class="fld"><span>¿Qué es? *</span><input name="articulo" maxlength="120" value="${v('articulo')}" placeholder="Refrigerador, laptop, colchón…"></label>
       <div class="grid2 stack"><label class="fld"><span>Marca</span><input name="marca" maxlength="80" value="${v('marca')}" autocomplete="off"></label>
         <label class="fld"><span>Modelo</span><input name="modelo" maxlength="80" value="${v('modelo')}" autocomplete="off"></label></div>
       <div class="grid2 stack"><label class="fld"><span>Número de serie</span><input name="serie" maxlength="80" value="${v('serie')}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
@@ -629,7 +636,13 @@ function formGarantia(x, pre) {
       if (!nuevo) d.id = x.id;
       const r = await api('seguros.save', { garantia: d });
       if (!S.cat.seguros.ver) { S.cat.seguros.ver = true; renderShell(); }
-      toastS('listo', nuevo ? 'Garantía guardada' : 'Cambios guardados');
+      // (1.31.0) La garantía ya quedó guardada: si la foto del ticket no se sube, se avisa y se puede subir desde la garantía
+      let tkOk = false;
+      if (tkGar) {
+        try { await subirArchivo(r.item.id, Object.assign({}, tkGar, { tipo_doc: 'Ticket o factura' })); tkOk = true; }
+        catch (e) { toast(`${nuevo ? 'La garantía se guardó' : 'Los cambios se guardaron'}, pero el ticket no se subió: súbelo desde la garantía. ${e.message}`, 'err'); }
+      }
+      if (!tkGar || tkOk) toastS('listo', tkOk ? (nuevo ? 'Garantía y ticket guardados' : 'Cambios y ticket guardados') : nuevo ? 'Garantía guardada' : 'Cambios guardados');
       if (nuevo) go('#/garantia/' + r.item.id); else router();
     } }],
     onMount: (el) => {
@@ -645,6 +658,120 @@ function formGarantia(x, pre) {
       }));
       q('compra').addEventListener('change', pintar); q('vence').addEventListener('input', pintar); q('vence').addEventListener('change', pintar);
       pintar();
+      if ($('#garTk', el)) tkGarantia(el, q, pintar, { nuevo, pre, poner: (p) => { tkGar = p; } });
     }
   });
+}
+/** (1.31.0) El ticket de una garantía: se toma la foto (o se sube), se lee y llena lo que reconoce; si trae varios artículos se elige cuál es.
+ *  Lo llenado queda marcado «del ticket» hasta que se cambia; lo que la persona escribió no se toca. */
+const TK_MARCAS = { SAMSUNG: 'Samsung', LG: 'LG', SONY: 'Sony', HISENSE: 'Hisense', TCL: 'TCL', PHILIPS: 'Philips', PANASONIC: 'Panasonic', APPLE: 'Apple', IPHONE: 'Apple', IPAD: 'Apple', MACBOOK: 'Apple',
+  XIAOMI: 'Xiaomi', HUAWEI: 'Huawei', MOTOROLA: 'Motorola', LENOVO: 'Lenovo', HP: 'HP', DELL: 'Dell', ASUS: 'Asus', ACER: 'Acer', WHIRLPOOL: 'Whirlpool', MABE: 'Mabe', FRIGIDAIRE: 'Frigidaire',
+  ELECTROLUX: 'Electrolux', BOSCH: 'Bosch', KITCHENAID: 'KitchenAid', OSTER: 'Oster', NINJA: 'Ninja', DYSON: 'Dyson', BOSE: 'Bose', JBL: 'JBL', NINTENDO: 'Nintendo', XBOX: 'Xbox', PLAYSTATION: 'PlayStation',
+  PS5: 'PlayStation', DEWALT: 'DeWalt', TRUPER: 'Truper', MAKITA: 'Makita', ROKU: 'Roku', JVC: 'JVC', SHARP: 'Sharp', HAIER: 'Haier', MIDEA: 'Midea', MIRAGE: 'Mirage', ATVIO: 'Atvio', GARMIN: 'Garmin', TESLA: 'Tesla' };
+const tkNombre = (t) => String(t || '').split(' ').map((w, i) => (i && /^(DE|DEL|LA|LAS|EL|LOS|Y|CON|PARA)$/.test(w) ? w.toLowerCase() : w.length > 3 && /^[A-ZÑ]+$/.test(w) ? w[0] + w.slice(1).toLowerCase() : w)).join(' ');
+const tkMarca = (t) => { const w = String(t || '').toUpperCase().split(/[^A-Z0-9]+/).find((x) => TK_MARCAS[x]); return w ? TK_MARCAS[w] : ''; };
+function tkGarantia(el, q, pintar, o) {
+  const caja = $('#garTk', el), msg = $('[data-tk-msg]', el), ficha = $('[data-tk-file]', el), bts = $('[data-tk-bts]', el), arts = $('[data-tk-arts]', el);
+  const aviso = (t, cls) => { msg.hidden = !t; msg.textContent = t || ''; msg.className = 'hint' + (cls ? ' ' + cls : ''); };
+  // Lo que el ticket puede llenar: lo vacío, lo que ya llenó él y la fecha que se puso sola al abrir. Lo que se escribió a mano, no.
+  const delTk = new Set(o.nuevo && !(o.pre && o.pre.compra) ? ['compra'] : []), aMano = new Set();
+  const marcar = (k, si) => {
+    const f = q(k).closest('.fld'), t = f.querySelector('.pdf-tag');
+    f.classList.toggle('del-pdf', si);
+    if (si && !t) f.querySelector(':scope > span').insertAdjacentHTML('beforeend', ' <em class="pdf-tag">del ticket</em>');
+    if (!si && t) t.remove();
+  };
+  el.addEventListener('input', (ev) => {
+    if (ev.detail && ev.detail.tk) return;
+    const k = ev.target.name;
+    if (!k || k === 'tkArt' || !q(k)) return;
+    aMano.add(k); delTk.delete(k);
+    if (q(k).closest('.fld.del-pdf')) marcar(k, false);
+  });
+  // Con un ticket elegido la ventana ya tiene trabajo: tocar fuera o Esc pregunta antes de descartarlo
+  const hayTrabajo = () => q('articulo').dispatchEvent(new CustomEvent('input', { bubbles: true, detail: { tk: true } }));
+  const poner = (k, val, forzar) => {
+    const inp = q(k);
+    if (!inp || val === undefined || val === null || val === '' || aMano.has(k)) return false;
+    if (inp.value.trim() && !delTk.has(k) && !forzar) return false;
+    inp.value = val; delTk.add(k); marcar(k, true);
+    if (inp.tagName === 'TEXTAREA') inp.rows = Math.min(6, Math.max(inp.rows, String(val).split('\n').length));
+    return true;
+  };
+  const vaciar = (k) => { if (delTk.has(k) && !aMano.has(k)) { q(k).value = ''; marcar(k, false); } };
+  // El artículo elegido llena qué es, la marca (si se reconoce) y el precio con su descuento
+  let lista = [], actual = null;
+  const elegir = (i, forzar) => {
+    const a = lista[i];
+    if (!a) { ['articulo', 'marca', 'monto'].forEach(vaciar); return; }
+    poner('articulo', tkNombre(a.nombre), forzar);
+    const mk = tkMarca(a.nombre);
+    if (mk) poner('marca', mk, forzar); else vaciar('marca');
+    poner('monto', fmtMonto(a.monto), forzar);
+  };
+  const pintarLista = (todos) => {
+    const n = todos ? lista.length : Math.min(6, lista.length);
+    const fila = (a, i) => `<label class="gtk-a"><input type="radio" name="tkArt" value="${i}"><span><b>${esc(tkNombre(a.nombre))}</b>${a.descuento > 0 ? `<small>${money(a.precio)} − ${money(a.descuento)} de descuento</small>` : ''}</span><em>${money(a.monto)}</em></label>`;
+    $('[data-tk-lista]', arts).innerHTML = lista.slice(0, n).map(fila).join('')
+      + (n < lista.length ? `<button type="button" class="btn sm ghost" data-tk-todos>Ver los ${lista.length} artículos</button>` : '')
+      + '<label class="gtk-a"><input type="radio" name="tkArt" value=""><span><b>Ninguno: lo escribo yo</b></span></label>';
+    const t = $('[data-tk-todos]', arts);
+    if (t) t.addEventListener('click', () => { const sel = $('[name=tkArt]:checked', arts); pintarLista(true); if (sel) { const r = $(`[name=tkArt][value="${sel.value}"]`, arts); if (r) r.checked = true; } });
+    $$('[name=tkArt]', arts).forEach((r) => r.addEventListener('change', () => elegir(r.value === '' ? -1 : +r.value, true)));
+  };
+  const quitar = () => {
+    o.poner(null); actual = null; caja.classList.remove('leyendo'); ficha.hidden = true; ficha.innerHTML = ''; aviso(''); arts.hidden = true; lista = [];
+    bts.hidden = false; $('[data-tk]', bts).focus();
+  };
+  const leer = async (p) => {
+    o.poner(p); actual = p;
+    hayTrabajo();
+    ficha.innerHTML = `${p.url ? `<img class="gtk-min" src="${esc(p.url)}" alt="">` : ic('file')}<div class="pf-main"><b>${esc(p.name)}</b><small>${kb(p.file.size)} · se guarda con la garantía</small></div><button type="button" class="btn sm ghost" data-tk-quitar>Quitar</button>`;
+    ficha.hidden = false; bts.hidden = true; arts.hidden = true; lista = [];
+    $('[data-tk-quitar]', ficha).addEventListener('click', quitar);
+    caja.classList.add('leyendo');
+    aviso('Leyendo el ticket…');
+    let r = null, falla = '';
+    try { r = await tkLeer(p, q('area_id').value, 'garantia'); } catch (e) { falla = e.message || ''; }
+    if (actual !== p) return; // lo quitaron o lo cambiaron mientras se leía
+    caja.classList.remove('leyendo');
+    if (!r || !r.leido) {
+      return aviso(falla ? 'No pude leer el ticket ahora (sin conexión o tardó demasiado). Llena los datos a mano; la foto se guarda con la garantía.'
+        : 'No pude leer este ticket (quizá salió borroso o cortado). Llena los datos a mano; la foto se guarda con la garantía.', falla ? 'bad' : '');
+    }
+    const g = r.garantia || null, hechos = [];
+    const tienda = g ? g.tienda : r.proveedor ? r.proveedor.nombre : r.nuevo ? r.nuevo.nombre : '';
+    if (poner('tienda', tkNombre(tienda))) hechos.push('la tienda');
+    if (r.fecha && poner('compra', r.fecha)) hechos.push('la fecha');
+    lista = g ? (g.articulos || []).slice().sort((a, b) => b.monto - a.monto) : [];
+    if (lista.length) {
+      const libre = !q('articulo').value.trim() || delTk.has('articulo');
+      if (libre) elegir(0, false);
+      if (lista.length > 1) { pintarLista(false); if (libre) $('[name=tkArt]', arts).checked = true; arts.hidden = false; }
+      if (libre) hechos.push(lista.length > 1 ? 'el artículo más caro' : 'el artículo', 'su precio');
+    }
+    if (g) {
+      const notas = [g.ticket ? 'Ticket ' + g.ticket : '', g.extendida > 0 && r.fecha ? `Garantía extendida: se puede comprar hasta el ${fdate(ymdOf(new Date(new Date(r.fecha + 'T12:00:00').getTime() + g.extendida * 864e5)))} (${g.extendida} días después de la compra)` : ''].filter(Boolean).join('\n');
+      if (notas && (!q('notas').value.trim() || delTk.has('notas'))) poner('notas', notas, true);
+    }
+    pintar();
+    const y = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0]);
+    const falta = q('vence').value ? '' : ' Elige cuánto dura la garantía.';
+    if (!hechos.length) {
+      return aviso(lista.length > 1 ? 'Ya tenías los datos llenos: si quieres los del ticket, elige el artículo abajo. La foto se guarda con la garantía.'
+        : tienda || r.fecha || lista.length ? 'Ya tenías los datos llenos, así que no cambié nada. La foto se guarda con la garantía.'
+          : 'Leí el ticket, pero no encontré datos que pueda llenar. Escríbelos a mano; la foto se guarda con la garantía.');
+    }
+    aviso(`Llené ${y(hechos)} del ticket: revisa los marcados.${lista.length > 1 ? ' Si es otro artículo, elígelo abajo.' : ''}${!g ? ' Escribe qué artículo es y su precio.' : ''}${falta}`, 'ok');
+  };
+  $$('[data-tk]', bts).forEach((b) => b.addEventListener('click', async () => {
+    let p = null;
+    try {
+      if (b.dataset.tk === 'foto') p = await escanear();
+      else { const [file] = await pickFiles({ accept: 'image/*,application/pdf,.pdf' }); if (file) p = await prepararArchivo(file); }
+    } catch (e) { return aviso(e.message, 'bad'); }
+    if (!p) return;
+    if (!/^image\/|^application\/pdf$/.test(p.mime)) return aviso('Elige una foto o un PDF del ticket.', 'bad');
+    leer(p);
+  }));
 }

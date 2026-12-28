@@ -1,6 +1,6 @@
 /* ARCAPAY: Pagar un pendiente, marcar una tarea y el recibo. */
 'use strict';
-trozo('pagar', '1.30.0');
+trozo('pagar', '1.31.0');
 async function modalVerPago(x) {
   let docs = [], pago = x.pago || null;
   if (x.archivos || x.pago === undefined) {

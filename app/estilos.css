@@ -1066,3 +1066,4 @@ body.bloqueada #app,body.bloqueada #toast{visibility:hidden}
 .dh{border:0;padding:0;margin:0 0 8px}.dh legend{font-size:13px;font-weight:600;padding:0;margin:0 0 8px}.dh .chk{min-height:44px;margin:0 0 6px}
 .sep-n{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:var(--warn-soft);color:var(--ink);font-size:14px;line-height:1.45}
 .sep-n p{margin:0}.sep-n .ic{width:20px;height:20px;flex:none;color:var(--warn)}
+@media (max-width:420px){#bDictar span{display:none}}

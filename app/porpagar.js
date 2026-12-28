@@ -1,6 +1,6 @@
 /* ARCAPAY: Por pagar: anticipos, saldos y préstamos. */
 'use strict';
-trozo('porpagar', '1.30.0');
+trozo('porpagar', '1.31.0');
 const v1230 = () => !!S.cat && +(S.cat.api || 0) >= 23;
 
 

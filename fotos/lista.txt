@@ -1,0 +1,16 @@
+01-nomina.html
+02-monto-esta-vez.html
+03-nomina-con-ajuste.html
+04-editar-nomina.html
+05-quien-dispersa.html
+06-nomina-encargada.html
+07-pago-ver.html
+08-pendientes.html
+09-por-proveedor.html
+10-transferencia.html
+11-por-proveedor-transferido.html
+12-nomina-transferida.html
+13-marcar-pago.html
+14-nomina-a-medias.html
+15-marcar-todas.html
+16-gasto.html

@@ -1,6 +1,6 @@
 /* ARCAPAY: Registrar un gasto: formulario, escáner, factura y firma de recibido. */
 'use strict';
-trozo('captura', '1.31.0');
+trozo('captura', '1.32.0');
 const FORMA_PAGO = { '01': 'Efectivo', '02': 'Cheque', '03': 'Transferencia', '04': 'Tarjeta de crédito', '28': 'Tarjeta de débito' };
 async function leerCfdi(file) {
   try {

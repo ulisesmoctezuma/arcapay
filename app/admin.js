@@ -1,6 +1,6 @@
 /* ARCAPAY: Administración: usuarios, catálogos, configuración y bitácora. */
 'use strict';
-trozo('admin', '1.31.0');
+trozo('admin', '1.32.0');
 const v158 = () => !!S.cat && verCmp(S.cat.version || '0', '1.5.8') >= 0;
 
 

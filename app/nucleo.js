@@ -1,6 +1,6 @@
 /* ARCAPAY: lo que se necesita para abrir. Lo demás está en su propio archivo y se carga al usarse. */
 'use strict';
-const APP_VERSION = '1.31.0';
+const APP_VERSION = '1.32.0';
 
 
 const API_APP = 26; // lo mínimo que esta pantalla le pide al servidor; lo nuevo (envíos y avisos) se enciende solo cuando el servidor lo tiene 
@@ -217,7 +217,7 @@ function guard() { const n = S.nav; return () => n === S.nav; }
 /* ---------- Partes de la app que se cargan al usarse ----------
    Cada archivo de app/ define sus funciones con el mismo nombre que el suplente de aquí abajo y lo reemplaza al cargarse. */
 const TROZOS = new Map();
-const TROZOS_TODOS = ['pagar', 'captura', 'detalle', 'encargos', 'solicitudes', 'porenviar', 'mas', 'avisos', 'cobrar', 'porpagar', 'reportes', 'seguros', 'admin'];
+const TROZOS_TODOS = ['pagar', 'captura', 'detalle', 'encargos', 'dispersa', 'solicitudes', 'porenviar', 'mas', 'avisos', 'cobrar', 'porpagar', 'reportes', 'seguros', 'admin'];
 function trozo(nombre, version) {
   if (version === APP_VERSION) return;
   avisarNuevaVersion();
@@ -244,13 +244,14 @@ async function perezosa(nombre, fn, args) {
 }
 // Con la primera pantalla ya a la vista se cargan las demás, una por una y sin estorbar.
 function cargarResto() {
-  const l = can('asistente') || S.user.rol === 'consulta' ? TROZOS_TODOS.slice() : TROZOS_TODOS.slice(0, 7);
+  const l = can('asistente') || S.user.rol === 'consulta' ? TROZOS_TODOS.slice() : TROZOS_TODOS.slice(0, 8);
   const sig = () => { const n = l.shift(); if (n) cargar(n).catch(() => {}).then(() => (window.requestIdleCallback ? requestIdleCallback(sig, { timeout: 3000 }) : setTimeout(sig, 200))); };
   sig();
 }
 // Suplentes: cargan su archivo y siguen con la función de verdad.
 function leerCfdi(...a) { return perezosa('captura', 'leerCfdi', a); } function vGastoForm(...a) { return perezosa('captura', 'vGastoForm', a); } function firmaRecibido(...a) { return perezosa('captura', 'firmaRecibido', a); }
 function editarEncargo(...a) { return perezosa('encargos', 'editarEncargo', a); } function modalDictar(...a) { return perezosa('encargos', 'modalDictar', a); } function vEfectivo(...a) { return perezosa('encargos', 'vEfectivo', a); } function modalVuelo(...a) { return perezosa('encargos', 'modalVuelo', a); } function modalLista(...a) { return perezosa('encargos', 'modalLista', a); } function modalNomina(...a) { return perezosa('encargos', 'modalNomina', a); } function formPago(...a) { return perezosa('encargos', 'formPago', a); } function guardarEncargo(...a) { return perezosa('encargos', 'guardarEncargo', a); } function regresarPendiente(...a) { return perezosa('encargos', 'regresarPendiente', a); } function quitarDeNomina(...a) { return perezosa('encargos', 'quitarDeNomina', a); }
+function modalMontoNom(...a) { return perezosa('dispersa', 'modalMontoNom', a); } function montarDisp(...a) { return perezosa('dispersa', 'montarDisp', a); } function modalEntrega(...a) { return perezosa('dispersa', 'modalEntrega', a); }
 function pedirMonto(...a) { return perezosa('encargos', 'pedirMonto', a); } function modalMonto(...a) { return perezosa('encargos', 'modalMonto', a); }
 function modalFiltros(...a) { return perezosa('detalle', 'modalFiltros', a); } function vGasto(...a) { return perezosa('detalle', 'vGasto', a); } function verArchivo(...a) { return perezosa('detalle', 'verArchivo', a); }
 function exportCsv(...a) { return perezosa('reportes', 'exportCsv', a); } function avisoProveedor(...a) { return perezosa('reportes', 'avisoProveedor', a); } function modalReporte(...a) { return perezosa('reportes', 'modalReporte', a); } function vReportes(...a) { return perezosa('reportes', 'vReportes', a); }
@@ -1202,12 +1203,20 @@ function recComoPend(r) {
     tipo_pago: r.tipo_pago || '', notas: r.notas || '', archivos: v15() ? -1 : 0, avisar: '', frecuencia: r.frecuencia, puede_pagar: can('registrador') && !!r.activo,
     cobrar_a: r.cobrar_a || '', por_cobrar: +r.por_cobrar || 0, rb_parte: r.rb_parte || '', monto_variable: truthy(r.monto_variable), pidio: r.pidio || null,
     orden: +r.orden || 0, oculto: truthy(r.oculto), tarea: truthy(r.tarea), con_tarea: truthy(r.con_tarea), hora: r.hora || '', comprobante_previo: false, cxp_id: r.cxp_id || '', prestamo: false,
-    es_nomina: truthy(r.es_nomina), nomina: Array.isArray(r.nomina) ? r.nomina : [] 
+    es_nomina: truthy(r.es_nomina), nomina: Array.isArray(r.nomina) ? r.nomina : [], disp: r.disp || null
   };
 }
 
 
 const esTarea = (x) => !!x && truthy(x.tarea);
+/* Quién lo dispersa: a veces los pagos se le encargan a alguien (el gerente) y se le transfiere un solo total. El servidor lo ofrece (dispersa).
+   disp: { p: proveedor, nombre, siempre, e: la transferencia si ya se le hizo }. Lo ya transferido no se debe: solo falta marcarlo. */
+const dispersaOn = () => !!(S.cat && S.cat.dispersa);
+const dispDe = (x) => (dispersaOn() && x && x.disp) || null;
+const entregaCola = (x) => (dispersaOn() && x && SALIDA.on() ? SALIDA.items.find((e) => e.accion === 'entregas.guardar' && e.payload.items.some((i) => i.tipo === x.tipo && i.id === x.id)) : null) || null;
+const entregaDe = (x) => { const d = dispDe(x), q = d && d.e ? null : entregaCola(x); return d && d.e ? d.e : q ? { local: true, fecha: q.payload.fecha, tipo_pago: q.payload.tipo_pago } : null; };
+const provPend = (x) => { const d = dispDe(x); return d ? d.p : x.proveedor_id || ''; };
+const dispMini = (x) => { const e = entregaDe(x); return !e ? '' : e.local ? `<span class="mini">${ic('nube')}transferencia por enviar</span>` : `<span class="mini ok" data-transferido>${ic('check')}ya se le transfirió</span>`; };
 
 const sobreOculto = (x) => !!x && truthy(x.oculto) && !verTotales();
 
@@ -1270,7 +1279,7 @@ function pendItem(x, ordenando) {
   if (x.lista) x.lista = SALIDA.conMarcas(x, x.lista);
   PEND.set(k, x);
   const tarea = esTarea(x), ct = conTarea(x), comoTarea = tarea || ct;
-  const quien = x.encargado_id ? (x.encargado_id === S.user.id ? (verTotales() ? (comoTarea ? 'La haces tú' : 'Lo pagas tú') : '') : (comoTarea ? 'La hace ' : 'Lo paga ') + nomUser(x.encargado_id)) : (verTotales() ? 'Sin encargado' : '');
+  const quien = dispDe(x) ? 'Lo dispersa ' + dispDe(x).nombre : x.encargado_id ? (x.encargado_id === S.user.id ? (verTotales() ? (comoTarea ? 'La haces tú' : 'Lo pagas tú') : '') : (comoTarea ? 'La hace ' : 'Lo paga ') + nomUser(x.encargado_id)) : (verTotales() ? 'Sin encargado' : '');
   
   const conDatos = !!x.pago && !tarea;
   const verTxt = conDatos ? `${ic('copy')}Datos para pagar` : 'Ver', verCls = conDatos ? 'btn sm' : 'btn sm ghost';
@@ -1291,20 +1300,20 @@ function pendItem(x, ordenando) {
   const lstVa = lst ? vaLista(lst) : [];
   const lstBtn = lst ? `<button class="btn sm" data-compras="${esc(k)}" aria-label="Lista de compras: ${lstVa.filter((i) => i.estado).length} de ${lstVa.length} marcados">${ic('carrito')}${lstVa.filter((i) => i.estado).length}/${lstVa.length}</button>` : '';
   if (lst && !ordenando) return compraItem(x, k, { quien, ver, hora: hora + comp + sobre + parcial + efe + rbEncMini(x) + estadoMonto(x), tarea, lstVa });
-  if (esNomina(x) && !ordenando) return nominaItem(x, k, { quien, tags: hora + comp + efe });
+  if (esNomina(x) && !ordenando) return nominaItem(x, k, { quien, tags: hora + (entregaDe(x) ? '' : comp) + efe + dispMini(x) });
   
   const acciones = ordenando ? `<span class="ord-b"><button type="button" class="icon-btn" data-mover="-1" aria-label="Subir ${esc(x.concepto)}">${ic('chevU')}</button><button type="button" class="icon-btn" data-mover="1" aria-label="Bajar ${esc(x.concepto)}">${ic('chevD')}</button></span>`
     : SALIDA.de(x) ? `${ver}${botonCola()}`
     : tarea ? `${ver}${vueloBtn}${lstBtn}${x.puede_pagar ? `<button class="btn sm primary" data-hecha="${esc(k)}">Marcar hecha</button>` : ''}`
       : puedePonerMonto(x) ? `${ver}<button class="btn sm primary" data-poner-monto="${esc(k)}">Poner monto</button>`
         : esperaMonto(x) ? `${ver}${puedePedirMonto(x) ? `<button class="btn sm primary" data-pedir-monto="${esc(k)}">${pedirTxt(x)}</button>` : ''}`
-          : `${ver}${lstBtn}${x.puede_pagar ? `<button class="btn sm primary" data-pagar="${esc(k)}">${sobreOculto(x) ? 'Registrar entrega' : ct ? 'Hecha y pagada' : 'Registrar pago'}</button>` : ''}`;
+          : `${ver}${lstBtn}${x.puede_pagar ? `<button class="btn sm${dispDe(x) && !entregaDe(x) ? '' : ' primary'}" data-pagar="${esc(k)}">${sobreOculto(x) ? 'Registrar entrega' : ct ? 'Hecha y pagada' : entregaDe(x) ? 'Ya lo pagó' : 'Registrar pago'}</button>` : ''}`;
   const ctTag = ct ? `<span class="mini" data-ct>${ic('check')}tarea con pago</span>` : '';
   return `<div class="ri" data-k="${esc(k)}" data-dia="${esc(x.fecha || '')}">
     <div class="ri-date ${esc(x.estado || '')}">${x.fecha ? cajaFecha(x.fecha) : ic('bell')}</div>
     <div class="ri-main"><div class="ri-t"><i class="pend-o" aria-hidden="true"></i>${esc(x.concepto)}${x.urgente ? ' <span class="tag danger">Urgente</span>' : ''}</div>
       <div class="ri-s">${esc([nomArea(x.area_id), nomCat(x.categoria_id), quien].filter(Boolean).join(' · '))}</div>
-      <div class="ri-tags"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${ctTag}${hora}${comp}${sobre}${parcial}${efe}${rbEncMini(x)}${estadoMonto(x)}</div></div>
+      <div class="ri-tags"><span class="pill ${esc(x.estado || '')}">${esc(cuandoPend(x))}</span>${ctTag}${hora}${entregaDe(x) ? '' : comp}${sobre}${parcial}${efe}${rbEncMini(x)}${dispMini(x)}${estadoMonto(x)}</div></div>
     <div class="ri-r">${montoFila(x)}</div>
     <div class="ri-act">${acciones}</div>
   </div>`;
@@ -1335,10 +1344,10 @@ function compraItem(x, k, o) {
 function nominaItem(x, k, o) {
   const va = (x.nomina || []).filter((p) => p.estado !== 'fuera'), pag = va.filter((p) => p.estado === 'pagado').length, mon = x.moneda || 'MXN';
   const pct = va.length ? Math.round(pag * 100 / va.length) : 0, total = +x.monto_total || va.reduce((t, p) => t + (+p.m || 0), 0);
-  const quien = String(o.quien || '').replace(/^Lo paga /, 'La paga ').replace(/^Lo pagas tú$/, 'La pagas tú');
+  const quien = String(o.quien || '').replace(/^Lo paga /, 'La paga ').replace(/^Lo pagas tú$/, 'La pagas tú').replace(/^Lo dispersa /, 'La dispersa ');
   const av = !va.length ? 'Nadie va esta vez' : pag ? `${pag} de ${va.length} ${va.length === 1 ? 'pagada' : 'pagadas'}` : plural(va.length, 'persona');
   
-  const mto = !va.length ? '' : pag ? `<span class="mto-tope"><small>faltan</small><b>${money(+x.monto || 0, mon)}</b></span>` : `<b>${money(total, mon)}</b>`;
+  const mto = !va.length ? '' : pag ? `<span class="mto-tope"><small>${entregaDe(x) ? 'por marcar' : 'faltan'}</small><b>${money(+x.monto || 0, mon)}</b></span>` : `<b>${money(total, mon)}</b>`;
   return `<div class="ri ri-compra ri-nom" data-k="${esc(k)}" data-dia="${esc(x.fecha || '')}">
     <div class="ri-date ${esc(x.estado || '')}">${x.fecha ? cajaFecha(x.fecha) : ic('users')}</div>
     <div class="ri-main"><div class="ri-t">${esc(x.concepto)}</div>
@@ -1356,7 +1365,7 @@ function recItem(r) {
     <div class="ri-date ${esc(r.estado)}">${cajaFecha(r.proxima || today())}</div>
     <div class="ri-main"><div class="ri-t">${esc(r.nombre)}</div>
       <div class="ri-s">${esc([nomArea(r.area_id), freqTxt(r), r.responsable_id ? (esTarea(r) || conTarea(r) ? 'La hace ' : 'Lo paga ') + nomUser(r.responsable_id) : 'Sin encargado'].filter(Boolean).join(' · '))}</div>
-      <div class="ri-tags"><span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span>${conTarea(r) ? `<span class="mini" data-ct>${ic('check')}tarea con pago</span>` : ''}${(esTarea(r) || v1130()) && r.hora ? `<span class="mini">${ic('clock')}${esc(horario(r))}</span>` : ''}${esTarea(r) && r.vuelo && v1120() ? `<span class="mini">${ic('avion')}${esc(vueloBonito(r.vuelo))}</span>` : ''}${!esTarea(r) && truthy(r.oculto) && verTotales() ? `<span class="mini">${ic('eyeoff')}sobre cerrado</span>` : ''}${esNomina(r) ? `<span class="mini">${ic('users')}nómina de ${plural(r.nomina.length, 'persona')}</span>` : ''}${rbEncMini(r)}${r.activo ? pedidoMini(recComoPend(r)) : ''}</div></div>
+      <div class="ri-tags"><span class="pill ${esc(r.estado)}">${esc(estadoRec(r))}</span>${conTarea(r) ? `<span class="mini" data-ct>${ic('check')}tarea con pago</span>` : ''}${(esTarea(r) || v1130()) && r.hora ? `<span class="mini">${ic('clock')}${esc(horario(r))}</span>` : ''}${esTarea(r) && r.vuelo && v1120() ? `<span class="mini">${ic('avion')}${esc(vueloBonito(r.vuelo))}</span>` : ''}${!esTarea(r) && truthy(r.oculto) && verTotales() ? `<span class="mini">${ic('eyeoff')}sobre cerrado</span>` : ''}${esNomina(r) ? `<span class="mini">${ic('users')}nómina de ${plural(r.nomina.length, 'persona')}</span>` : ''}${dispDe(r) ? `<span class="mini">${esc((esNomina(r) ? 'la' : 'lo') + ' dispersa ' + dispDe(r).nombre)}</span>${dispMini(Object.assign({ tipo: 'rec' }, r))}` : ''}${rbEncMini(r)}${r.activo ? pedidoMini(recComoPend(r)) : ''}</div></div>
     <div class="ri-r">${montoFila(r)}</div>
     <div class="ri-act">${can('asistente') ? `<button class="btn sm ghost" data-edit-rec="${esc(r.id)}" aria-label="Editar">${ic('edit')}</button>` : ''}${esTarea(r) ? (can('registrador') && r.activo ? `<button class="btn sm" data-hecha="rec:${esc(r.id)}">Marcar hecha</button>` : '')
       : esNomina(r) ? `<button class="btn sm" data-nomina="rec:${esc(r.id)}">${ic('users')}Ver nómina</button>`
@@ -1929,10 +1938,10 @@ const MODO_PEND_K = 'cg_pend_modo';
 let ULT_PEND = null;
 const modoPend = () => { try { return localStorage.getItem(MODO_PEND_K) === 'proveedor' ? 'proveedor' : 'dia'; } catch (e) { return 'dia'; } };
 
-function sumaInfo(l) {
+function sumaInfo(l, tambienTransferido) {
   const t = {}; let hasta = false, pc = 0, n = 0;
   l.forEach((x) => {
-    if (esTarea(x)) return;
+    if (esTarea(x) || (!tambienTransferido && entregaDe(x))) return;
     n++;
     if (sobreOculto(x)) return;
     const m = x.moneda || 'MXN', tope = +(x.tope !== undefined ? x.tope : x.presupuesto) || 0;
@@ -1951,23 +1960,23 @@ function montoRes(etiqueta, info, cls, attr) {
 function filasPorProveedor(l, dia) {
   const gs = new Map();
   l.forEach((x) => {
-    const k = esTarea(x) ? '~tareas' : x.proveedor_id ? 'p:' + x.proveedor_id : '~sin';
+    const k = esTarea(x) ? '~tareas' : provPend(x) ? 'p:' + provPend(x) : '~sin';
     if (!gs.has(k)) gs.set(k, []);
     gs.get(k).push(x);
   });
-  const mxn = (g) => g.reduce((a, x) => a + (esTarea(x) || sobreOculto(x) || (x.moneda || 'MXN') !== 'MXN' ? 0 : +x.monto || 0), 0);
-  const nombre = (k) => (k === '~tareas' ? 'Tareas' : k === '~sin' ? 'Sin proveedor' : nomProv(k.slice(2)) || 'Proveedor');
+  const mxn = (g) => g.reduce((a, x) => a + (esTarea(x) || sobreOculto(x) || entregaDe(x) || (x.moneda || 'MXN') !== 'MXN' ? 0 : +x.monto || 0), 0);
+  const nombre = (k) => (k === '~tareas' ? 'Tareas' : k === '~sin' ? 'Sin proveedor' : nomProv(k.slice(2)) || (dispDe((gs.get(k) || []).find(dispDe)) || {}).nombre || 'Proveedor');
   return [...gs.entries()].sort((a, b) => (a[0].charAt(0) === '~') - (b[0].charAt(0) === '~') || (a[0] === '~tareas') - (b[0] === '~tareas') || mxn(b[1]) - mxn(a[1]) || nombre(a[0]).localeCompare(nombre(b[0])))
     .map(([k, g]) => {
       const n = g.length, cuenta = k === '~tareas' ? plural(n, 'tarea') : plural(n, 'pago');
       
       
       
-      const comp = k.charAt(0) === 'p' ? `<button type="button" class="link pv-sh" data-compartir-prov="${esc(k.slice(2))}" data-ks="${esc(g.map((x) => x.tipo + ':' + x.id).join(','))}" aria-label="Compartir con ${esc(nombre(k))} lo que se le va a pagar">${ic('share')}<span>Compartir</span></button>` : '';
+      const comp = k.charAt(0) === 'p' && !g.every(entregaDe) ? `<button type="button" class="link pv-sh" data-compartir-prov="${esc(k.slice(2))}" data-ks="${esc(g.map((x) => x.tipo + ':' + x.id).join(','))}" aria-label="Compartir con ${esc(nombre(k))} lo que se le va a pagar">${ic('share')}<span>Compartir</span></button>` : '';
       
       const sk = (dia || '') + '|' + k, ks = g.map((x) => x.tipo + ':' + x.id).join(',');
       const ck = k === '~tareas' ? ic('tarea') : `<label class="pv-ck"><input type="checkbox" data-sel-prov="${esc(sk)}" data-ks="${esc(ks)}" ${SEL_PROV.has(sk) ? 'checked' : ''} aria-label="Sumar ${esc(nombre(k))}${dia ? ' (' + esc(dia.toLowerCase()) + ')' : ''}"></label>`;
-      return `<div class="pv-g${SEL_PROV.has(sk) && k !== '~tareas' ? ' sel' : ''}" data-prov="${esc(k)}"><div class="pv-h"><span class="pv-n">${ck}<span class="pv-nt"><b>${esc(nombre(k))}</b><span class="pv-cnt"><small>${cuenta}</small>${comp}</span></span></span>${k === '~tareas' ? '' : montoRes('Subtotal', sumaInfo(g), 'mres-sub', 'data-subtotal')}</div>${g.map((x) => pendItem(x)).join('')}</div>`;
+      return `<div class="pv-g${SEL_PROV.has(sk) && k !== '~tareas' ? ' sel' : ''}" data-prov="${esc(k)}"><div class="pv-h"><span class="pv-n">${ck}<span class="pv-nt"><b>${esc(nombre(k))}</b><span class="pv-cnt"><small>${cuenta}</small>${comp}</span></span></span>${k === '~tareas' ? '' : g.every(entregaDe) ? montoRes('Por marcar', sumaInfo(g, true), 'mres-sub', 'data-subtotal') : montoRes('Subtotal', sumaInfo(g), 'mres-sub', 'data-subtotal')}</div>${can('asistente') && k.charAt(0) === 'p' && g.some((x) => dispDe(x) && !entregaDe(x)) ? `<div class="pv-tr"><span>Le transfieres todo junto y ${esc(nombre(k))} paga.</span><button type="button" class="btn sm primary" data-entrega-prov="${esc(k.slice(2))}">Registrar transferencia</button></div>` : ''}${g.map((x) => pendItem(x)).join('')}</div>`;
     }).join('');
 }
 
@@ -2005,6 +2014,11 @@ document.addEventListener('click', (ev) => {
 });
 
 document.addEventListener('click', (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-entrega-prov]');
+  if (b) { ev.preventDefault(); modalEntrega(b.dataset.entregaProv).catch((e) => toast(e.message, 'err')); }
+});
+
+document.addEventListener('click', (ev) => {
   const a = ev.target.closest && ev.target.closest('[data-ir-grupo]');
   if (!a) return;
   ev.preventDefault();
@@ -2032,7 +2046,7 @@ function gruposPend(items, vacio) {
   ULT_PEND = { items, vacio };
   const sinFecha = (x) => x.dias === null || x.dias === undefined;
   
-  const pagosP = items.filter((x) => !esTarea(x)), conModo = pagosP.length >= 2 && pagosP.some((x) => x.proveedor_id);
+  const pagosP = items.filter((x) => !esTarea(x)), conModo = pagosP.length >= 2 && pagosP.some(provPend);
   const porProv = conModo && modoPend() === 'proveedor';
   const proximos = items.filter((x) => !sinFecha(x) && x.dias > 0);
   const diaTit = (f) => { const d = new Date(f + 'T12:00:00'), dd = Math.round((d - new Date(today() + 'T12:00:00')) / 864e5); return dd === 1 ? 'Mañana' : ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()] + ' ' + fdate(f).replace(/ \d{4}$/, ''); };
@@ -2040,7 +2054,7 @@ function gruposPend(items, vacio) {
     .concat(porProv ? [...new Set(proximos.map((x) => x.fecha))].sort().map((f) => [diaTit(f), proximos.filter((x) => x.fecha === f)]) : [['Próximos días', proximos]])
     .concat([['Sin fecha', items.filter(sinFecha)]]);
   
-  const totalGrupo = (l) => { const t = l.reduce((a, x) => a + (x.moneda === 'MXN' ? +x.monto || 0 : 0), 0); return t > 0 ? money(t) : ''; };
+  const totalGrupo = (l) => { const t = l.reduce((a, x) => a + (x.moneda === 'MXN' && !entregaDe(x) ? +x.monto || 0 : 0), 0); return t > 0 ? money(t) : ''; };
   
   const acomoda = v160() && can('asistente') && !porProv;
   const modo = conModo ? `<div class="seg pend-modo" data-pend-modo data-pg role="radiogroup" aria-label="Cómo ver los pendientes">
@@ -2050,7 +2064,7 @@ function gruposPend(items, vacio) {
   const llenos = grupos.filter((gp) => gp[1].length);
   const etiquetaTotal = (t) => (t === 'Atrasados' ? 'Total atrasado' : t === 'Sin fecha' ? 'Total' : 'Total del día');
   const resumen = porProv && llenos.length ? (() => {
-    const todo = sumaInfo(items), provs = new Set(items.filter((x) => !esTarea(x)).map((x) => x.proveedor_id || '~sin')).size;
+    const todo = sumaInfo(items), provs = new Set(items.filter((x) => !esTarea(x)).filter((x) => !entregaDe(x)).map((x) => provPend(x) || '~sin')).size;
     return `<section class="card pv-res" id="pvResumen" data-pg><div class="pv-res-h"><span class="pv-res-l">Total por pagar</span>
         <b class="pv-res-t" data-total>${todo.hasta ? '<i class="mres-h">hasta </i>' : ''}${todo.txt || '—'}</b>
         <small class="pv-res-s">${plural(todo.n, 'pago')} · ${plural(provs, 'proveedor', 'proveedores')}${todo.pc ? ` · ${plural(todo.pc, 'por confirmar', 'por confirmar')}` : ''}</small></div>
@@ -2804,7 +2818,7 @@ const SALIDA = {
   // Lo que ya se capturó de un pendiente y todavía no se manda (para no registrarlo dos veces).
   de(x, b) {
     if (!x || !this.on()) return null;
-    return this.items.find((e) => { const p = e.rev && e.rev.pend; return p && p.tipo === x.tipo && p.id === x.id && (p.b || '') === (b || x.nominaB || ''); }) || null;
+    return this.items.find((e) => { const p = e.rev && e.rev.pend; return p && p.tipo === x.tipo && p.id === x.id && (p.b || '') === (b || x.nominaB || ''); }) || entregaCola(x);
   },
   // Lo palomeado de una lista que todavía no se manda.
   marcasDe(id) { return this.marcas.filter((e) => e.marca.rec === id); },

@@ -1,6 +1,6 @@
 /* ARCAPAY: Pagar un pendiente, marcar una tarea y el recibo. */
 'use strict';
-trozo('pagar', '1.31.0');
+trozo('pagar', '1.32.0');
 async function modalVerPago(x) {
   let docs = [], pago = x.pago || null;
   if (x.archivos || x.pago === undefined) {
@@ -11,7 +11,7 @@ async function modalVerPago(x) {
   const tarea = esTarea(x);
   const ct = conTarea(x);
   const enCola = SALIDA.de(x);
-  const quien = x.encargado_id ? (x.encargado_id === S.user.id ? (tarea || ct ? 'La haces tú' : 'Lo pagas tú') : (tarea || ct ? 'La hace ' : 'Lo paga ') + nomUser(x.encargado_id)) : '';
+  const quien = dispDe(x) ? '' : x.encargado_id ? (x.encargado_id === S.user.id ? (tarea || ct ? 'La haces tú' : 'Lo pagas tú') : (tarea || ct ? 'La hace ' : 'Lo paga ') + nomUser(x.encargado_id)) : '';
   const cuando = [x.fecha ? fdate(x.fecha) : '', (tarea || v1130()) && x.hora ? horario(x) : '', quien, x.frecuencia && x.frecuencia !== 'unica' ? freqTxt(x) : ''].filter(Boolean);
   
   const yaComp = !tarea && v160() && (x.tipo === 'sol' || x.frecuencia === 'unica') && docs.some((a) => TIPOS_COMPROBANTE.includes(a.tipo_doc) && !esXml(a.mime));
@@ -28,11 +28,12 @@ async function modalVerPago(x) {
       ${montoPend(x) ? `<p class="hint" data-pc-nota style="margin:0 0 12px;font-size:13px">${puedePonerMonto(x) ? 'El monto de este pago cambia cada vez y falta el de esta vez.' : 'El monto de este pago cambia cada vez y todavía no está el de esta vez. En cuanto te lo pongan, aquí aparece «Registrar pago».'}</p>` : ''}
       ${pedido(x) ? `<p class="hint ${pedido(x).por === S.user.id ? 'ok' : ''}" data-pedido-nota style="margin:-6px 0 12px;font-size:13px${puedePonerMonto(x) ? ';color:var(--warn)' : ''}">${pedidoHtml(pedido(x))}</p>` : ''}
       ${rbEncTxt(x) ? `<p class="hint" data-rb-nota style="margin:0 0 12px;font-size:13px">${esc(rbEncTxt(x))}: al registrar el pago queda en «Por cobrar».</p>` : ''}
+      ${dispersaOn() && x.tipo === 'rec' && !tarea && !truthy(x.oculto) ? '<div data-disp></div>' : ''}
       ${tarea ? '' : bloquePago(pago, x)}
       ${docs.length ? `<div class="fld"><span>Adjuntos</span><div class="chips-row">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div></div>` : ''}
       ${tarea ? (!docs.length && !x.notas ? '<p class="hint" style="margin:0 0 12px">No tiene indicaciones ni adjuntos.</p>' : '') : !pago && !docs.length && !x.notas ? '<p class="hint" style="margin:0 0 12px">No tiene indicaciones, datos bancarios ni adjuntos.</p>' : ''}
       ${tarea ? (x.puede_pagar ? '<p class="hint" style="margin:0">Cuando la hagas, márcala como hecha.</p>' : '')
-        : x.pide_firma && x.puede_pagar ? `<p class="hint" data-comp-nota style="margin:0">Si lo pagas en efectivo, pide a quien recibe que firme de recibido en tu celular.</p>`
+        : entregaDe(x) ? '' : x.pide_firma && x.puede_pagar ? `<p class="hint" data-comp-nota style="margin:0">Si lo pagas en efectivo, pide a quien recibe que firme de recibido en tu celular.</p>`
         : x.pide_comprobante && x.puede_pagar ? `<p class="hint" data-comp-nota style="margin:0">${yaComp ? 'El comprobante ya viene adjunto: al registrarlo no se vuelve a pedir.' : 'Cuando lo pagues, regístralo con su comprobante.'}</p>` : ''}`,
     actions: [x.tipo === 'rec' && can('asistente') ? { label: 'Editar', onClick: async () => {
       const r = await recPorId(x.id);
@@ -42,12 +43,14 @@ async function modalVerPago(x) {
       enCola ? { label: 'Ver en «Por enviar»', cls: 'primary', onClick: () => { go('#/porenviar'); } } : null,
       tarea && x.puede_pagar && !enCola ? { label: 'Marcar hecha', cls: 'primary', onClick: () => { modalHecha(x); } } : null,
       
-      !tarea && x.puede_pagar && !enCola && !esperaMonto(x) ? { label: sobreOculto(x) ? 'Registrar entrega' : ct ? 'Hecha y pagada' : 'Registrar pago', cls: puedePonerMonto(x) ? '' : 'primary', onClick: async () => { await modalPagar(Object.assign({}, x, { pago })); } } : null,
+      !tarea && x.puede_pagar && !enCola && !esperaMonto(x) ? { label: sobreOculto(x) ? 'Registrar entrega' : ct ? 'Hecha y pagada' : entregaDe(x) ? 'Ya lo pagó' : 'Registrar pago', cls: puedePonerMonto(x) || (dispDe(x) && !entregaDe(x)) ? '' : 'primary', onClick: async () => { await modalPagar(Object.assign({}, x, { pago })); } } : null,
       
       puedePedirMonto(x) ? { label: pedirTxt(x), cls: 'primary', onClick: async () => { await pedirMonto(x); } } : null].filter(Boolean),
     onMount: (el, cerrar) => {
       $$('[data-doc]', el).forEach((b) => b.addEventListener('click', () => verArchivo(docs.find((a) => a.id === b.dataset.doc), null)));
       const bvu = $('[data-vp-vuelo]', el); if (bvu) bvu.addEventListener('click', () => modalVuelo(x));
+      const cd = $('[data-disp]', el);
+      if (cd) montarDisp(cd, x, { alCambiar: () => { cerrar(); router(); } });
       const bm = $('[data-vp-monto]', el);
       if (bm) bm.addEventListener('click', () => { cerrar(); modalMonto(x); });
     }
@@ -103,31 +106,33 @@ async function modalPagar(x) {
   }
   
   
+  const ent = entregaDe(x); // ya se le transfirió a quien dispersa: solo se marca
   const sobre = sobreOculto(x);
   const previos = v160() && (x.tipo === 'sol' || x.frecuencia === 'unica') ? docs.filter((a) => TIPOS_COMPROBANTE.includes(a.tipo_doc) && !esXml(a.mime)) : [];
-  const yaComp = previos.length > 0, pideYa = !!x.pide_comprobante && !yaComp;
-  const pideFirma = v1180() && (x.tipo === 'rec' || (v1200() && x.tipo === 'sol')) && !!x.pide_firma; 
+  const yaComp = previos.length > 0, pideYa = !!x.pide_comprobante && !yaComp && !ent;
+  const pideFirma = v1180() && (x.tipo === 'rec' || (v1200() && x.tipo === 'sol')) && !!x.pide_firma && !ent; 
   
   
   const tope = v1130() && +x.presupuesto > 0 ? +x.presupuesto : 0;
-  const conFondo = v1130() && !sobre && !!(S.cat.efectivo && S.cat.efectivo.tiene);
+  const conFondo = v1130() && !sobre && !ent && !!(S.cat.efectivo && S.cat.efectivo.tiene);
   
   const edPago = v1170() && (x.tipo === 'rec' || (v1200() && x.tipo === 'sol')) ? String(x.efectivo_de || '') : ''; 
   const ct = conTarea(x); 
   modal({
-    title: x.nominaB ? `Pagar a ${x.nominaNombre || 'esta persona'}` : sobre ? 'Registrar entrega' : ct ? 'Hecha y pagada' : 'Registrar pago',
+    title: x.nominaB ? `${ent ? 'Marcar el pago a' : 'Pagar a'} ${x.nominaNombre || 'esta persona'}` : sobre ? 'Registrar entrega' : ct ? 'Hecha y pagada' : 'Registrar pago',
     body: `<p class="pg-t"><b>${esc(x.concepto)}</b><br><small class="muted">${esc([nomArea(x.area_id), nomCat(x.categoria_id), nomProv(x.proveedor_id)].filter(Boolean).join(' · '))}</small></p>
       ${x.notas ? `<p class="hint" style="margin:0 0 12px">Indicaciones: ${esc(x.notas)}</p>` : ''}
+      ${ent ? `<p class="tope-n" data-ent>${ic('check')}<span>Sale de lo que ya le transferiste a <b>${esc(dispDe(x) ? dispDe(x).nombre : '')}</b>.</span></p>` : dispDe(x) ? `<p class="hint" data-disp-ojo style="margin:0 0 12px;color:var(--warn)">Este pago lo dispersa ${esc(dispDe(x).nombre)}. Regístralo aquí solo si lo pagaste tú.</p>` : ''}
       ${listaResumen(x)}
       ${tope ? `<p class="tope-n" data-tope>${ic('billete')}<span>Presupuesto: hasta <b>${esc(money(tope, 'MXN'))}</b>. Anota cuánto fue o toma la foto del ticket y se llena solo.</span></p>` : ''}
       ${montoPend(x) ? '<p class="hint" data-pc-nota style="margin:0 0 12px;color:var(--warn)">El monto de esta vez no está puesto: lo que escribas aquí queda como el monto de este pago.</p>' : ''}
       ${rbEncTxt(x) ? `<p class="hint" data-rb-nota style="margin:0 0 12px">${esc(rbEncTxt(x))}: al registrarlo queda en «Por cobrar».${x.tipo === 'rec' && !x.nominaB && puedePonerMonto(x) ? ' <button type="button" class="link" data-rb-parte>Me reembolsan solo una parte</button>' : ''}</p>` : ''}
-      ${pago ? `<details class="more pay-mas"><summary>${ic('copy')}<span>Datos para pagar${resumenCorto(pago) ? ' · ' + esc(resumenCorto(pago)) : ''}</span></summary>${bloquePago(pago, x, true)}</details>` : ''}
+      ${pago && !ent ? `<details class="more pay-mas"><summary>${ic('copy')}<span>Datos para pagar${resumenCorto(pago) ? ' · ' + esc(resumenCorto(pago)) : ''}</span></summary>${bloquePago(pago, x, true)}</details>` : ''}
       ${docs.length ? `<div class="chips-row" style="margin-bottom:12px">${docs.map((a) => `<button type="button" class="fchip" data-doc="${esc(a.id)}">${ic('file')}${esc(a.tipo_doc)}</button>`).join('')}</div>` : ''}
       ${sobre ? `<p class="sobre-n" data-sobre-nota>${ic('eyeoff')}Sobre cerrado</p><p class="hint" style="margin:0 0 14px">No hay que escribir el monto: solo confirma que ya lo entregaste.</p>`
-        : `<label class="fld"><span>¿Cuánto pagaste? *</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${tope ? '' : esc(fmtMonto(x.monto))}"><select name="moneda" disabled><option>${esc(x.moneda || 'MXN')}</option></select></div></label>
+        : `<label class="fld"><span>${ent ? '¿Cuánto pagó? *' : '¿Cuánto pagaste? *'}</span><div class="money-in"><input name="monto" inputmode="decimal" placeholder="0.00" value="${tope ? '' : esc(fmtMonto(x.monto))}"><select name="moneda" disabled><option>${esc(x.moneda || 'MXN')}</option></select></div></label>
           <p class="hint" data-tk-monto role="status" hidden></p><p class="hint tope-mas" data-tope-mas role="status" hidden></p>`}
-      <div class="grid2 stack"><label class="fld"><span>${sobre ? '¿Cómo lo entregaste?' : '¿Cómo lo pagaste?'}</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((t) => ({ value: t, label: t })), x.tipo_pago, '—')}</select></label>
+      <div class="grid2 stack"><label class="fld"><span>${sobre ? '¿Cómo lo entregaste?' : ent ? '¿Cómo salió el dinero?' : '¿Cómo lo pagaste?'}</span><select name="tipo_pago">${opts(S.cat.tiposPago.map((t) => ({ value: t, label: t })), (ent && ent.tipo_pago) || x.tipo_pago, '—')}</select></label>
         <label class="fld"><span>Fecha</span><input type="date" name="fecha" value="${today()}"></label></div>
       ${!conFondo ? '' : edPago ? `<p class="hint" data-fondo data-fondo-nota hidden style="margin:-6px 0 14px">${ic('billete')} ${edPago === 'fondo' ? 'Sale del efectivo que te dieron: se descuenta de tu efectivo.' : 'Este efectivo te lo dan aparte: no se descuenta de tu efectivo.'}</p>`
         : `<label class="chk" data-fondo hidden><input type="checkbox" name="del_fondo" checked><span><b>Con el efectivo que me dieron</b><small>Se descuenta de tu efectivo</small></span></label>`}
@@ -138,10 +143,10 @@ async function modalPagar(x) {
         <p class="hint" data-firma-hint hidden>En efectivo, pide a quien recibe que firme en tu celular: queda como comprobante.</p></div>
       <label class="fld"><span data-nota-lbl>Nota (opcional)</span><input name="notas" maxlength="300" placeholder="${ct ? 'Cómo quedó, algo que deba saberse…' : 'Algo que deba saberse de este pago'}"></label>
       <p class="err"></p>`,
-    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: sobre ? 'Ya lo entregué' : ct ? 'Hecha y pagada' : 'Ya lo pagué', cls: 'primary', onClick: async (el) => {
+    actions: [{ label: 'Cancelar', cls: 'ghost' }, { label: sobre ? 'Ya lo entregué' : ct ? 'Hecha y pagada' : ent ? (x.nominaB ? 'Ya le pagó' : 'Ya lo pagó') : 'Ya lo pagué', cls: 'primary', onClick: async (el) => {
       const v = (k) => { const c = $(`[name=${k}]`, el); return c ? c.value.trim() : ''; };
       const monto = sobre ? 0 : parseMonto(v('monto'));
-      if (!sobre && !(monto > 0)) throw new Error('Escribe cuánto pagaste');
+      if (!sobre && !(monto > 0)) throw new Error(ent ? 'Escribe cuánto pagó' : 'Escribe cuánto pagaste');
       if (tope && monto > tope && !v('notas')) { $('[name=notas]', el).focus(); throw new Error(`Fueron ${money(monto - tope, 'MXN')} más del presupuesto: agrega una nota para ajustarlo la próxima vez.`); }
       const delFondo = conFondo && esEfectivo(v('tipo_pago')) && !!$('[name=del_fondo]', el) && $('[name=del_fondo]', el).checked;
       if (pideFirma && esEfectivo(v('tipo_pago')) && !files.some((f) => f.firma)) throw new Error('Falta la firma de quien recibe: toca «Firma de recibido».');

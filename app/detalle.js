@@ -1,6 +1,6 @@
 /* ARCAPAY: Detalle de un gasto, filtros y visor de archivos. */
 'use strict';
-trozo('detalle', '1.31.0');
+trozo('detalle', '1.32.0');
 const v1240 = () => !!S.cat && +(S.cat.api || 0) >= 24;
 function siguienteSinValidar(id) {
   const xs = [...VAL.items.values()], i = xs.findIndex((g) => String(g.id) === String(id));
@@ -194,6 +194,7 @@ async function vGasto(params) {
         ${ponCuenta ? `<dt>Cuenta</dt><dd>${cta ? esc(ctaLabel(cta)) : '<span class="muted">Sin indicar</span>'} · <a href="#" class="link" id="lCta">${cta ? 'Cambiar' : 'Indicar'}</a></dd>` : fila('Cuenta', esc(ctaLabel(cta)))}
         ${fila('Referencia', esc(g.referencia))}
         ${fila('UUID', g.uuid ? `<small>${esc(g.uuid)}</small>` : '')}
+        ${fila('Lo dispersó', r.entrega ? `${esc(r.entrega.nombre)}<br><small class="muted">Con la transferencia del ${esc(fdate(r.entrega.fecha))}</small>` : '')}
         ${fila('Pago por hacer', rec ? `${esc(rec.nombre)}${rec.activo ? `<br><small class="muted">Siguiente: ${esc(fdate(rec.proxima))}</small>` : ''}` : '')}
         ${fila('Notas', esc(g.notas).replace(/\n/g, '<br>'))}
         ${fila('Solicitud', g.solicitud_id ? `<a class="link" href="#/solicitud/${esc(g.solicitud_id)}">Ver la solicitud de pago</a>` : '')}
@@ -203,7 +204,7 @@ async function vGasto(params) {
     </section></div>
     <section class="card">
       <div class="card-h"><h3>Comprobantes (${r.archivos.length})</h3></div>
-      <div class="files">${r.archivos.map((a) => `<div class="ftile" data-ver="${esc(a.id)}">${ic(iconoDe(a.mime))}<b>${esc(a.tipo_doc)}</b><small>${kb(a.bytes)} · ${esc(fdateS(String(a.creado).slice(0, 10)))}</small></div>`).join('')}</div>
+      <div class="files">${r.archivos.map((a) => `<div class="ftile" data-ver="${esc(a.id)}">${ic(iconoDe(a.mime))}<b>${a.de_entrega ? 'Transferencia a quien dispersó' : esc(a.tipo_doc)}</b><small>${kb(a.bytes)} · ${esc(fdateS(String(a.creado).slice(0, 10)))}</small></div>`).join('')}</div>
       ${r.archivos.length ? '' : empty(g.estatus === 'Pagado' ? 'Falta el comprobante de este pago' : 'Sin documentos', 'clip')}
       ${can('registrador') ? `<div class="row-btns" style="margin-top:12px"><button class="btn" id="bScan">${ic('camera')}Escanear</button><button class="btn" id="bPick">${ic('upload')}Subir archivo</button></div>` : ''}
     </section>`);
@@ -284,7 +285,7 @@ async function verArchivo(a, g, alQuitar, extra, titulo) {
     body = c ? `<dl class="kv"><dt>Emisor</dt><dd>${esc(c.nombre)}<br><small class="muted">${esc(c.rfc)}</small></dd><dt>Total</dt><dd>${money(parseMonto(c.total), c.moneda || 'MXN')}</dd><dt>Fecha</dt><dd>${esc(fdate(c.fecha))}</dd><dt>UUID</dt><dd><small>${esc(c.uuid)}</small></dd><dt>Concepto</dt><dd>${esc(c.concepto)}</dd></dl>` : '<p class="muted">Archivo XML.</p>';
   }
   const acts = [];
-  if (g && g.puede_editar) acts.push({ label: 'Quitar', cls: 'danger', onClick: async () => {
+  if (g && g.puede_editar && !a.de_entrega) acts.push({ label: 'Quitar', cls: 'danger', onClick: async () => {
     if (!(await confirmar('Quitar comprobante', 'Se quitará de este registro. El archivo se conserva en tu Drive.', 'Quitar', true))) return false;
     await api('files.delete', { id: a.id }); toast('Comprobante quitado'); if (alQuitar) alQuitar(); else router();
   } });

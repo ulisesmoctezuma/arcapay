@@ -1,6 +1,6 @@
 /* ARCAPAY: Avisos por WhatsApp. */
 'use strict';
-trozo('avisos', '1.31.0');
+trozo('avisos', '1.32.0');
 const COMPARTE_DEF = '{saludo}. Comparto el comprobante del pago de {descripcion} por {monto}, hecho el {fecha}.';
 const COMPARTE_SIN = '{saludo}. Ya quedó el pago de {descripcion} por {monto}, hecho el {fecha}.';
 
@@ -19,7 +19,7 @@ function modalAvisar(o) {
   
   
   
-  const docs = (o.archivos || []).filter((a) => !esXml(a.mime));
+  const docs = (o.archivos || []).filter((a) => !esXml(a.mime) && !a.de_entrega); // el de la transferencia a quien dispersó trae el total: no se comparte
   const sello = !av && g.estatus === 'Pagado' ? { id: 'sello', tipo_doc: 'Comprobante con sello «' + (sobreOculto(g) ? 'Entregado' : 'Pagado') + '»', sello: true } : null;
   const envia = !sello ? docs : docs.every((a) => a.tipo_doc === 'Firma de recibido') ? [sello].concat(docs) : docs.concat([sello]);
   const personas = (S.cat.contactos || []).filter((c) => c.activo && c.telefono);

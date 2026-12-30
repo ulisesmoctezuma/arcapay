@@ -1,6 +1,6 @@
 /* ARCAPAY: Más: novedades, contraseña, huella y velocidad. */
 'use strict';
-trozo('mas', '1.31.0');
+trozo('mas', '1.32.0');
 function vMas() {
   view(`<header class="ph"><div><h1>Más</h1><p class="sub">${esc(S.user.nombre)} · ${esc(ROL[S.user.rol][0])}</p></div></header>
     <section class="card" style="padding:4px 12px">
@@ -121,6 +121,7 @@ function seccionVelocidad() {
 }
 /* Novedades: se muestran una vez por versión, la primera vez que se abre la versión nueva. La más nueva va primero. */
 const NOVEDADES = [
+  { v: '1.32.0', si: () => dispersaOn(), get puntos() { return can('asistente') ? ['Nómina: junto al monto de cada persona, «Cambiar» lo ajusta solo por esta vez. La siguiente vuelve a lo de siempre.', '¿La va a dispersar alguien más? En la nómina o en cualquier pago toca «Encargar a alguien»: ves un solo total con lo que le toca pagar.', 'Cuando le transfieras, registra una sola transferencia. Cada sueldo o pago cuenta como gasto cuando marcas que ya lo hizo, así nada se cuenta dos veces.'] : ['En cada pago ves si lo va a dispersar alguien más y si ya se le transfirió, para no pagarlo dos veces.']; } },
   { v: '1.31.0', si: () => avisosTelOn() || partesOn(), get puntos() { return ['Los avisos llegan a tu teléfono, aunque ARCAPAY esté cerrada: enciéndelos en Más › «Avisos en este teléfono». Tócalos y se abre justo ese pago.', 'La parte que te reembolsan (2/3, la mitad…) se queda guardada en el pago: la ves en cualquier equipo y se calcula sola cada vez que pones el monto.', '«Deshacer pago» también sirve en una nómina a medias: esa persona vuelve a quedar por pagar.', ...(can('admin') ? ['Garantías: toma la foto del ticket y ARCAPAY llena la tienda, la fecha, el artículo y su precio. La foto se guarda con la garantía.'] : [])]; } },
   { v: '1.30.0', puntos: ['Las listas de compras se palomean sin señal: lo que marques se guarda y se manda solo.', 'Al poner el monto eliges ahí mismo la parte que te reembolsan (2/3, la mitad…), y puedes cambiar la fecha de un pago aunque todavía no sepas el monto.', 'Si adelantas un pago y la siguiente fecha se recorre, un botón la deja en el día de siempre.', '«Deshacer pago», en el detalle: separa un pago registrado donde no era y regresa el pendiente a su fecha.'] },
   { v: '1.29.0', puntos: ['Ya puedes registrar sin señal: gastos, pagos, tareas hechas y solicitudes se guardan en tu teléfono con sus fotos y se mandan solos al volver la señal.', 'Arriba de la pantalla ves lo que falta por enviar. Tócalo para revisarlo o mandarlo en ese momento.', 'La app abre más rápido: carga primero lo que usas y lo demás después.'] },

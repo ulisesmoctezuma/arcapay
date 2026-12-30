@@ -1,6 +1,6 @@
 /* ARCAPAY: «Por enviar», lo capturado sin señal que sigue en este teléfono. */
 'use strict';
-trozo('porenviar', '1.31.0');
+trozo('porenviar', '1.32.0');
 const PE_ESTADO = { espera: ['Se manda solo cuando haya señal.', 'esp'], duda: ['Se cortó la señal al mandarlo. Se comprueba y se manda solo.', 'esp'], enviando: ['Enviando…', 'esp'] };
 const horaLocal = (t) => { const f = new Date(t), p = (n) => String(n).padStart(2, '0'), d = `${f.getFullYear()}-${p(f.getMonth() + 1)}-${p(f.getDate())}`; return `${d === today() ? 'hoy' : 'el ' + fdate(d)} a las ${horaTxt(p(f.getHours()) + ':' + p(f.getMinutes()))}`; };
 function peLista(e) {

@@ -1,6 +1,6 @@
 /* ARCAPAY: Reportes y PDF. */
 'use strict';
-trozo('reportes', '1.31.0');
+trozo('reportes', '1.32.0');
 function exportCsv(items, nombre) {
   const cols = [
     ['Fecha', (g) => g.fecha], ['Área', (g) => nomArea(g.area_id)], ['Descripción', (g) => g.concepto], ['Proveedor', (g) => nomProv(g.proveedor_id)],
@@ -109,7 +109,7 @@ async function avisoProvPng(o) {
 }
 
 async function avisoProveedor(pid, items) {
-  const pagos = items.filter((x) => !esTarea(x));
+  const pagos = items.filter((x) => !esTarea(x) && !entregaDe(x)); // lo que ya se le transfirió no se anuncia otra vez
   if (!pagos.length) return;
   const prov = S.M.prov[pid] || {}, nombre = prov.nombre || nomProv(pid) || 'Proveedor';
   const d0 = Math.min(...pagos.map((x) => (x.dias === null || x.dias === undefined ? 9999 : x.dias)));

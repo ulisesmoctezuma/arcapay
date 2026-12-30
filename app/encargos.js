@@ -1,6 +1,6 @@
 /* ARCAPAY: Encargar pagos y tareas, listas de compras, nómina, dictado y asistente. */
 'use strict';
-trozo('encargos', '1.31.0');
+trozo('encargos', '1.32.0');
 const diasSemana = () => `<div class="dias-sem" data-dias hidden><div class="chips" role="group" aria-label="Día de la semana">${[1, 2, 3, 4, 5, 6, 0].map((i) => `<button type="button" data-dia="${i}" aria-pressed="false" aria-label="${DIAS_SEM[i]}"><span>${['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'][i]}</span></button>`).join('')}</div><small class="hint" data-dias-tx></small></div>`;
 function enlazarDiasSemana(el) {
   const caja = $('[data-dias]', el), fr = $('[name=frecuencia]', el), fp = $('[name=proxima]', el);
@@ -889,15 +889,16 @@ function modalNomina(x) {
     return base + (encarga && fuera ? ` · ${fuera} no ${fuera === 1 ? 'va' : 'van'} esta vez` : '');
   };
   const fila = (p) => {
-    const fuera = p.estado === 'fuera', pagado = p.estado === 'pagado', cola1 = !pagado && !fuera && !!SALIDA.de(x, p.b), puede = paga && !pagado && !fuera && !cola1;
+    const ent = entregaDe(x), fuera = p.estado === 'fuera', pagado = p.estado === 'pagado', cola1 = !pagado && !fuera && !!SALIDA.de(x, p.b), puede = paga && !pagado && !fuera && !cola1;
+    const edita = encarga && dispersaOn() && x.tipo === 'rec' && x.activo !== false && !pagado && !fuera && !cola1;
     const sub = pagado ? `Pagado${+p.pagado !== +p.m ? ' ' + money(p.pagado, mon) : ''}${p.fecha && p.fecha !== today() ? ' el ' + fdate(p.fecha) : ''}`
-      : fuera ? 'No va esta vez' : cola1 ? 'Pagado en ' + ESTE + ', por enviar' : p.pago ? resumenCorto(p.pago) || 'Con datos para pagar' : 'Sin datos para pagar';
+      : fuera ? 'No va esta vez' : cola1 ? (ent && ent.local ? 'Transferencia por enviar' : 'Pagado en ' + ESTE + ', por enviar') : ent ? 'Falta marcarlo' : p.pago ? resumenCorto(p.pago) || 'Con datos para pagar' : 'Sin datos para pagar';
     return `<li class="lst-v nm-p${p.estado ? ' e-' + p.estado : ''}${encarga ? ' con-va' : ''}" data-b="${esc(p.b)}">
       ${encarga ? `<label class="lst-va" title="Esta vez"><input type="checkbox" data-va ${fuera ? '' : 'checked'}${pagado ? ' disabled' : ''} aria-label="${esc(p.nombre)}: va esta vez"><span>Esta vez</span></label>` : ''}
       <span class="lst-f big" aria-hidden="true">${pagado ? ic('check') : `<b>${inicialNom(p.nombre)}</b>`}</span>
-      <span class="lst-n"><b>${esc(p.nombre)}</b><span class="nm-m">${esc(money(pagado ? p.pagado : p.m, mon))}</span><small${!pagado && !fuera && !p.pago ? ' class="warn"' : ''}>${esc(sub)}</small></span>
-      <span class="lst-b">${!pagado && !fuera && p.pago ? `<button type="button" class="btn sm" data-nm-datos aria-expanded="false">${ic('copy')}Datos para pagar</button>` : ''}
-        ${puede ? `<button type="button" class="btn sm primary" data-nm-pagar>Pagar</button>` : ''}
+      <span class="lst-n"><b>${esc(p.nombre)}</b><span class="nm-m">${esc(money(pagado ? p.pagado : p.m, mon))}${edita ? `<button type="button" class="link nm-mb" data-nm-monto aria-label="Cambiar el monto de ${esc(p.nombre)} solo esta vez">${ic('edit')}Cambiar</button>` : ''}</span>${p.normal && !pagado && !fuera ? `<small class="nm-aj">Solo esta vez · siempre ${esc(money(p.normal, mon))}</small>` : ''}<small${!pagado && !fuera && !ent && !p.pago ? ' class="warn"' : ''}>${esc(sub)}</small></span>
+      <span class="lst-b">${!pagado && !fuera && !ent && p.pago ? `<button type="button" class="btn sm" data-nm-datos aria-expanded="false">${ic('copy')}Datos para pagar</button>` : ''}
+        ${puede ? `<button type="button" class="btn sm${dispDe(x) ? '' : ' primary'}" data-nm-pagar>${ent ? 'Ya le pagó' : 'Pagar'}</button>` : ''}
         ${pagado && encarga && p.g ? `<button type="button" class="btn sm" data-nm-compartir aria-label="Compartir su comprobante con ${esc(p.nombre)}">${ic('send')}Compartir</button>` : ''}</span>
       ${!pagado && !fuera && p.pago ? `<div class="nm-d" hidden>${bloquePago(p.pago, { monto: p.m, moneda: mon }, true)}</div>` : ''}
     </li>`;
@@ -916,28 +917,41 @@ function modalNomina(x) {
     title: x.concepto || 'Nómina',
     body: `<p class="lst-prog" data-prog role="status"></p>
       <ul class="lst-ver nm-l" data-nm></ul>
+      ${dispersaOn() && x.tipo === 'rec' ? '<div data-disp></div>' : ''}
       ${encarga ? '<p class="hint">Quita la palomita de <b>Esta vez</b> a quien no se le paga esta vez: a quien paga ya no le aparece. La siguiente vez la lista vuelve completa.</p>' : ''}
-      ${paga ? `<p class="hint">Toca <b>Pagar</b> en cada persona${x.pide_comprobante ? ' y sube su comprobante' : ''}. Con la última, la nómina queda lista.</p>` : ''}
+      ${paga ? '<p class="hint" data-nm-como></p>' : ''}
       ${encarga ? '<div data-nm-rec></div>' : ''}`,
     actions: acciones,
     onClose: () => { if (cambio) router(); }
   });
   const ul = $('[data-nm]', m.el), cajaRec = $('[data-nm-rec]', m.el);
-  const pintar = () => { ul.innerHTML = l.map(fila).join('') || empty('Esta nómina no tiene personas', 'users'); $('[data-prog]', m.el).textContent = progTxt(); if (cajaRec) cajaRec.innerHTML = recHtml(); };
+  const pintar = () => { ul.innerHTML = l.map(fila).join('') || empty('Esta nómina no tiene personas', 'users'); $('[data-prog]', m.el).textContent = progTxt(); if (cajaRec) cajaRec.innerHTML = recHtml(); const c = $('[data-nm-como]', m.el);
+    if (c) c.innerHTML = entregaDe(x) ? `Toca <b>Ya le pagó</b> en cada persona, o márcalas todas juntas. Con la última, la nómina queda lista.` : `Toca <b>Pagar</b> en cada persona${x.pide_comprobante ? ' y sube su comprobante' : ''}. Con la última, la nómina queda lista.`; };
   pintar();
+  const cajaD = $('[data-disp]', m.el);
+  let disp = null;
+  const releer = () => api('nomina.ver', { id: x.id }).then((r) => { if (r && m.el.isConnected) { x.disp = r.disp || null; nueva(r); } }).catch(() => {});
+  if (cajaD) Promise.resolve(montarDisp(cajaD, x, { personas: () => l, alCambiar: (r) => {
+    cambio = true;
+    if (r.recurrente) { m.close(); return; }
+    pintar(); if (r.releer) releer();
+  } })).then((d) => { disp = d; });
   
   api('nomina.ver', { id: x.id }).then((r) => {
     if (!m.el.isConnected || !r) return;
     if (r.es_nomina) l = (r.nomina || []).map((p) => Object.assign({}, p));
     recientes = r.recientes || [];
-    pintar();
+    const antes = JSON.stringify(x.disp || null); const de = JSON.stringify(l) !== JSON.stringify(x.nomina || []), otra = dispersaOn() && antes !== JSON.stringify(r.disp || null);
+    x.nomina = l; if (otra) x.disp = r.disp || null;
+    pintar(); if (disp && (de || otra)) disp.pinta();
   }).catch(() => {});
   const nueva = (r) => {
     cambio = true;
     if (Array.isArray(r.nomina)) l = r.nomina.map((p) => Object.assign({}, p));
     x.nomina = l;
-    if (r.recurrente) { m.close(); return; } 
-    if (m.el.isConnected) pintar();
+    x.monto = va().filter((p) => !p.estado).reduce((t, p) => r2(t + (+p.m || 0)), 0);
+    if (r.recurrente && r.recurrente.id) { m.close(); return; } 
+    if (m.el.isConnected) { pintar(); if (disp) disp.pinta(); }
   };
   const compartir = async (gid, nombre, tel) => {
     const b = busy('Preparando el comprobante…');
@@ -952,9 +966,10 @@ function modalNomina(x) {
     const li = ev.target.closest('[data-b]'), p = li && l.find((y) => y.b === li.dataset.b);
     const bd = ev.target.closest('[data-nm-datos]');
     if (bd && li) { const d = $('.nm-d', li); d.hidden = !d.hidden; bd.setAttribute('aria-expanded', String(!d.hidden)); return; }
+    if (ev.target.closest('[data-nm-monto]') && p) { modalMontoNom(x, p, nueva); return; }
     if (ev.target.closest('[data-nm-pagar]') && p) {
       modalPagar(Object.assign({}, x, { nominaB: p.b, nominaNombre: p.nombre, concepto: `${x.concepto} · ${p.nombre}`, monto: p.m, proveedor_id: p.b, pago: p.pago || null,
-        archivos: 0, lista: null, presupuesto: 0, oculto: false, comprobante_previo: false, alNominar: nueva }));
+        archivos: 0, lista: null, presupuesto: 0, oculto: false, comprobante_previo: false, alNominar: (r) => { nueva(r); if (entregaDe(x) && !(r && r.recurrente)) releer(); } }));
       return;
     }
     const bc = ev.target.closest('[data-nm-compartir]');
@@ -1034,7 +1049,7 @@ async function formNomina(r, pre) {
     try { const x = await api('rec.get', { id: r.id }); r = Object.assign({}, r, x.rec); } catch (e) {  } finally { clearTimeout(tb); if (b) b.close(); }
   }
   const esAdm = can('admin');
-  let gente = (r.nomina || []).map((p) => ({ b: p.b, nombre: p.nombre, m: +p.m || 0, tel: p.tel || '', pago: p.pago || null, estado: p.estado || '' }));
+  let gente = (r.nomina || []).map((p) => ({ b: p.b, nombre: p.nombre, m: +(p.normal || p.m) || 0, vez: p.normal ? +p.m : 0, tel: p.tel || '', pago: p.pago || null, estado: p.estado || '' }));
   const candidatos = (a) => S.cat.usuarios.filter((u) => u.activo && RANK[u.rol] >= RANK.registrador && (u.rol === 'admin' || u.areas === '*' || String(u.areas).split(',').includes(a)));
   modal({
     title: nuevo ? 'Encargar una nómina' : 'Editar nómina',
@@ -1075,7 +1090,7 @@ async function formNomina(r, pre) {
         anticipacion: v('anticipacion'), responsable_id: v('responsable_id'), tipo_pago: v('tipo_pago'), notas: v('notas'), activo: q('activo') ? q('activo').checked : true,
         cuenta_id: q('cuenta_id') ? v('cuenta_id') : (r.cuenta_id || ''), oculto: false, presupuesto: 0, presupuesto_auto: false, monto_variable: false, con_tarea: false, hora: '', hora_fin: '',
         pide_comprobante: v('comprobante') !== '', pide_firma: v('comprobante') === 'firma',
-        nomina: gente.map((p) => { const o = { m: p.m }; if (p.b) o.b = p.b; else o.nombre = p.nombre; if (p.banca) o.datos_pago = p.banca; if (p.telCambio) o.tel = p.tel; return o; }) };
+        montos: 'normal', nomina: gente.map((p) => { const o = { m: p.m }; if (p.b) o.b = p.b; else o.nombre = p.nombre; if (p.banca) o.datos_pago = p.banca; if (p.telCambio) o.tel = p.tel; return o; }) };
       if (esEfectivo(d.tipo_pago) && q('cuenta_id')) d.cuenta_id = '';
       if (q('efectivo_de')) leerEfe(q('efectivo_de'), d.tipo_pago, d);
       const res = await api('rec.save', { rec: d });
@@ -1093,7 +1108,7 @@ async function formNomina(r, pre) {
       const ulG = $('[data-gente]', el), tot = $('[data-nm-tot]', el);
       const pintarGente = () => {
         ulG.innerHTML = gente.map((p, i) => {
-          const datos = [p.pago ? resumenCorto(p.pago) : '', p.tel ? 'WhatsApp ' + telBonito(p.tel) : ''].filter(Boolean).join(' · ');
+          const datos = [p.pago ? resumenCorto(p.pago) : '', p.tel ? 'WhatsApp ' + telBonito(p.tel) : '', p.vez ? 'esta vez ' + money(p.vez, 'MXN') : ''].filter(Boolean).join(' · ');
           return `<li class="nm-e" data-i="${i}"><span class="lst-f" aria-hidden="true"><b>${inicialNom(p.nombre)}</b></span>
             <button type="button" class="nm-e-n" data-nm-edit aria-label="Cambiar a ${esc(p.nombre)}"><b>${esc(p.nombre)}</b><small${p.pago ? '' : ' class="warn"'}>${esc(datos || 'Sin datos para pagar')}</small></button>
             <span class="nm-e-m">${esc(money(p.m, 'MXN'))}</span>
@@ -1108,6 +1123,7 @@ async function formNomina(r, pre) {
         const prev = i === null ? null : gente[i];
         const nuevoP = Object.assign({}, np, { estado: prev && prev.b === np.b ? prev.estado : '' });
         if (!np.banca && prev && prev.b === np.b) { nuevoP.pago = prev.pago; nuevoP.banca = prev.banca || null; }
+        if (prev && prev.b === np.b) nuevoP.vez = prev.vez;
         if (!np.telCambio && prev && prev.b === np.b) { nuevoP.telCambio = !!prev.telCambio; }
         if (i === null) gente.push(nuevoP); else gente[i] = nuevoP;
         pintarGente();

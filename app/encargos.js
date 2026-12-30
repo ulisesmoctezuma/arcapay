@@ -1108,9 +1108,9 @@ async function formNomina(r, pre) {
       const ulG = $('[data-gente]', el), tot = $('[data-nm-tot]', el);
       const pintarGente = () => {
         ulG.innerHTML = gente.map((p, i) => {
-          const datos = [p.pago ? resumenCorto(p.pago) : '', p.tel ? 'WhatsApp ' + telBonito(p.tel) : '', p.vez ? 'esta vez ' + money(p.vez, 'MXN') : ''].filter(Boolean).join(' · ');
+          const datos = [p.pago ? resumenCorto(p.pago) : '', p.tel ? 'WhatsApp ' + telBonito(p.tel) : ''].filter(Boolean).join(' · ');
           return `<li class="nm-e" data-i="${i}"><span class="lst-f" aria-hidden="true"><b>${inicialNom(p.nombre)}</b></span>
-            <button type="button" class="nm-e-n" data-nm-edit aria-label="Cambiar a ${esc(p.nombre)}"><b>${esc(p.nombre)}</b><small${p.pago ? '' : ' class="warn"'}>${esc(datos || 'Sin datos para pagar')}</small></button>
+            <button type="button" class="nm-e-n" data-nm-edit aria-label="Cambiar a ${esc(p.nombre)}"><b>${esc(p.nombre)}</b><small${p.pago ? '' : ' class="warn"'}>${esc(datos || 'Sin datos para pagar')}</small>${p.vez ? `<small class="warn">Esta vez ${esc(money(p.vez, 'MXN'))}</small>` : ''}</button>
             <span class="nm-e-m">${esc(money(p.m, 'MXN'))}</span>
             <button type="button" class="icon-btn" data-nm-del aria-label="Quitar a ${esc(p.nombre)}"${p.estado === 'pagado' ? ' disabled title="Ya se le pagó esta vez"' : ''}>${ic('x')}</button></li>`;
         }).join('');

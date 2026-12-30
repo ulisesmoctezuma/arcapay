@@ -916,8 +916,8 @@ function modalNomina(x) {
   const m = modal({
     title: x.concepto || 'Nómina',
     body: `<p class="lst-prog" data-prog role="status"></p>
-      <ul class="lst-ver nm-l" data-nm></ul>
       ${dispersaOn() && x.tipo === 'rec' ? '<div data-disp></div>' : ''}
+      <ul class="lst-ver nm-l" data-nm></ul>
       ${encarga ? '<p class="hint">Quita la palomita de <b>Esta vez</b> a quien no se le paga esta vez: a quien paga ya no le aparece. La siguiente vez la lista vuelve completa.</p>' : ''}
       ${paga ? '<p class="hint" data-nm-como></p>' : ''}
       ${encarga ? '<div data-nm-rec></div>' : ''}`,
@@ -1108,9 +1108,9 @@ async function formNomina(r, pre) {
       const ulG = $('[data-gente]', el), tot = $('[data-nm-tot]', el);
       const pintarGente = () => {
         ulG.innerHTML = gente.map((p, i) => {
-          const datos = [p.pago ? resumenCorto(p.pago) : '', p.tel ? 'WhatsApp ' + telBonito(p.tel) : '', p.vez ? 'esta vez ' + money(p.vez, 'MXN') : ''].filter(Boolean).join(' · ');
+          const datos = [p.pago ? resumenCorto(p.pago) : '', p.tel ? 'WhatsApp ' + telBonito(p.tel) : ''].filter(Boolean).join(' · ');
           return `<li class="nm-e" data-i="${i}"><span class="lst-f" aria-hidden="true"><b>${inicialNom(p.nombre)}</b></span>
-            <button type="button" class="nm-e-n" data-nm-edit aria-label="Cambiar a ${esc(p.nombre)}"><b>${esc(p.nombre)}</b><small${p.pago ? '' : ' class="warn"'}>${esc(datos || 'Sin datos para pagar')}</small></button>
+            <button type="button" class="nm-e-n" data-nm-edit aria-label="Cambiar a ${esc(p.nombre)}"><b>${esc(p.nombre)}</b><small${p.pago ? '' : ' class="warn"'}>${esc(datos || 'Sin datos para pagar')}</small>${p.vez ? `<small class="warn">Esta vez ${esc(money(p.vez, 'MXN'))}</small>` : ''}</button>
             <span class="nm-e-m">${esc(money(p.m, 'MXN'))}</span>
             <button type="button" class="icon-btn" data-nm-del aria-label="Quitar a ${esc(p.nombre)}"${p.estado === 'pagado' ? ' disabled title="Ya se le pagó esta vez"' : ''}>${ic('x')}</button></li>`;
         }).join('');

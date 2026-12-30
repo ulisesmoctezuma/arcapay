@@ -916,8 +916,8 @@ function modalNomina(x) {
   const m = modal({
     title: x.concepto || 'Nómina',
     body: `<p class="lst-prog" data-prog role="status"></p>
-      <ul class="lst-ver nm-l" data-nm></ul>
       ${dispersaOn() && x.tipo === 'rec' ? '<div data-disp></div>' : ''}
+      <ul class="lst-ver nm-l" data-nm></ul>
       ${encarga ? '<p class="hint">Quita la palomita de <b>Esta vez</b> a quien no se le paga esta vez: a quien paga ya no le aparece. La siguiente vez la lista vuelve completa.</p>' : ''}
       ${paga ? '<p class="hint" data-nm-como></p>' : ''}
       ${encarga ? '<div data-nm-rec></div>' : ''}`,
